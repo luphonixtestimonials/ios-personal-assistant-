@@ -1,4 +1,4 @@
-const CACHE_NAME = 'synvy-pwa-v6';
+const CACHE_NAME = 'synvy-pwa-v8';
 const STATIC_ASSETS = [
   '/',
   '/index.html',

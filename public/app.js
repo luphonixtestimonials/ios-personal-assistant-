@@ -137,6 +137,7 @@
     notesSearchQuery: '',
     notesSortBy: 'updated',
     editingNoteId: null,
+    editingTaskId: null,
     editorTags: [],
     selectedCategory: 'Personal',
     selectedCategoryColor: '#EC4899',
@@ -440,7 +441,10 @@
 
     if (state.searchQuery.trim().length > 0) {
       const q = state.searchQuery.toLowerCase();
-      filtered = filtered.filter((t) => t.title.toLowerCase().includes(q));
+      filtered = filtered.filter((t) =>
+        t.title.toLowerCase().includes(q) ||
+        (t.description && t.description.toLowerCase().includes(q))
+      );
     }
 
     // Dashboard Preview (Top 3)
@@ -494,6 +498,10 @@
       }
     }
 
+    const descriptionHtml = task.description && task.description.trim()
+      ? `<div class="task-description">${escapeHTML(task.description.trim())}</div>`
+      : '';
+
     return `
       <div class="task-item ${task.is_completed ? 'completed' : ''}" data-task-id="${task.id}">
         <button class="task-checkbox-btn" data-toggle-task="${task.id}" aria-label="Toggle task">
@@ -501,15 +509,139 @@
         </button>
         <div class="task-content">
           <div class="task-title">${escapeHTML(task.title)}</div>
+          ${descriptionHtml}
           <div class="task-meta">
             <span class="priority-tag ${priorityClass}">${priorityClass}</span>
             <span class="category-tag">${categoryName}</span>
             ${assignmentBadge}
           </div>
         </div>
-        <button class="task-delete-btn" data-delete-task="${task.id}" title="Task menu / delete"><i class="fa-solid fa-ellipsis-vertical" style="font-size: 14px;"></i></button>
+        <button class="task-delete-btn" data-task-menu="${task.id}" title="Task options" aria-label="Task options"><i class="fa-solid fa-ellipsis-vertical" style="font-size: 14px;"></i></button>
       </div>
     `;
+  }
+
+  function closeTaskContextMenus() {
+    document.querySelectorAll('.task-context-menu').forEach((m) => m.remove());
+  }
+
+  function openTaskContextMenu(taskId, triggerBtn) {
+    const existing = triggerBtn.parentElement.querySelector('.task-context-menu');
+    const wasSameOpen = Boolean(existing && existing.dataset.taskId === taskId);
+    closeTaskContextMenus();
+    if (wasSameOpen) return;
+
+    const task = state.tasks.find((t) => t.id === taskId);
+    if (!task) return;
+
+    const menu = document.createElement('div');
+    menu.className = 'task-context-menu';
+    menu.dataset.taskId = taskId;
+    menu.innerHTML = `
+      <button type="button" class="task-ctx-item" data-task-action="edit">
+        <i class="fa-solid fa-pen"></i> Edit Task
+      </button>
+      <button type="button" class="task-ctx-item danger" data-task-action="delete">
+        <i class="fa-solid fa-trash-can"></i> Delete Task
+      </button>
+    `;
+
+    menu.querySelectorAll('.task-ctx-item').forEach((item) => {
+      item.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeTaskContextMenus();
+        const action = item.dataset.taskAction;
+        if (action === 'edit') {
+          openEditTaskModal(taskId);
+        } else if (action === 'delete') {
+          deleteTask(taskId);
+        }
+      });
+    });
+
+    triggerBtn.parentElement.appendChild(menu);
+
+    const dismissMenu = (e) => {
+      if (!menu.contains(e.target) && !triggerBtn.contains(e.target)) {
+        menu.remove();
+        document.removeEventListener('click', dismissMenu);
+      }
+    };
+    setTimeout(() => document.addEventListener('click', dismissMenu), 10);
+  }
+
+  function resetTaskModalForm() {
+    state.editingTaskId = null;
+    const modal = document.getElementById('modal-task');
+    if (!modal) return;
+    const heading = modal.querySelector('.modal-title');
+    const submitBtn = document.getElementById('btn-save-task');
+    const titleInput = document.getElementById('task-title-input');
+    const descInput = document.getElementById('task-description-input');
+    const catSelect = document.getElementById('task-category-select');
+    const prioSelect = document.getElementById('task-priority-select');
+    const assignSelect = document.getElementById('task-assign-select');
+
+    if (heading) heading.textContent = 'New Task';
+    if (submitBtn) submitBtn.textContent = 'Create Task';
+    if (titleInput) titleInput.value = '';
+    if (descInput) descInput.value = '';
+    if (catSelect) catSelect.value = 'work';
+    if (prioSelect) prioSelect.value = 'medium';
+    if (assignSelect) {
+      assignSelect.querySelectorAll('option[data-temp-assignee="1"]').forEach((opt) => opt.remove());
+      assignSelect.value = '';
+    }
+  }
+
+  function openEditTaskModal(taskId) {
+    const task = state.tasks.find((t) => t.id === taskId);
+    if (!task) return;
+
+    resetTaskModalForm();
+    state.editingTaskId = taskId;
+
+    const modal = document.getElementById('modal-task');
+    const heading = modal ? modal.querySelector('.modal-title') : null;
+    const submitBtn = document.getElementById('btn-save-task');
+    const titleInput = document.getElementById('task-title-input');
+    const descInput = document.getElementById('task-description-input');
+    const catSelect = document.getElementById('task-category-select');
+    const prioSelect = document.getElementById('task-priority-select');
+    const assignSelect = document.getElementById('task-assign-select');
+
+    if (heading) heading.textContent = 'Edit Task';
+    if (submitBtn) submitBtn.textContent = 'Save Changes';
+    if (titleInput) titleInput.value = task.title || '';
+    if (descInput) descInput.value = task.description || '';
+    if (catSelect) catSelect.value = (task.category || 'work').toLowerCase();
+    if (prioSelect) prioSelect.value = (task.priority || 'medium').toLowerCase();
+
+    if (assignSelect) {
+      const targetId = task.assigned_to_user_id || '';
+      const targetUsername = task.assigned_to_username || '';
+      if (targetId) {
+        const hasMatch = Array.from(assignSelect.options).some((opt) => opt.value === targetId);
+        if (!hasMatch) {
+          const tempOpt = document.createElement('option');
+          tempOpt.value = targetId;
+          tempOpt.textContent = targetUsername ? `@${targetUsername}` : 'Assigned Friend';
+          tempOpt.dataset.username = targetUsername;
+          tempOpt.dataset.tempAssignee = '1';
+          assignSelect.appendChild(tempOpt);
+        }
+        assignSelect.value = targetId;
+      } else if (targetUsername) {
+        const byUsername = Array.from(assignSelect.options).find(
+          (opt) => opt.dataset.username && opt.dataset.username.toLowerCase() === targetUsername.toLowerCase()
+        );
+        assignSelect.value = byUsername ? byUsername.value : '';
+      } else {
+        assignSelect.value = '';
+      }
+    }
+
+    openModal('modal-task');
   }
 
   function toggleTask(id) {
@@ -565,13 +697,15 @@
     deleteTaskFromCloud(id);
   }
 
-  function addTask(title, category, priority, assignedToUserId, assignedToUsername) {
+  function addTask(title, category, priority, assignedToUserId, assignedToUsername, description = '') {
     const myUsername = (state.user && state.user.username) ? state.user.username : 'dhyey';
     const myUserId = (state.user && state.user.id) ? state.user.id : 'dhyey';
+    const cleanDescription = description && description.trim() ? description.trim() : null;
 
     const newTask = {
       id: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 't_' + Date.now(),
       title: title.trim(),
+      description: cleanDescription,
       category: category || 'work',
       priority: priority || 'medium',
       is_completed: false,
@@ -593,6 +727,35 @@
     }
 
     syncTaskToCloud(newTask);
+  }
+
+  function updateTask(id, updates) {
+    const task = state.tasks.find((t) => t.id === id);
+    if (!task) return;
+
+    const myUsername = (state.user && state.user.username) ? state.user.username : 'dhyey';
+    const myUserId = (state.user && state.user.id) ? state.user.id : 'dhyey';
+    const cleanDescription = updates.description && updates.description.trim() ? updates.description.trim() : null;
+
+    task.title = updates.title.trim();
+    task.description = cleanDescription;
+    task.category = updates.category || 'work';
+    task.priority = updates.priority || 'medium';
+    task.assigned_to_user_id = updates.assigned_to_user_id || null;
+    task.assigned_to_username = updates.assigned_to_username || null;
+    if (task.assigned_to_user_id && !task.assigned_by_user_id) {
+      task.assigned_by_user_id = myUserId;
+      task.assigned_by_username = myUsername;
+    }
+    task.updated_at = new Date().toISOString();
+    task._needsCloudSync = true;
+
+    playSound('check');
+    saveStorage(STORAGE_KEY_TASKS, state.tasks);
+    renderTasks();
+    showToast('Task updated!', 'success');
+
+    syncTaskUpdateToCloud(task);
   }
 
   // --- Reminders Engine ---
@@ -885,6 +1048,50 @@
     }
   }
 
+  async function syncTaskUpdateToCloud(task) {
+    if (SAMPLE_TASK_IDS.has(task.id)) return;
+    const base = getBackendBaseUrl();
+    try {
+      let key = await ensureApiKey();
+      const payload = {
+        title: task.title,
+        description: task.description ?? null,
+        category: task.category || 'work',
+        priority: task.priority || 'medium',
+        assigned_to_user_id: task.assigned_to_user_id ?? null,
+        assigned_to_username: task.assigned_to_username ?? null
+      };
+
+      const sendPatch = (authKey) => fetch(`${base}/api/tasks/${encodeURIComponent(task.id)}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${authKey}`
+        },
+        body: JSON.stringify(payload)
+      }).catch(() => null);
+
+      let res = await sendPatch(key);
+      if (res && res.status === 401) {
+        key = await ensureApiKey(true);
+        res = await sendPatch(key);
+      }
+
+      if (res && res.status === 404) {
+        await syncTaskToCloud(task);
+        return;
+      }
+
+      if (res && res.ok) {
+        task._needsCloudSync = false;
+        task._isSynced = true;
+        saveStorage(STORAGE_KEY_TASKS, state.tasks);
+      }
+    } catch (e) {
+      console.warn('Task update sync fallback:', e);
+    }
+  }
+
   async function syncTaskToCloud(task) {
     if (SAMPLE_TASK_IDS.has(task.id)) return;
     const base = getBackendBaseUrl();
@@ -895,6 +1102,7 @@
       const payload = {
         id: task.id,
         title: task.title,
+        description: task.description || null,
         category: task.category || 'work',
         priority: task.priority || 'medium',
         is_completed: Boolean(task.is_completed),
@@ -2249,6 +2457,7 @@
   function closeModal(id) {
     const modal = document.getElementById(id);
     if (modal) modal.classList.remove('active');
+    if (id === 'modal-task') resetTaskModalForm();
     if (!document.querySelector('.modal-overlay.active')) {
       document.body.classList.remove('modal-open');
     }
@@ -2257,6 +2466,7 @@
   function closeAllModals() {
     document.querySelectorAll('.modal-overlay').forEach((m) => m.classList.remove('active'));
     document.body.classList.remove('modal-open');
+    resetTaskModalForm();
   }
 
   // --- Tab Navigation Controller ---
@@ -2706,6 +2916,13 @@
         return;
       }
 
+      const menuBtn = e.target.closest('[data-task-menu]');
+      if (menuBtn) {
+        e.stopPropagation();
+        openTaskContextMenu(menuBtn.dataset.taskMenu, menuBtn);
+        return;
+      }
+
       const deleteId = e.target.closest('[data-delete-task]')?.dataset.deleteTask;
       if (deleteId) {
         deleteTask(deleteId);
@@ -2724,15 +2941,19 @@
     // Add Task Button
     const addTaskBtn = document.getElementById('btn-add-task-modal');
     if (addTaskBtn) {
-      addTaskBtn.addEventListener('click', () => openModal('modal-task'));
+      addTaskBtn.addEventListener('click', () => {
+        resetTaskModalForm();
+        openModal('modal-task');
+      });
     }
 
-    // Add Task Form Submit
+    // Add / Edit Task Form Submit
     const formAddTask = document.getElementById('form-add-task');
     if (formAddTask) {
       formAddTask.addEventListener('submit', (e) => {
         e.preventDefault();
         const titleInput = document.getElementById('task-title-input');
+        const descInput = document.getElementById('task-description-input');
         const catSelect = document.getElementById('task-category-select');
         const prioSelect = document.getElementById('task-priority-select');
         const assignSelect = document.getElementById('task-assign-select');
@@ -2742,15 +2963,25 @@
           const selectedOpt = assignSelect ? assignSelect.options[assignSelect.selectedIndex] : null;
           const assignedUsername = selectedOpt ? selectedOpt.dataset.username : null;
 
-          addTask(
-            titleInput.value,
-            catSelect ? catSelect.value : 'work',
-            prioSelect ? prioSelect.value : 'medium',
-            assignedId || null,
-            assignedUsername || null
-          );
-          titleInput.value = '';
-          if (assignSelect) assignSelect.value = '';
+          if (state.editingTaskId) {
+            updateTask(state.editingTaskId, {
+              title: titleInput.value,
+              description: descInput ? descInput.value : '',
+              category: catSelect ? catSelect.value : 'work',
+              priority: prioSelect ? prioSelect.value : 'medium',
+              assigned_to_user_id: assignedId || null,
+              assigned_to_username: assignedUsername || null
+            });
+          } else {
+            addTask(
+              titleInput.value,
+              catSelect ? catSelect.value : 'work',
+              prioSelect ? prioSelect.value : 'medium',
+              assignedId || null,
+              assignedUsername || null,
+              descInput ? descInput.value : ''
+            );
+          }
           closeAllModals();
         }
       });
