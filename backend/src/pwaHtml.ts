@@ -36,9 +36,9 @@ export function getPwaHtml(): string {
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Synvy">
-  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2">
-  <link rel="icon" type="image/png" href="/favicon.png?v=2">
-  <link rel="manifest" href="/manifest.json?v=2">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=3">
+  <link rel="icon" type="image/png" href="/favicon.png?v=3">
+  <link rel="manifest" href="/manifest.json?v=3">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
