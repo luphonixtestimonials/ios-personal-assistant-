@@ -1,15 +1,11 @@
-const CACHE_NAME = 'synvy-pwa-v9';
+const CACHE_NAME = 'synvy-pwa-v12';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
   '/style.css',
-  '/fonts/anton-latin-400-normal.woff2',
-  '/fonts/space-mono-latin-400-normal.woff2',
-  '/fonts/space-mono-latin-700-normal.woff2',
-  '/fonts/space-grotesk-latin-400-normal.woff2',
-  '/fonts/space-grotesk-latin-500-normal.woff2',
-  '/fonts/space-grotesk-latin-700-normal.woff2',
   '/app.js',
+  '/appearance.js',
+  '/ribbon.svg',
   '/manifest.json',
   '/favicon.png',
   '/icons/icon-192.png',

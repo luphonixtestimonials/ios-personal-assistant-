@@ -1,6 +1,7 @@
 import SwiftUI
 
 public struct RootView: View {
+    @AppStorage("synvy_appearance") private var appearance = "system"
     @ObservedObject private var authManager = AuthManager.shared
     @State private var selectedTab: Int = 0
     
@@ -14,6 +15,8 @@ public struct RootView: View {
                 AuthView()
             }
         }
+        .preferredColorScheme(appearance == "system" ? nil : (appearance == "dark" ? .dark : .light))
+        .tint(.synvySapphire)
     }
     
     private var mainTabView: some View {
@@ -48,6 +51,6 @@ public struct RootView: View {
                 }
                 .tag(4)
         }
-        .tint(.blue)
+
     }
 }

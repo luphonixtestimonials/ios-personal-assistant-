@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+ <defs>
+  <linearGradient id="silk" x1="0" y1="0" x2=".9" y2=".35">
+   <stop stop-color="#2847ff" stop-opacity="0"/><stop offset=".33" stop-color="#3969ff" stop-opacity=".45"/><stop offset=".51" stop-color="#96d7ff"/><stop offset=".58" stop-color="#446aff"/><stop offset=".81" stop-color="#5021ca" stop-opacity=".4"/><stop offset="1" stop-color="#ba92ff"/>
+  </linearGradient>
+  <linearGradient id="edge" x2=".35" y2="1">
+   <stop stop-color="#fff"/><stop offset=".12" stop-color="#719aff"/><stop offset=".48" stop-color="#3741e0" stop-opacity=".15"/><stop offset=".84" stop-color="#9566ff"/><stop offset="1" stop-color="#eeeaff"/>
+  </linearGradient>
+  <path id="fold" d="M-40 125C235 329 326 -54 548 23C707 78 525 263 325 375C439 223 615 74 505 55C389 35 407 337 -40 125Z"/>
+ </defs>
+ <use href="#fold" fill="url(#silk)" stroke="url(#edge)" stroke-width="2"/>
+ <use href="#fold" transform="translate(20 19) rotate(12 400 150)" fill="url(#edge)" opacity=".66" stroke="url(#silk)" stroke-width="3"/>
+ <path d="M-25 80C285 243 369 48 479 100S551 247 690 100L665 219C452 323 531 89 381 164S133 183 -25 80Z" fill="url(#silk)" stroke="url(#edge)" stroke-width="2"/>
+ <path d="M90 161C311 238 374 -42 558 28C713 100 419 267 384 315" stroke="url(#silk)" stroke-width="3"/>
+</svg>

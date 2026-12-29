@@ -37,14 +37,14 @@ public struct HydrationWeeklyChart: View {
                         // Bar
                         ZStack(alignment: .bottom) {
                             RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                .fill(Color.blue.opacity(0.12))
+                                .fill(Color.synvySapphire.opacity(0.12))
                                 .frame(width: 28, height: 110)
                             
                             let heightRatio = min(1.2, Double(rec.totalMl) / Double(max(1, goalMl)))
                             RoundedRectangle(cornerRadius: 6, style: .continuous)
                                 .fill(
                                     LinearGradient(
-                                        colors: rec.totalMl >= goalMl ? [Color.cyan, Color.blue] : [Color.blue.opacity(0.6), Color.blue],
+                                        colors: rec.totalMl >= goalMl ? [Color.synvySapphire, Color.synvyAmethyst] : [Color.synvySapphire.opacity(0.6), Color.synvySapphire],
                                         startPoint: .top,
                                         endPoint: .bottom
                                     )

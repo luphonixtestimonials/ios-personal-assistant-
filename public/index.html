@@ -2,11 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content, viewport-fit=cover">
   <title>Synvy — Personal Assistant</title>
   <meta name="description" content="Your personal assistant for daily tasks, hydration tracking, and Siri voice shortcuts with cloud sync.">
-  <meta name="theme-color" content="#0a0a0a">
+  <meta name="theme-color" content="#12131c">
 
+  <script src="/appearance.js"></script>
   <!-- Apple iOS PWA Meta Tags -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -17,7 +18,7 @@
 
   <!-- Styles & Font Awesome 6 -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
-  <link rel="stylesheet" href="/style.css?v=16.0">
+  <link rel="stylesheet" href="/style.css">
 </head>
 <body data-view="dashboard">
   <div id="app-container">
@@ -44,24 +45,24 @@
             </feMerge>
           </filter>
         </defs>
-        <path d="M-60,160 C90,40 390,90 430,270 C470,450 250,560 110,510 C-30,460 -40,300 80,220 C200,140 420,200 520,360" 
+        <path d="M-60,160 C90,40 390,90 430,270 C470,450 250,560 110,510 C-30,460 -40,300 80,220 C200,140 420,200 520,360"
               stroke="url(#ribbonGrad1)" stroke-width="32" stroke-linecap="round" fill="none" filter="url(#ribbonGlow)" opacity="0.38" />
       </svg>
     </div>
 
     <!-- Top iOS Header Bar -->
     <header class="app-header" id="main-header">
-      <div class="header-left-user">
+      <div class="wordmark">SYNVY</div><div class="header-left-user">
         <div class="user-greeting-sub" id="greeting-time">Good Morning</div>
         <div class="user-greeting-name" id="greeting-title">Dhyey</div>
       </div>
       <div class="hero-tagline">Small habits,<br>big changes.</div>
       <div class="hero-date" id="hero-date" aria-label="Today's date"></div>
       <div class="header-actions">
-        <div class="user-auth-pill" id="user-auth-pill" title="Account / Sign In">
+        <button type="button" aria-label="Account" class="user-auth-pill" id="user-auth-pill" title="Account / Sign In">
           <span class="user-avatar-dot" id="user-avatar-icon"><i class="fa-solid fa-user"></i></span>
           <span id="user-display-name">Dhyey</span>
-        </div>
+        </button>
         <div class="status-pill" id="connection-pill" title="Cloud Database Sync">
           <span class="status-dot"></span>
           <span id="connection-text">Sync</span>
@@ -81,7 +82,7 @@
 
     <!-- Main Views Container -->
     <main class="app-main" id="main-content">
-      
+
       <!-- ================= VIEW 1: DASHBOARD ================= -->
       <section class="view-section active" id="view-dashboard">
         <!-- Motivational Quote Banner -->
@@ -122,6 +123,7 @@
 
           <div class="circular-ring-container">
             <svg class="ring-svg" viewBox="0 0 120 120">
+
               <circle class="ring-bg-circle" cx="60" cy="60" r="52" stroke-width="12" fill="none" />
               <circle class="ring-progress-circle" id="dash-ring-progress" cx="60" cy="60" r="52" stroke-width="12" fill="none"
                       stroke-dasharray="326.72" stroke-dashoffset="326.72" />
@@ -194,7 +196,7 @@
         <!-- Today's Priority Tasks -->
         <div class="section-header">
           <h3 class="section-title">
-            <i class="fa-solid fa-clipboard-list" style="color: #00D2FF; margin-right: 6px;"></i> Today's Priorities
+            <i class="fa-solid fa-clipboard-list" style="color: var(--accent); margin-right: 6px;"></i> Today's Priorities
           </h3>
         </div>
         <div id="dash-tasks-preview">
@@ -206,18 +208,18 @@
       <section class="view-section" id="view-tasks">
         <div class="view-header-bar tall">
           <div class="view-title-wrap">
-            <button class="view-back-btn" data-back="dashboard" title="Back to Dashboard"><i class="fa-solid fa-arrow-left"></i></button>
+            <button aria-label="Back to Dashboard" class="view-back-btn" data-back="dashboard" title="Back to Dashboard"><i class="fa-solid fa-arrow-left"></i></button>
             <h2 class="view-screen-title">Tasks</h2>
           </div>
           <span class="view-sub">Tasks<br>for a better<br>tomorrow.</span>
           <div class="view-header-tools">
-            <button class="header-icon-btn" id="btn-friends-modal" title="Friends & Task Assignment">
+            <button aria-label="Friends & Task Assignment" class="header-icon-btn" id="btn-friends-modal" title="Friends & Task Assignment">
               <i class="fa-solid fa-user-group"></i>
             </button>
-            <button class="header-icon-btn" id="btn-sync-tasks-cloud" title="Sync with Cloud">
+            <button aria-label="Sync with Cloud" class="header-icon-btn" id="btn-sync-tasks-cloud" title="Sync with Cloud">
               <i class="fa-solid fa-arrows-rotate"></i>
             </button>
-            <button class="header-icon-btn" id="btn-add-task-modal" title="Add New Task">
+            <button aria-label="Add New Task" class="header-icon-btn" id="btn-add-task-modal" title="Add New Task">
               <i class="fa-solid fa-plus"></i>
             </button>
           </div>
@@ -255,7 +257,7 @@
       <section class="view-section" id="view-hydration">
         <div class="view-header-bar tall">
           <div class="view-title-wrap">
-            <button class="view-back-btn" data-back="dashboard" title="Back to Dashboard"><i class="fa-solid fa-arrow-left"></i></button>
+            <button aria-label="Back to Dashboard" class="view-back-btn" data-back="dashboard" title="Back to Dashboard"><i class="fa-solid fa-arrow-left"></i></button>
             <h2 class="view-screen-title">Hydration</h2>
           </div>
           <span class="section-link" id="link-edit-water-goal">Goal<br><span id="hyd-goal-display">2,000</span> ml <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10px"></i></span>
@@ -269,12 +271,12 @@
         <div class="glass-card ring-widget-card">
           <div class="circular-ring-container" style="width: 210px; height: 210px;">
             <svg class="ring-svg" viewBox="0 0 120 120">
-              <circle class="ring-bg-circle" cx="60" cy="60" r="52" stroke-width="9" fill="none" />
+              <defs><linearGradient id="waterGradient" x2="1" y2="1"><stop stop-color="#4388f5"/><stop offset="1" stop-color="#9462fa"/></linearGradient></defs><circle class="ring-bg-circle" cx="60" cy="60" r="52" stroke-width="9" fill="none" />
               <circle class="ring-progress-circle" id="hyd-ring-progress" cx="60" cy="60" r="52" stroke-width="9" fill="none"
                       stroke-dasharray="326.72" stroke-dashoffset="326.72" />
             </svg>
             <div class="ring-content">
-              <span class="ring-water-icon" style="font-size: 26px; color: #00D2FF;"><i class="fa-solid fa-droplet"></i></span>
+              <span class="ring-water-icon" style="font-size: 26px; color: var(--accent);"><i class="fa-solid fa-droplet"></i></span>
               <div class="ring-val-current" id="hyd-water-val" style="font-size: 38px;">750</div>
               <div class="ring-val-goal">of <span id="hyd-water-goal-text">2,000</span> ml</div>
               <span class="ring-percentage-pill" id="hyd-water-percent">38%</span>
@@ -292,7 +294,7 @@
         <!-- 7-Day Weekly Bar Chart -->
         <div class="glass-card">
           <div class="section-header" style="margin: 0 0 8px 0;">
-            <h3 class="section-title" style="font-size: 15px;"><i class="fa-solid fa-chart-simple" style="color: #00D2FF; margin-right: 6px;"></i> Weekly Overview</h3>
+            <h3 class="section-title" style="font-size: 15px;"><i class="fa-solid fa-chart-simple" style="color: var(--accent); margin-right: 6px;"></i> Weekly Overview</h3>
             <span style="font-size: 12px; color: var(--accent-cyan);" id="hyd-weekly-average">Avg: 107 ml</span>
           </div>
           <div class="chart-container" id="weekly-chart-bars">
@@ -302,7 +304,7 @@
 
         <!-- Today's Intake History Log -->
         <div class="section-header">
-          <h3 class="section-title" style="font-size: 15px;"><i class="fa-solid fa-clock-rotate-left" style="color: #00D2FF; margin-right: 6px;"></i> Today's Drink Logs</h3>
+          <h3 class="section-title" style="font-size: 15px;"><i class="fa-solid fa-clock-rotate-left" style="color: var(--accent); margin-right: 6px;"></i> Today's Drink Logs</h3>
           <span class="section-link" id="btn-clear-water-logs" style="color: var(--accent-rose); font-size: 12px; cursor: pointer;">Reset</span>
         </div>
         <div id="water-logs-list">
@@ -314,11 +316,11 @@
       <section class="view-section" id="view-reminders">
         <div class="view-header-bar">
           <div class="view-title-wrap">
-            <button class="view-back-btn" data-back="dashboard" title="Back to Dashboard"><i class="fa-solid fa-arrow-left"></i></button>
+            <button aria-label="Back to Dashboard" class="view-back-btn" data-back="dashboard" title="Back to Dashboard"><i class="fa-solid fa-arrow-left"></i></button>
             <h2 class="view-screen-title">Reminders</h2>
           </div>
           <span class="view-sub">Stay<br>on track.</span>
-          <button class="header-icon-btn" id="btn-add-reminder-modal" title="Add Reminder">
+          <button aria-label="Add Reminder" class="header-icon-btn" id="btn-add-reminder-modal" title="Add Reminder">
             <i class="fa-solid fa-plus"></i>
           </button>
         </div>
@@ -340,11 +342,11 @@
       <section class="view-section" id="view-siri">
         <div class="view-header-bar">
           <div class="view-title-wrap">
-            <button class="view-back-btn" data-back="dashboard" title="Back to Dashboard"><i class="fa-solid fa-arrow-left"></i></button>
+            <button aria-label="Back to Dashboard" class="view-back-btn" data-back="dashboard" title="Back to Dashboard"><i class="fa-solid fa-arrow-left"></i></button>
             <h2 class="view-screen-title">Siri</h2>
           </div>
           <span class="view-sub">/ Your AI<br>assistant.<br>Always ready.</span>
-          <button class="header-icon-btn" id="btn-siri-help" title="Siri Setup Guide">
+          <button aria-label="Siri Setup Guide" class="header-icon-btn" id="btn-siri-help" title="Siri Setup Guide">
             <i class="fa-solid fa-question"></i>
           </button>
         </div>
@@ -357,7 +359,7 @@
             </div>
           </div>
           <h2 style="font-family: var(--font-heading); font-size: 22px; font-weight: 700; text-align: center;">Synvy with Siri</h2>
-          <p style="font-size: 13px; color: #CBD5E1; margin-top: 6px; line-height: 1.5; text-align: center;">
+          <p style="font-size: 13px; color: var(--fg); margin-top: 6px; line-height: 1.5; text-align: center;">
             Control your tasks, hydration and more using just your voice.
           </p>
         </div>
@@ -391,7 +393,7 @@
 
         <!-- Popular Commands Section (Speech Bubble Quotes from Screen 5) -->
         <div class="section-header" style="margin-top: 22px;">
-          <h3 class="section-title"><i class="fa-solid fa-comment-dots" style="color: #00D2FF; margin-right: 6px;"></i> Popular Commands</h3>
+          <h3 class="section-title"><i class="fa-solid fa-comment-dots" style="color: var(--accent); margin-right: 6px;"></i> Popular Commands</h3>
         </div>
         <div class="popular-commands-list">
           <div class="popular-cmd-bubble" id="pill-cmd-water">
@@ -433,25 +435,25 @@
 
         <!-- Full Siri Webhook Cards (Intact Functionality) -->
         <div class="section-header" style="margin-top: 24px;">
-          <h3 class="section-title"><span style="color: #00D2FF; margin-right: 6px; font-weight: 800;">&gt;</span> Ready-To-Use Siri Shortcuts</h3>
+          <h3 class="section-title"><span style="color: var(--accent); margin-right: 6px; font-weight: 800;">&gt;</span> Ready-To-Use Siri Shortcuts</h3>
         </div>
 
         <!-- Shortcut 1: Log Water -->
         <div class="siri-shortcut-card" id="siri-water-card">
           <div style="display: flex; justify-content: space-between; align-items: center;">
             <span style="font-weight: 700; font-size: 15px;">1. Log Water by Voice</span>
-            <span style="font-size: 11px; color: #00D2FF; font-weight: 700; letter-spacing: 0.3px;">Any Amount (ml)</span>
+            <span style="font-size: 11px; color: var(--accent); font-weight: 700; letter-spacing: 0.3px;">Any Amount (ml)</span>
           </div>
           <div class="siri-phrase-box">
-            <span><i class="fa-solid fa-microphone-lines" style="color: #00D2FF;"></i></span>
+            <span><i class="fa-solid fa-microphone-lines" style="color: var(--accent);"></i></span>
             <span id="siri-water-phrase-text">"Hey Siri, log 250 ml in Synvy"</span>
           </div>
 
           <!-- Amount Selection Row (100ml, 200ml, or any x value) -->
           <div style="display: flex; flex-direction: column; gap: 6px; margin: 4px 0;">
-            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #94A3B8;">
+            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted);">
               <span>Amount (x):</span>
-              <span id="siri-water-selected-label" style="color: #00D2FF; font-weight: 600; font-family: var(--font-mono);">250 ml</span>
+              <span id="siri-water-selected-label" style="color: var(--accent); font-weight: 600; font-family: var(--font-mono);">250 ml</span>
             </div>
             <div style="display: grid; grid-template-columns: repeat(4, 1fr) 1.2fr; gap: 6px;">
               <button type="button" class="siri-amt-btn" data-amt="100">100ml</button>
@@ -459,8 +461,8 @@
               <button type="button" class="siri-amt-btn active" data-amt="250">250ml</button>
               <button type="button" class="siri-amt-btn" data-amt="500">500ml</button>
               <div style="display: flex; align-items: center; background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(0, 210, 255, 0.25); border-radius: 6px; padding: 2px 6px;">
-                <input type="number" id="siri-water-custom-input" placeholder="Custom" min="10" max="5000" step="25" style="width: 100%; background: transparent; border: none; color: #F1F5F9; font-size: 12px; font-family: var(--font-mono); outline: none;" title="Enter custom amount in ml">
-                <span style="font-size: 10px; color: #64748B; margin-left: 2px;">ml</span>
+                <input type="number" id="siri-water-custom-input" placeholder="Custom" min="10" max="5000" step="25" style="width: 100%; background: transparent; border: none; color: var(--fg); font-size: 12px; font-family: var(--font-mono); outline: none;" title="Enter custom amount in ml">
+                <span style="font-size: 10px; color: var(--muted); margin-left: 2px;">ml</span>
               </div>
             </div>
           </div>
@@ -470,7 +472,7 @@
             <button class="btn-secondary" id="btn-copy-siri-water" style="flex: 1; min-width: 140px; padding: 8px 12px; font-size: 13px;">
               <i class="fa-solid fa-copy" style="margin-right: 6px;"></i> Copy Webhook (<span id="siri-water-btn-amt">250ml</span>)
             </button>
-            <button class="btn-secondary" id="btn-copy-siri-water-dynamic" style="flex: 1; min-width: 140px; padding: 8px 12px; font-size: 13px; border-color: rgba(0, 210, 255, 0.35); color: #38BDF8;" title="Copies a dynamic URL for Apple Shortcuts to ask your voice for any amount">
+            <button class="btn-secondary" id="btn-copy-siri-water-dynamic" style="flex: 1; min-width: 140px; padding: 8px 12px; font-size: 13px; border-color: rgba(0, 210, 255, 0.35); color: var(--accent);" title="Copies a dynamic URL for Apple Shortcuts to ask your voice for any amount">
               <i class="fa-solid fa-wand-magic-sparkles" style="margin-right: 6px;"></i> Ask Voice (Any Amount)
             </button>
           </div>
@@ -480,10 +482,10 @@
         <div class="siri-shortcut-card">
           <div style="display: flex; justify-content: space-between; align-items: center;">
             <span style="font-weight: 700; font-size: 15px;">2. Check Today's Tasks</span>
-            <span style="font-size: 11px; color: #00D2FF; font-weight: 700; letter-spacing: 0.3px;">Siri Voice</span>
+            <span style="font-size: 11px; color: var(--accent); font-weight: 700; letter-spacing: 0.3px;">Siri Voice</span>
           </div>
           <div class="siri-phrase-box">
-            <span><i class="fa-solid fa-microphone-lines" style="color: #00D2FF;"></i></span>
+            <span><i class="fa-solid fa-microphone-lines" style="color: var(--accent);"></i></span>
             <span>"Hey Siri, what are my tasks in Synvy?"</span>
           </div>
           <button class="btn-secondary" id="btn-copy-siri-tasks" style="padding: 8px 12px; font-size: 13px;">
@@ -495,10 +497,10 @@
         <div class="siri-shortcut-card">
           <div style="display: flex; justify-content: space-between; align-items: center;">
             <span style="font-weight: 700; font-size: 15px;">3. Complete a Task (By Number or Title)</span>
-            <span style="font-size: 11px; color: #00D2FF; font-weight: 700; letter-spacing: 0.3px;">Siri Voice</span>
+            <span style="font-size: 11px; color: var(--accent); font-weight: 700; letter-spacing: 0.3px;">Siri Voice</span>
           </div>
           <div class="siri-phrase-box">
-            <span><i class="fa-solid fa-microphone-lines" style="color: #00D2FF;"></i></span>
+            <span><i class="fa-solid fa-microphone-lines" style="color: var(--accent);"></i></span>
             <span>"Hey Siri, complete task 1 in Synvy"</span>
           </div>
           <button class="btn-secondary" id="btn-copy-siri-complete" style="padding: 8px 12px; font-size: 13px;">
@@ -510,10 +512,10 @@
         <div class="siri-shortcut-card">
           <div style="display: flex; justify-content: space-between; align-items: center;">
             <span style="font-weight: 700; font-size: 15px;">4. Add a Task by Voice</span>
-            <span style="font-size: 11px; color: #00D2FF; font-weight: 700; letter-spacing: 0.3px;">Siri Voice</span>
+            <span style="font-size: 11px; color: var(--accent); font-weight: 700; letter-spacing: 0.3px;">Siri Voice</span>
           </div>
           <div class="siri-phrase-box">
-            <span><i class="fa-solid fa-microphone-lines" style="color: #00D2FF;"></i></span>
+            <span><i class="fa-solid fa-microphone-lines" style="color: var(--accent);"></i></span>
             <span>"Hey Siri, add prepare presentation in Synvy"</span>
           </div>
           <button class="btn-secondary" id="btn-copy-siri-add" style="padding: 8px 12px; font-size: 13px;">
@@ -525,10 +527,10 @@
         <div class="siri-shortcut-card">
           <div style="display: flex; justify-content: space-between; align-items: center;">
             <span style="font-weight: 700; font-size: 15px;">5. Assign Task by Number to Person</span>
-            <span style="font-size: 11px; color: #F59E0B; font-weight: 700; letter-spacing: 0.3px;">Collaborative</span>
+            <span style="font-size: 11px; color: var(--accent); font-weight: 700; letter-spacing: 0.3px;">Collaborative</span>
           </div>
           <div class="siri-phrase-box">
-            <span><i class="fa-solid fa-microphone-lines" style="color: #00D2FF;"></i></span>
+            <span><i class="fa-solid fa-microphone-lines" style="color: var(--accent);"></i></span>
             <span>"Hey Siri, assign task 2 to Alex in Synvy"</span>
           </div>
           <button class="btn-secondary" id="btn-copy-siri-assign" style="padding: 8px 12px; font-size: 13px;">
@@ -540,10 +542,10 @@
         <div class="siri-shortcut-card">
           <div style="display: flex; justify-content: space-between; align-items: center;">
             <span style="font-weight: 700; font-size: 15px;">6. Check Tasks Assigned to Me</span>
-            <span style="font-size: 11px; color: #F59E0B; font-weight: 700; letter-spacing: 0.3px;">Collaborative</span>
+            <span style="font-size: 11px; color: var(--accent); font-weight: 700; letter-spacing: 0.3px;">Collaborative</span>
           </div>
           <div class="siri-phrase-box">
-            <span><i class="fa-solid fa-microphone-lines" style="color: #00D2FF;"></i></span>
+            <span><i class="fa-solid fa-microphone-lines" style="color: var(--accent);"></i></span>
             <span>"Hey Siri, what tasks are assigned to me in Synvy?"</span>
           </div>
           <button class="btn-secondary" id="btn-copy-siri-assigned-me" style="padding: 8px 12px; font-size: 13px;">
@@ -555,10 +557,10 @@
         <div class="siri-shortcut-card">
           <div style="display: flex; justify-content: space-between; align-items: center;">
             <span style="font-weight: 700; font-size: 15px;">7. Check Hydration Progress</span>
-            <span style="font-size: 11px; color: #10B981; font-weight: 700; letter-spacing: 0.3px;">Health &amp; Wellness</span>
+            <span style="font-size: 11px; color: var(--accent); font-weight: 700; letter-spacing: 0.3px;">Health &amp; Wellness</span>
           </div>
           <div class="siri-phrase-box">
-            <span><i class="fa-solid fa-microphone-lines" style="color: #00D2FF;"></i></span>
+            <span><i class="fa-solid fa-microphone-lines" style="color: var(--accent);"></i></span>
             <span>"Hey Siri, how much water did I drink in Synvy?"</span>
           </div>
           <button class="btn-secondary" id="btn-copy-siri-hydration-today" style="padding: 8px 12px; font-size: 13px;">
@@ -573,7 +575,7 @@
             <span style="font-size: 11px; color: #EC4899; font-weight: 700; letter-spacing: 0.3px;">Reminders</span>
           </div>
           <div class="siri-phrase-box">
-            <span><i class="fa-solid fa-microphone-lines" style="color: #00D2FF;"></i></span>
+            <span><i class="fa-solid fa-microphone-lines" style="color: var(--accent);"></i></span>
             <span>"Hey Siri, remind me to drink water in Synvy"</span>
           </div>
           <button class="btn-secondary" id="btn-copy-siri-quick-reminder" style="padding: 8px 12px; font-size: 13px;">
@@ -584,7 +586,7 @@
         <!-- Setup in iPhone Shortcuts Guide -->
         <div class="glass-card" style="margin-top: 14px;">
           <h3 style="font-family: var(--font-heading); font-size: 15px; font-weight: 700; margin-bottom: 8px;">
-            <i class="fa-solid fa-mobile-screen-button" style="color: #00D2FF; margin-right: 6px;"></i> iPhone Shortcuts App Setup
+            <i class="fa-solid fa-mobile-screen-button" style="color: var(--accent); margin-right: 6px;"></i> iPhone Shortcuts App Setup
           </h3>
           <ol style="font-size: 13px; color: var(--text-muted); padding-left: 18px; line-height: 1.6;">
             <li>Open built-in <strong>Shortcuts</strong> on iPhone 16 Pro.</li>
@@ -592,8 +594,8 @@
             <li>Paste your Webhook URL above (apiKey is included automatically).</li>
             <li>Say <em>"Hey Siri, [Shortcut Name]"</em> anytime!</li>
           </ol>
-          <div style="margin-top: 10px; padding: 10px 12px; background: rgba(0, 210, 255, 0.05); border-left: 3px solid #00D2FF; border-radius: 4px; font-size: 12px; color: #CBD5E1; line-height: 1.5;">
-            <strong style="color: #00D2FF;"><i class="fa-solid fa-circle-info" style="margin-right: 4px;"></i> Log Any Amount of Water (100ml, 200ml, etc.):</strong><br>
+          <div style="margin-top: 10px; padding: 10px 12px; background: rgba(0, 210, 255, 0.05); border-left: 3px solid #00D2FF; border-radius: 4px; font-size: 12px; color: var(--fg); line-height: 1.5;">
+            <strong style="color: var(--accent);"><i class="fa-solid fa-circle-info" style="margin-right: 4px;"></i> Log Any Amount of Water (100ml, 200ml, etc.):</strong><br>
             • <strong>Fixed Amount:</strong> Select 100ml, 200ml, 250ml, or enter custom above and click Copy.<br>
             • <strong>Dynamic Voice Prompt:</strong> Click <em>"Ask Voice (Any Amount)"</em>. In Apple Shortcuts, add action <em>"Ask for Number"</em> first, then connect it to <code>...&amp;amount=<strong>[Provided Input]</strong></code>.<br>
             • <strong>Native iOS App:</strong> Just say <em>"Hey Siri, log 100 ml of water in Synvy"</em> — works with any amount out of the box!
@@ -603,17 +605,17 @@
 
       <!-- ================= VIEW 6: NOTES (Capture Ideas, Thoughts & More) ================= -->
       <section class="view-section" id="view-notes">
-        
+
         <!-- SUBVIEW A: Notes List Screen (Matching Left Screenshot) -->
         <div class="notes-subview" id="notes-subview-list">
           <!-- Top Header Bar -->
           <div class="notes-header-bar">
-            <button class="view-back-btn notes-back-btn" data-back="dashboard" title="Back to Dashboard">
+            <button aria-label="Back to Dashboard" class="view-back-btn notes-back-btn" data-back="dashboard" title="Back to Dashboard">
               <i class="fa-solid fa-arrow-left"></i>
             </button>
             <div class="notes-header-center">
               <div class="notes-title-row">
-                <h2 class="notes-display-title">NOTES</h2>
+                <h2 class="notes-display-title">Notes</h2>
                 <span class="notes-sparkle" aria-hidden="true">✦</span>
               </div>
               <p class="notes-header-sub">Capture ideas, thoughts and more.</p>
@@ -691,11 +693,11 @@
             <button type="button" class="toolbar-btn" data-format="bold" title="Bold"><b>B</b></button>
             <button type="button" class="toolbar-btn" data-format="italic" title="Italic"><i>I</i></button>
             <button type="button" class="toolbar-btn" data-format="underline" title="Underline"><u>U</u></button>
-            <button type="button" class="toolbar-btn" data-format="bullet" title="Bullet List"><i class="fa-solid fa-list-ul"></i></button>
-            <button type="button" class="toolbar-btn" data-format="checklist" title="Numbered / Checklist"><i class="fa-solid fa-list-check"></i></button>
-            <button type="button" class="toolbar-btn" data-format="link" title="Insert Link"><i class="fa-solid fa-link"></i></button>
-            <button type="button" class="toolbar-btn" data-format="image" title="Insert Image"><i class="fa-regular fa-image"></i></button>
-            <button type="button" class="toolbar-btn voice-dictate-btn" id="btn-note-voice" title="Voice Dictation (Speech to Text)">
+            <button aria-label="Bullet List" type="button" class="toolbar-btn" data-format="bullet" title="Bullet List"><i class="fa-solid fa-list-ul"></i></button>
+            <button aria-label="Numbered / Checklist" type="button" class="toolbar-btn" data-format="checklist" title="Numbered / Checklist"><i class="fa-solid fa-list-check"></i></button>
+            <button aria-label="Insert Link" type="button" class="toolbar-btn" data-format="link" title="Insert Link"><i class="fa-solid fa-link"></i></button>
+            <button aria-label="Insert Image" type="button" class="toolbar-btn" data-format="image" title="Insert Image"><i class="fa-regular fa-image"></i></button>
+            <button aria-label="Voice Dictation (Speech to Text)" type="button" class="toolbar-btn voice-dictate-btn" id="btn-note-voice" title="Voice Dictation (Speech to Text)">
               <i class="fa-solid fa-microphone"></i>
             </button>
           </div>
@@ -713,7 +715,7 @@
             <div class="note-meta-row" id="note-tags-row">
               <div class="note-meta-row-top">
                 <div class="note-meta-left">
-                  <i class="fa-regular fa-circle-plus note-meta-icon"></i>
+                  <i class="fa-solid fa-circle-plus note-meta-icon"></i>
                   <span class="note-meta-label">Add Tags</span>
                 </div>
               </div>
@@ -721,7 +723,7 @@
               <div class="note-tag-inline-input-wrap">
                 <span class="tag-hash-prefix">#</span>
                 <input type="text" class="note-tag-add-input" id="note-tag-add-input" placeholder="type tag & press enter (e.g. ideas, work)">
-                <button type="button" class="btn-tag-add-chip" id="btn-add-tag-chip" title="Add Tag"><i class="fa-solid fa-plus"></i></button>
+                <button aria-label="Add Tag" type="button" class="btn-tag-add-chip" id="btn-add-tag-chip" title="Add Tag"><i class="fa-solid fa-plus"></i></button>
               </div>
             </div>
 
@@ -750,7 +752,7 @@
             <!-- 3. Pin to Top Row -->
             <div class="note-meta-row" id="note-pin-row">
               <div class="note-meta-left">
-                <i class="fa-solid fa-thumbtack note-meta-icon" style="color: #C084FC;"></i>
+                <i class="fa-solid fa-thumbtack note-meta-icon" style="color: var(--accent);"></i>
                 <span class="note-meta-label">Pin to Top</span>
               </div>
               <label class="note-toggle-switch">
@@ -774,7 +776,7 @@
       <section class="view-section" id="view-settings">
         <div class="view-header-bar">
           <div class="view-title-wrap">
-            <button class="view-back-btn" data-back="dashboard" title="Back to Dashboard"><i class="fa-solid fa-arrow-left"></i></button>
+            <button aria-label="Back to Dashboard" class="view-back-btn" data-back="dashboard" title="Back to Dashboard"><i class="fa-solid fa-arrow-left"></i></button>
             <h2 class="view-screen-title">Settings</h2>
           </div>
           <span class="view-sub">// Customize<br>your experience.</span>
@@ -847,11 +849,17 @@
         </div>
 
         <!-- Expandable Detail Cards (Retains 100% of Existing Forms & Inputs) -->
+        <fieldset class="appearance">
+          <legend>Appearance</legend>
+          <label><input type="radio" name="appearance" value="light">Light</label>
+          <label><input type="radio" name="appearance" value="dark">Dark</label>
+          <label><input type="radio" name="appearance" value="system" checked>System</label>
+        </fieldset>
         <div class="settings-detail-sections" style="margin-top: 16px;">
           <!-- Card: iPhone Install -->
           <div class="glass-card setting-expand-card" id="setting-card-install">
             <h3 style="font-family: var(--font-heading); font-size: 16px; font-weight: 700; margin-bottom: 6px;">
-              <i class="fa-solid fa-mobile-screen-button" style="color: #00D2FF; margin-right: 6px;"></i> Install on iPhone 16 Pro
+              <i class="fa-solid fa-mobile-screen-button" style="color: var(--accent); margin-right: 6px;"></i> Install on iPhone 16 Pro
             </h3>
             <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">
               Runs full-screen like a native app with zero Developer Mode or certificates required.
@@ -864,10 +872,10 @@
           <!-- Card: Siri & Webhook API Key -->
           <div class="glass-card setting-expand-card" id="setting-card-siri">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <h3 style="font-family: var(--font-heading); font-size: 16px; font-weight: 700; color: #00D2FF;">
-                <i class="fa-solid fa-key" style="color: #F59E0B; margin-right: 6px;"></i> Siri Shortcuts & Webhook API Key
+              <h3 style="font-family: var(--font-heading); font-size: 16px; font-weight: 700; color: var(--accent);">
+                <i class="fa-solid fa-key" style="color: var(--accent); margin-right: 6px;"></i> Siri Shortcuts & Webhook API Key
               </h3>
-              <span class="ring-percentage-pill" style="font-size: 10px; background: rgba(0, 210, 255, 0.2); color: #00D2FF;">Active</span>
+              <span class="ring-percentage-pill" style="font-size: 10px; background: rgba(0, 210, 255, 0.2); color: var(--accent);">Active</span>
             </div>
             <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.5;">
               Webhook URLs automatically include this key in the link.
@@ -889,7 +897,7 @@
           <!-- Card: Cloud Backend API -->
           <div class="glass-card setting-expand-card" id="setting-card-cloud">
             <h3 style="font-family: var(--font-heading); font-size: 16px; font-weight: 700; margin-bottom: 12px;">
-              <i class="fa-solid fa-cloud" style="color: #00D2FF; margin-right: 6px;"></i> Cloud Backend API (Vercel)
+              <i class="fa-solid fa-cloud" style="color: var(--accent); margin-right: 6px;"></i> Cloud Backend API (Vercel)
             </h3>
             <div class="form-group">
               <label class="form-label" for="setting-backend-url">Backend Base URL</label>
@@ -904,7 +912,7 @@
           <!-- Card: Preferences -->
           <div class="glass-card setting-expand-card" id="setting-card-prefs">
             <h3 style="font-family: var(--font-heading); font-size: 16px; font-weight: 700; margin-bottom: 12px;">
-              <i class="fa-solid fa-sliders" style="color: #00D2FF; margin-right: 6px;"></i> Preferences
+              <i class="fa-solid fa-sliders" style="color: var(--accent); margin-right: 6px;"></i> Preferences
             </h3>
             <div class="form-group">
               <label class="form-label" for="setting-daily-water-goal">Daily Water Goal (ml)</label>
@@ -938,7 +946,7 @@
           <!-- Card: About -->
           <div class="glass-card setting-expand-card" id="setting-card-about">
             <h3 style="font-family: var(--font-heading); font-size: 16px; font-weight: 700; margin-bottom: 8px;">
-              <i class="fa-solid fa-circle-info" style="color: #00D2FF; margin-right: 6px;"></i> Synvy Assistant
+              <i class="fa-solid fa-circle-info" style="color: var(--accent); margin-right: 6px;"></i> Synvy Assistant
             </h3>
             <p style="font-size: 13px; color: var(--text-muted); line-height: 1.6;">
               Version 1.0.0 (Production Release)<br>
@@ -952,10 +960,10 @@
       <section class="view-section" id="view-notifications">
         <div class="view-header-bar">
           <div class="view-title-wrap">
-            <button class="view-back-btn" data-back="dashboard" title="Back to Dashboard"><i class="fa-solid fa-arrow-left"></i></button>
-            <h2 class="view-screen-title">Notification Center</h2>
+            <button aria-label="Back to Dashboard" class="view-back-btn" data-back="dashboard" title="Back to Dashboard"><i class="fa-solid fa-arrow-left"></i></button>
+            <h2 class="view-screen-title">Notifications</h2>
           </div>
-          <button class="header-icon-btn" id="btn-notif-toggle" title="Notification status"><i class="fa-solid fa-bell"></i></button>
+          <button aria-label="Notification status" class="header-icon-btn" id="btn-notif-toggle" title="Notification status"><i class="fa-solid fa-bell"></i></button>
         </div>
 
         <div class="notif-card">
@@ -1033,7 +1041,7 @@
 
     <!-- Center Synvy Orb Trigger (Dead-Center Geometric Alignment) -->
     <div class="nav-center-slot">
-      <button class="nav-center-emblem" id="nav-btn-center-emblem" title="Synvy Navigation Menu" aria-label="Open Radial Navigation Menu">
+      <button class="nav-center-emblem" id="nav-btn-center-emblem" aria-expanded="false" aria-controls="circular-nav-overlay" title="Synvy Navigation Menu" aria-label="Open Radial Navigation Menu">
         <img src="/icons/apple-touch-icon.png?v=3" alt="Synvy" class="nav-emblem-img">
         <span class="nav-center-pulse"></span>
       </button>
@@ -1234,7 +1242,7 @@
         </p>
       </div>
       <div class="glass-card" style="margin-bottom: 16px; background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.3);">
-        <p style="font-size: 13px; color: #34D399; font-weight: 600;">
+        <p style="font-size: 13px; color: var(--accent); font-weight: 600;">
           ✅ Zero Developer Mode, zero reboot, zero cables! Opens full-screen with native haptics.
         </p>
       </div>
@@ -1246,7 +1254,7 @@
   <div class="modal-overlay" id="modal-auth">
     <div class="modal-sheet auth-modal-sheet">
       <div class="modal-handle"></div>
-      
+
       <div class="auth-header-wrapper">
         <div class="auth-header-badge">
           <span id="auth-header-icon">✨</span>
@@ -1359,7 +1367,7 @@
       <div class="modal-handle"></div>
       <div class="auth-header-wrapper" style="margin-bottom: 14px;">
         <div class="auth-header-badge" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.2) 0%, rgba(0, 210, 255, 0.2) 100%); border-color: rgba(0, 210, 255, 0.4);">
-          <span id="account-avatar-char" style="font-size: 22px; font-weight: 800; color: #00D2FF;">D</span>
+          <span id="account-avatar-char" style="font-size: 22px; font-weight: 800; color: var(--accent);">D</span>
         </div>
         <h3 class="auth-main-title" id="account-name-val">Dhyey</h3>
         <p class="auth-subtitle" id="account-email-val">dhyey@synvy.local</p>
@@ -1369,13 +1377,13 @@
       <div class="glass-card" style="margin-bottom: 16px; background: rgba(15, 23, 42, 0.6); border-color: rgba(255, 255, 255, 0.08);">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
           <span style="font-size: 12px; color: var(--text-muted); font-weight: 600;">Cloud Synchronization</span>
-          <span class="ring-percentage-pill" style="font-size: 11px; background: rgba(16, 185, 129, 0.15); color: #34D399; border: 1px solid rgba(16, 185, 129, 0.3);">
+          <span class="ring-percentage-pill" style="font-size: 11px; background: rgba(16, 185, 129, 0.15); color: var(--accent); border: 1px solid rgba(16, 185, 129, 0.3);">
             ● Active (Turso DB)
           </span>
         </div>
         <div style="font-size: 11px; color: var(--text-sub); border-top: 1px solid rgba(255,255,255,0.06); padding-top: 8px; display: flex; justify-content: space-between;">
           <span>Account ID:</span>
-          <span id="account-id-val" style="font-family: monospace; color: #94A3B8;">dhyey</span>
+          <span id="account-id-val" style="font-family: monospace; color: var(--muted);">dhyey</span>
         </div>
       </div>
 
@@ -1392,7 +1400,7 @@
       <div class="modal-handle"></div>
       <div class="auth-header-wrapper" style="margin-bottom: 12px;">
         <div class="auth-header-badge" style="background: linear-gradient(135deg, rgba(0,210,255,0.2), rgba(59,130,246,0.2)); border-color: rgba(0,210,255,0.4);">
-          <i class="fa-solid fa-user-group" style="font-size: 20px; color: #00D2FF;"></i>
+          <i class="fa-solid fa-user-group" style="font-size: 20px; color: var(--accent);"></i>
         </div>
         <h3 class="auth-main-title">Friends & Task Delegation</h3>
         <p class="auth-subtitle">Add friends by their unique username to assign tasks to each other.</p>
@@ -1406,7 +1414,7 @@
         <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
           <div style="display: flex; align-items: center; gap: 8px;">
             <span style="font-size: 18px; font-weight: 800; color: #FFFFFF; font-family: monospace;" id="my-unique-handle">@dhyey</span>
-            <span class="badge" style="background: rgba(16, 185, 129, 0.2); color: #34D399; font-size: 10px; padding: 2px 8px; border-radius: 999px;">Active</span>
+            <span class="badge" style="background: rgba(16, 185, 129, 0.2); color: var(--accent); font-size: 10px; padding: 2px 8px; border-radius: 999px;">Active</span>
           </div>
           <button type="button" class="btn-secondary" id="btn-copy-my-handle" style="padding: 6px 12px; font-size: 12px; height: 32px; border-radius: 8px; display: flex; align-items: center; gap: 6px; cursor: pointer;" title="Copy unique handle">
             <i class="fa-regular fa-copy"></i>
@@ -1438,13 +1446,13 @@
           Quick Test Friends (Click to add):
         </div>
         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-          <button type="button" class="quick-add-friend-chip" data-username="alex" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #E2E8F0; padding: 6px 12px; border-radius: 999px; font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 6px;">
-            <i class="fa-solid fa-user" style="font-size: 10px; color: #38BDF8;"></i> @alex
+          <button type="button" class="quick-add-friend-chip" data-username="alex" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: var(--fg); padding: 6px 12px; border-radius: 999px; font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+            <i class="fa-solid fa-user" style="font-size: 10px; color: var(--accent);"></i> @alex
           </button>
-          <button type="button" class="quick-add-friend-chip" data-username="keval" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #E2E8F0; padding: 6px 12px; border-radius: 999px; font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 6px;">
-            <i class="fa-solid fa-user" style="font-size: 10px; color: #A78BFA;"></i> @keval
+          <button type="button" class="quick-add-friend-chip" data-username="keval" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: var(--fg); padding: 6px 12px; border-radius: 999px; font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+            <i class="fa-solid fa-user" style="font-size: 10px; color: var(--accent);"></i> @keval
           </button>
-          <button type="button" class="quick-add-friend-chip" data-username="sarah" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #E2E8F0; padding: 6px 12px; border-radius: 999px; font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+          <button type="button" class="quick-add-friend-chip" data-username="sarah" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: var(--fg); padding: 6px 12px; border-radius: 999px; font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 6px;">
             <i class="fa-solid fa-user" style="font-size: 10px; color: #F472B6;"></i> @sarah
           </button>
         </div>
@@ -1452,7 +1460,7 @@
 
       <!-- Connected Friends List -->
       <div class="section-header" style="margin: 0 0 8px 0;">
-        <h4 style="font-size: 13px; font-weight: 700; color: #F8FAFC; margin: 0;">
+        <h4 style="font-size: 13px; font-weight: 700; color: var(--fg); margin: 0;">
           Connected Friends (<span id="friends-count">0</span>)
         </h4>
       </div>
@@ -1470,6 +1478,6 @@
   <div id="toast-container"></div>
 
   <!-- Main JavaScript Logic -->
-  <script src="/app.js?v=15.0"></script>
+  <script src="/app.js"></script>
 </body>
 </html>

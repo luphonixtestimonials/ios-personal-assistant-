@@ -270,7 +270,7 @@
       const now = new Date();
       const mon = now.toLocaleDateString('en-US', { month: 'short' });
       const wk = now.toLocaleDateString('en-US', { weekday: 'short' });
-      dateEl.innerHTML = `${mon} ${now.getDate()}<br>${now.getFullYear()}<br>${wk}`;
+      dateEl.textContent = `${wk}, ${mon} ${now.getDate()}`;
     }
   }
 
@@ -1233,7 +1233,7 @@
     } else {
       if (userAuthPill) userAuthPill.classList.remove('logged-in');
       if (nameSpan) nameSpan.textContent = 'Sign In';
-      if (avatarIcon) avatarIcon.textContent = '👤';
+      if (avatarIcon) avatarIcon.innerHTML = '<i class="fa-solid fa-user" aria-hidden="true"></i>';
       if (accountName) accountName.textContent = 'Guest / Siri Default';
       if (accountEmail) accountEmail.textContent = 'user@synvy.local';
       if (accountId) accountId.textContent = 'user_siri_default';
@@ -1791,7 +1791,7 @@
       position: absolute;
       right: 14px;
       margin-top: 4px;
-      background: #1C1F2E;
+      background: var(--surface);
       border: 1px solid rgba(255, 255, 255, 0.15);
       border-radius: 12px;
       padding: 6px;
@@ -1805,13 +1805,13 @@
     `;
 
     menu.innerHTML = `
-      <button type="button" class="ctx-item" data-action="edit" style="display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:13px;color:#F1F5F9;border-radius:6px;cursor:pointer;background:none;border:none;width:100%;text-align:left;">
+      <button type="button" class="ctx-item" data-action="edit" style="display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:13px;color:var(--fg);border-radius:6px;cursor:pointer;background:none;border:none;width:100%;text-align:left;">
         <i class="fa-solid fa-pen" style="color:#A855F7;font-size:12px;"></i> Edit
       </button>
-      <button type="button" class="ctx-item" data-action="pin" style="display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:13px;color:#F1F5F9;border-radius:6px;cursor:pointer;background:none;border:none;width:100%;text-align:left;">
+      <button type="button" class="ctx-item" data-action="pin" style="display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:13px;color:var(--fg);border-radius:6px;cursor:pointer;background:none;border:none;width:100%;text-align:left;">
         <i class="fa-solid fa-thumbtack" style="color:#C084FC;font-size:12px;"></i> ${note.is_pinned ? 'Unpin' : 'Pin to Top'}
       </button>
-      <button type="button" class="ctx-item" data-action="duplicate" style="display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:13px;color:#F1F5F9;border-radius:6px;cursor:pointer;background:none;border:none;width:100%;text-align:left;">
+      <button type="button" class="ctx-item" data-action="duplicate" style="display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:13px;color:var(--fg);border-radius:6px;cursor:pointer;background:none;border:none;width:100%;text-align:left;">
         <i class="fa-regular fa-copy" style="color:#38BDF8;font-size:12px;"></i> Duplicate
       </button>
       <button type="button" class="ctx-item" data-action="delete" style="display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:13px;color:#FB7185;border-radius:6px;cursor:pointer;background:none;border:none;width:100%;text-align:left;">
@@ -2737,7 +2737,7 @@
 
         // Highlight active view
         const view = item.dataset.view;
-        if (view && state.currentView === view) {
+        if (view && state.activeView === view) {
           item.classList.add('active');
         } else {
           item.classList.remove('active');
@@ -2751,10 +2751,15 @@
       updateCircularItemPositions();
       circularNavOverlay.classList.add('open');
       circularNavOverlay.setAttribute('aria-hidden', 'false');
+      document.getElementById('nav-btn-center-emblem').setAttribute('aria-expanded', 'true');
+      document.getElementById('circular-nav-close-btn').focus();
     }
 
     function closeCircularNav() {
       if (!circularNavOverlay) return;
+      const trigger = document.getElementById('nav-btn-center-emblem');
+      trigger.setAttribute('aria-expanded', 'false');
+      if (circularNavOverlay.contains(document.activeElement)) trigger.focus();
       circularNavOverlay.classList.remove('open');
       circularNavOverlay.setAttribute('aria-hidden', 'true');
     }
@@ -3118,9 +3123,6 @@
 
     const qaSiri = document.getElementById('btn-qa-siri');
     if (qaSiri) qaSiri.addEventListener('click', () => switchView('siri'));
-
-    const qaNote = document.getElementById('btn-qa-note');
-    if (qaNote) qaNote.addEventListener('click', () => openModal('modal-reminder'));
 
     // Global Floating Action Button (FAB)
     const globalFab = document.getElementById('btn-global-fab');

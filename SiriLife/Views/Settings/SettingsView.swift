@@ -2,6 +2,7 @@ import SwiftUI
 import UserNotifications
 
 public struct SettingsView: View {
+    @AppStorage("synvy_appearance") private var appearance = "system"
     @StateObject private var viewModel = SettingsViewModel()
     @ObservedObject private var authManager = AuthManager.shared
     @AppStorage("synvy_backend_url") private var backendUrl: String = ""
@@ -13,6 +14,15 @@ public struct SettingsView: View {
     public var body: some View {
         NavigationStack {
             Form {
+                Section("Appearance") {
+                    Picker("Appearance", selection: $appearance) {
+                        Text("Light").tag("light")
+                        Text("Dark").tag("dark")
+                        Text("System").tag("system")
+                    }
+                    .pickerStyle(.segmented)
+                }
+
                 // Section: Notification Status
                 notificationStatusSection
                 

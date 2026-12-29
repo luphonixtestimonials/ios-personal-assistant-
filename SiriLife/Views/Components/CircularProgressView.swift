@@ -1,6 +1,7 @@
 import SwiftUI
 
 public struct CircularProgressView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     public var progress: Double // 0.0 to 1.0
     public var lineWidth: CGFloat = 10
     public var primaryColor: Color = .blue
@@ -38,13 +39,13 @@ public struct CircularProgressView: View {
                 .trim(from: 0.0, to: CGFloat(min(max(progress, 0.0), 1.0)))
                 .stroke(
                     AngularGradient(
-                        gradient: Gradient(colors: [primaryColor.opacity(0.7), primaryColor]),
+                        gradient: Gradient(colors: [.synvySapphire, primaryColor, .synvyAmethyst]),
                         center: .center
                     ),
                     style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
                 )
                 .rotationEffect(Angle(degrees: -90))
-                .animation(.spring(response: 0.6, dampingFraction: 0.75), value: progress)
+                .animation(reduceMotion ? nil : .spring(response: 0.6, dampingFraction: 0.75), value: progress)
             
             // Center content
             VStack(spacing: 2) {

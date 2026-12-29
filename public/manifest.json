@@ -6,8 +6,8 @@
   "id": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#07090E",
-  "theme_color": "#07090E",
+  "background_color": "#12131C",
+  "theme_color": "#12131C",
   "categories": ["productivity", "lifestyle", "health"],
   "icons": [
     {
