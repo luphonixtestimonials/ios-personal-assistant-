@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content, viewport-fit=cover">
   <title>Synvy — Personal Assistant</title>
   <meta name="description" content="Your personal assistant for daily tasks, hydration tracking, and Siri voice shortcuts with cloud sync.">
-  <meta name="theme-color" content="#12131c">
+  <meta name="theme-color" content="#F6F2EE">
 
   <script src="/appearance.js"></script>
   <!-- Apple iOS PWA Meta Tags -->
@@ -50,20 +50,23 @@
       </svg>
     </div>
 
-    <!-- Top iOS Header Bar -->
+    <!-- Top iOS Header Bar (Warm Editorial Home + Subview Utilities) -->
     <header class="app-header" id="main-header">
-      <div class="wordmark">SYNVY</div><div class="header-left-user">
-        <div class="user-greeting-sub" id="greeting-time">Good Morning</div>
-        <div class="user-greeting-name" id="greeting-title">Dhyey</div>
+      <div class="home-brand-lockup" id="brand-lockup-home" title="SYNVY Home">
+        <img src="/icons/apple-touch-icon.png?v=3" alt="SYNVY" class="home-brand-logo">
+        <span class="wordmark">SYNVY</span>
       </div>
-      <div class="hero-tagline">Small habits,<br>big changes.</div>
-      <div class="hero-date" id="hero-date" aria-label="Today's date"></div>
+      <div class="header-left-user home-hide-ctl">
+        <div class="user-greeting-sub" id="greeting-time">Your day</div>
+      </div>
+      <div class="hero-tagline home-hide-ctl">Small, steady actions.</div>
+      <div class="hero-date home-hide-ctl" id="hero-date" aria-label="Today's date"></div>
       <div class="header-actions">
-        <button type="button" aria-label="Account" class="user-auth-pill" id="user-auth-pill" title="Account / Sign In">
+        <button type="button" aria-label="Account" class="user-auth-pill home-hide-ctl" id="user-auth-pill" title="Account / Sign In">
           <span class="user-avatar-dot" id="user-avatar-icon"><i class="fa-solid fa-user"></i></span>
           <span id="user-display-name">Dhyey</span>
         </button>
-        <div class="status-pill" id="connection-pill" title="Cloud Database Sync">
+        <div class="status-pill home-hide-ctl" id="connection-pill" title="Cloud Database Sync">
           <span class="status-dot"></span>
           <span id="connection-text">Sync</span>
         </div>
@@ -71,10 +74,10 @@
           <i class="fa-regular fa-bell"></i>
           <span class="notification-indicator-dot" id="notif-badge"></span>
         </button>
-        <button class="header-icon-btn" id="btn-header-settings" aria-label="Settings" title="Settings">
+        <button class="header-icon-btn home-hide-ctl" id="btn-header-settings" aria-label="Settings" title="Settings">
           <i class="fa-solid fa-gear"></i>
         </button>
-        <button class="header-icon-btn" id="btn-quick-add" aria-label="Quick Add" title="Quick Add">
+        <button class="header-icon-btn home-hide-ctl" id="btn-quick-add" aria-label="Quick Add" title="Quick Add">
           <i class="fa-solid fa-plus"></i>
         </button>
       </div>
@@ -83,522 +86,645 @@
     <!-- Main Views Container -->
     <main class="app-main" id="main-content">
 
-      <!-- ================= VIEW 1: DASHBOARD ================= -->
+      <!-- ================= VIEW 1: DASHBOARD (HOME) ================= -->
       <section class="view-section active" id="view-dashboard">
-        <!-- Motivational Quote Banner -->
-        <div class="quote-banner-card" id="quote-banner" title="Click for new inspiration">
-          <div class="quote-quote-icon"><i class="fa-solid fa-quote-left"></i></div>
-          <p class="quote-text-p" id="quote-text">Stay consistent, your future self will thank you.</p>
-          <div class="quote-rotator-line"></div>
+        <!-- Warm Sand Organic Greeting Hero Card -->
+        <div class="home-hero-card">
+          <div class="home-hero-kicker">Your day</div>
+          <h1 class="home-hero-heading">Hello, <strong id="greeting-title">Dhyey</strong>.</h1>
+          <div class="quote-banner-card home-hero-quote" id="quote-banner" title="Click for new inspiration">
+            <p class="quote-text-p" id="quote-text">Small, steady actions for a clearer, calmer and more focused you.</p>
+          </div>
         </div>
 
-        <!-- Today's Water Hero Card (With Mountain Silhouette & Circular Ring) -->
-        <div class="glass-card ring-widget-card today-water-card" id="dash-water-card">
-          <div class="card-ambient-backdrop" aria-hidden="true">
-            <!-- Mountain silhouette SVG backdrop matching mockup -->
-            <svg class="mountain-silhouette-svg" viewBox="0 0 400 160" preserveAspectRatio="none" fill="none">
-              <path d="M0,160 L0,110 L45,65 L95,100 L160,35 L220,95 L270,55 L340,115 L400,75 L400,160 Z" fill="rgba(8, 22, 48, 0.7)" />
-              <path d="M0,160 L0,125 L70,80 L140,120 L210,60 L280,105 L350,70 L400,105 L400,160 Z" fill="rgba(6, 15, 34, 0.9)" />
-              <!-- Subtle Star Dots -->
-              <circle cx="35" cy="25" r="1.5" fill="#00D2FF" opacity="0.8" />
-              <circle cx="85" cy="40" r="1" fill="#FFFFFF" opacity="0.7" />
-              <circle cx="140" cy="18" r="1.8" fill="#38BDF8" opacity="0.9" />
-              <circle cx="260" cy="28" r="1.2" fill="#FFFFFF" opacity="0.6" />
-              <circle cx="330" cy="20" r="1.5" fill="#00D2FF" opacity="0.8" />
-              <circle cx="375" cy="42" r="1" fill="#BAE6FD" opacity="0.7" />
-            </svg>
-          </div>
+        <!-- Quick Capture Pill Bar -->
+        <form class="home-capture-bar" id="form-home-quick-capture">
+          <button type="button" class="capture-plus-btn" id="btn-home-capture-plus" aria-label="Open New Task Modal" title="New Task">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+          <input type="text" class="capture-input" id="home-quick-capture-input" placeholder="Quick task, note or reminder..." autocomplete="off">
+          <button type="submit" class="capture-send-btn" id="btn-home-capture-send" aria-label="Submit quick item" title="Add">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
+          </button>
+        </form>
 
-          <div class="card-water-header">
-            <span class="water-header-title"><i class="fa-solid fa-droplet"></i> Today's Water</span>
-            <button class="btn-keep-going-pill" id="btn-keep-going" title="Quick log 250 ml">
-              Keep Going <i class="fa-solid fa-arrow-right" style="font-size: 9px; margin-left: 2px;"></i>
-            </button>
-          </div>
-
-          <div class="water-big">
-            <span class="water-big-num" id="dash-water-val">750</span>
-            <span class="water-big-goal">/ <span id="dash-water-goal">2,000</span> ml</span>
-          </div>
-
-          <div class="circular-ring-container">
-            <svg class="ring-svg" viewBox="0 0 120 120">
-
-              <circle class="ring-bg-circle" cx="60" cy="60" r="52" stroke-width="12" fill="none" />
-              <circle class="ring-progress-circle" id="dash-ring-progress" cx="60" cy="60" r="52" stroke-width="12" fill="none"
-                      stroke-dasharray="326.72" stroke-dashoffset="326.72" />
-            </svg>
-            <div class="ring-content">
-              <span class="ring-percentage-pill" id="dash-water-percent">38%</span>
+        <!-- 4 Pastel Circle Quick Actions (Water, Task, Siri, Note) -->
+        <div class="quick-actions-row home-pastel-qa">
+          <button type="button" class="qa-item-btn" id="btn-qa-water">
+            <div class="qa-circle-pastel mint">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
             </div>
-          </div>
-
-          <!-- Quick Log Water Pills Inside Card -->
-          <div class="quick-add-grid">
-            <button class="quick-btn" data-water="250" id="btn-quick-250">
-              +250 ml
-              <span class="label">Cup</span>
-            </button>
-            <button class="quick-btn" data-water="500" id="btn-quick-500">
-              +500 ml
-              <span class="label">Bottle</span>
-            </button>
-            <button class="quick-btn" data-water="750" id="btn-quick-750">
-              +750 ml
-              <span class="label">Large</span>
-            </button>
-            <button class="quick-btn custom-btn" id="btn-quick-custom">
-              + Custom
-            </button>
-          </div>
-        </div>
-
-        <!-- 4 Quick-Action Buttons Grid (from Reference Screen 1) -->
-        <div class="quick-actions-row">
-          <button class="qa-item-btn" id="btn-qa-water">
-            <div class="qa-icon-box blue"><i class="fa-solid fa-droplet"></i></div>
-            <span class="qa-label">Add Water</span>
+            <span class="qa-label">Water</span>
           </button>
-          <button class="qa-item-btn" id="btn-qa-task">
-            <div class="qa-icon-box blue"><i class="fa-solid fa-list-check"></i></div>
-            <span class="qa-label">Add Task</span>
+          <button type="button" class="qa-item-btn" id="btn-qa-task">
+            <div class="qa-circle-pastel lavender">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <span class="qa-label">Task</span>
           </button>
-          <button class="qa-item-btn" id="btn-qa-siri">
-            <div class="qa-icon-box cyan"><i class="fa-solid fa-microphone-lines"></i></div>
+          <button type="button" class="qa-item-btn" id="btn-qa-siri">
+            <div class="qa-circle-pastel cream">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+            </div>
             <span class="qa-label">Siri</span>
           </button>
-          <button class="qa-item-btn" id="btn-qa-note">
-            <div class="qa-icon-box amber"><i class="fa-solid fa-pen-to-square"></i></div>
-            <span class="qa-label">Quick Note</span>
+          <button type="button" class="qa-item-btn" id="btn-qa-note">
+            <div class="qa-circle-pastel blush">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="12" y2="17"/></svg>
+            </div>
+            <span class="qa-label">Note</span>
           </button>
         </div>
 
-        <!-- Today's Progress Overview Row -->
-        <div class="section-header">
-          <h3 class="section-title">Today's Progress</h3>
-          <span class="section-link" id="link-view-all-tasks">View All →</span>
-        </div>
-        <div class="stats-row">
-          <div class="stat-box">
-             <div class="stat-val" id="stat-tasks-pending">1</div>
-            <div class="stat-label">Pending</div>
+        <!-- Minimalist Hydration Dot-Matrix Hero Card -->
+        <div class="glass-card home-hydration-card" id="dash-water-card" role="button" tabindex="0">
+          <div class="home-hyd-top">
+            <span class="home-hyd-label">Hydration</span>
+            <button type="button" class="btn-home-log-pill" id="btn-home-log-water" title="Log +250 ml">
+              Log <span aria-hidden="true">+</span>
+            </button>
           </div>
-          <div class="stat-box">
-             <div class="stat-val" id="stat-tasks-done">1</div>
-            <div class="stat-label">Completed</div>
+          <div class="home-hyd-percent" id="dash-water-percent">62%</div>
+          <div class="home-hyd-sub">
+            <span id="dash-water-val">1,250</span> / <span id="dash-water-goal">2,000</span> ml
           </div>
-          <div class="stat-box">
-             <div class="stat-val" id="stat-streak-val"><i class="fa-solid fa-fire-flame-curved"></i>1</div>
-            <div class="stat-label">Day Streak</div>
-          </div>
+          <div class="home-water-dots" id="dash-water-dots" aria-hidden="true"></div>
         </div>
 
-        <!-- Today's Priority Tasks -->
-        <div class="section-header">
-          <h3 class="section-title">
-            <i class="fa-solid fa-clipboard-list" style="color: var(--accent); margin-right: 6px;"></i> Today's Priorities
-          </h3>
+        <!-- Today's Priorities -->
+        <div class="section-header home-priorities-head">
+          <h3 class="section-title">Today&#39;s priorities</h3>
+          <span class="section-link" id="link-view-all-tasks"><span id="home-priorities-ratio">2 of 3</span></span>
         </div>
-        <div id="dash-tasks-preview">
+        <div class="hidden">
+          <span id="stat-tasks-pending">1</span>
+          <span id="stat-tasks-done">1</span>
+          <span id="stat-streak-val">1</span>
+        </div>
+        <div id="dash-tasks-preview" class="home-priorities-list">
           <!-- Dynamic task items inserted here -->
+        </div>
+      </section>
+
+      <!-- ================= VIEW 1B: HUB ("Everything you need, in one place.") ================= -->
+      <section class="view-section" id="view-hub">
+        <h2 class="hub-hero-title">Everything you need,<br><strong>in one place.</strong></h2>
+
+        <div class="hub-cards-grid">
+          <button type="button" class="hub-card lavender" data-hub-view="tasks">
+            <div class="hub-card-top">
+              <div class="hub-card-head">
+                <span class="hub-card-title">Tasks</span>
+                <svg class="hub-card-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="13 6 19 12 13 18"/></svg>
+              </div>
+              <p class="hub-card-sub">Plan, focus<br>and get things done.</p>
+            </div>
+            <svg class="hub-card-art" width="84" height="44" viewBox="0 0 88 46" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <rect x="6" y="4" width="14" height="14" rx="4"/><line x1="28" y1="11" x2="78" y2="11"/>
+              <rect x="6" y="26" width="14" height="14" rx="4"/><line x1="28" y1="33" x2="78" y2="33"/>
+            </svg>
+          </button>
+
+          <button type="button" class="hub-card cream" data-hub-view="reminders">
+            <div class="hub-card-top">
+              <div class="hub-card-head">
+                <span class="hub-card-title">Reminders</span>
+                <svg class="hub-card-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="13 6 19 12 13 18"/></svg>
+              </div>
+              <p class="hub-card-sub">Stay on track<br>with gentle prompts.</p>
+            </div>
+            <svg class="hub-card-art" width="58" height="48" viewBox="0 0 56 48" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M34 22a10 10 0 0 0-20 0c0 9-4 13-4 13h28s-4-4-4-13"/><path d="M21 39a3.5 3.5 0 0 0 6 0"/><line x1="39" y1="9" x2="43" y2="5"/><line x1="42" y1="16" x2="48" y2="14"/><line x1="41" y1="22" x2="46" y2="24"/>
+            </svg>
+          </button>
+
+          <button type="button" class="hub-card mint" data-hub-view="hydration">
+            <div class="hub-card-top">
+              <div class="hub-card-head">
+                <span class="hub-card-title">Water</span>
+                <svg class="hub-card-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="13 6 19 12 13 18"/></svg>
+              </div>
+              <p class="hub-card-sub">Build a healthy<br>hydration habit.</p>
+            </div>
+            <svg class="hub-card-wave" viewBox="0 0 160 56" fill="none" aria-hidden="true">
+              <path d="M40 54 C68 38, 92 22, 162 28" stroke="rgba(25,24,26,0.12)" stroke-width="2" fill="none"/>
+              <path d="M62 56 C96 42, 122 32, 162 38" stroke="rgba(25,24,26,0.10)" stroke-width="2" fill="none"/>
+            </svg>
+            <svg class="hub-card-art center-art" width="38" height="42" viewBox="0 0 36 40" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 4 C18 4 7 16.5 7 24.5 A11 11 0 0 0 29 24.5 C29 16.5 18 4 18 4 Z"/>
+            </svg>
+          </button>
+
+          <button type="button" class="hub-card sand" data-hub-view="notes">
+            <div class="hub-card-top">
+              <div class="hub-card-head">
+                <span class="hub-card-title">Notes</span>
+                <svg class="hub-card-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="13 6 19 12 13 18"/></svg>
+              </div>
+              <p class="hub-card-sub">Capture ideas,<br>thoughts and more.</p>
+            </div>
+            <svg class="hub-card-art edge-art" width="66" height="50" viewBox="0 0 66 50" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="20" y="4" width="42" height="46" rx="4"/><rect x="8" y="12" width="40" height="38" rx="4" fill="#F2EAE2"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="hub-rows-list">
+          <button type="button" class="hub-action-row" data-hub-view="siri">
+            <span class="hub-row-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></span>
+            <div class="hub-row-text">
+              <div class="hub-row-title">Siri</div>
+              <div class="hub-row-sub">Use your voice, hands-free.</div>
+            </div>
+            <span class="hub-row-arrow">→</span>
+          </button>
+
+          <button type="button" class="hub-action-row" data-hub-view="settings">
+            <span class="hub-row-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+            <div class="hub-row-text">
+              <div class="hub-row-title">Settings</div>
+              <div class="hub-row-sub">Personalize your SYNVY.</div>
+            </div>
+            <span class="hub-row-arrow">→</span>
+          </button>
+
+          <button type="button" class="hub-action-row" id="btn-hub-new-task">
+            <span class="hub-row-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg></span>
+            <div class="hub-row-text">
+              <div class="hub-row-title">New task</div>
+              <div class="hub-row-sub">Create a task in seconds.</div>
+            </div>
+            <span class="hub-row-arrow">→</span>
+          </button>
+
+          <button type="button" class="hub-action-row" id="btn-hub-friends">
+            <span class="hub-row-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+            <div class="hub-row-text">
+              <div class="hub-row-title">Friends</div>
+              <div class="hub-row-sub">Stay motivated together.</div>
+            </div>
+            <span class="hub-row-arrow">→</span>
+          </button>
         </div>
       </section>
 
       <!-- ================= VIEW 2: TASKS ================= -->
       <section class="view-section" id="view-tasks">
-        <div class="view-header-bar tall">
-          <div class="view-title-wrap">
-            <button aria-label="Back to Dashboard" class="view-back-btn" data-back="dashboard" title="Back to Dashboard"><i class="fa-solid fa-arrow-left"></i></button>
-            <h2 class="view-screen-title">Tasks</h2>
-          </div>
-          <span class="view-sub">Tasks<br>for a better<br>tomorrow.</span>
-          <div class="view-header-tools">
-            <button aria-label="Friends & Task Assignment" class="header-icon-btn" id="btn-friends-modal" title="Friends & Task Assignment">
-              <i class="fa-solid fa-user-group"></i>
+        <div class="hyd-top-bar tasks-top-bar">
+          <button type="button" aria-label="Back to Home" class="view-back-btn hyd-icon-ctl" data-back="dashboard" title="Back to Home">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          </button>
+          <h2 class="hyd-nav-title">Tasks</h2>
+          <div class="hyd-more-wrap">
+            <button type="button" aria-label="Tasks options" class="hyd-icon-ctl" id="btn-tasks-more" title="Task Options">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
             </button>
-            <button aria-label="Sync with Cloud" class="header-icon-btn" id="btn-sync-tasks-cloud" title="Sync with Cloud">
-              <i class="fa-solid fa-arrows-rotate"></i>
-            </button>
-            <button aria-label="Add New Task" class="header-icon-btn" id="btn-add-task-modal" title="Add New Task">
-              <i class="fa-solid fa-plus"></i>
-            </button>
+            <div class="task-context-menu hyd-more-menu hidden" id="tasks-more-menu">
+              <button type="button" class="task-ctx-item" id="btn-add-task-modal"><i class="fa-solid fa-plus"></i> New Task</button>
+              <button type="button" class="task-ctx-item" id="btn-friends-modal"><i class="fa-solid fa-user-group"></i> Friends &amp; Delegation</button>
+              <button type="button" class="task-ctx-item" id="btn-sync-tasks-cloud"><i class="fa-solid fa-arrows-rotate"></i> Sync with Cloud</button>
+            </div>
           </div>
         </div>
 
-        <!-- Filter Pills Bar -->
-        <div class="filter-pills-bar" id="tasks-filter-bar">
-          <button class="filter-pill active" data-filter="all">All</button>
-          <button class="filter-pill" data-filter="today">Today</button>
-          <button class="filter-pill" data-filter="assigned">Assigned</button>
-          <button class="filter-pill" data-filter="work">Work</button>
-          <button class="filter-pill" data-filter="personal">Personal</button>
-          <button class="filter-pill" data-filter="study">Study</button>
-          <button class="filter-pill" data-filter="health">Health</button>
-          <button class="filter-pill" data-filter="completed">Completed</button>
+        <h2 class="tasks-hero-title">Your <strong>tasks</strong></h2>
+
+        <!-- Search Pill -->
+        <div class="search-input-wrapper tasks-search-wrap">
+          <svg class="search-leading-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" class="form-input search-input" id="tasks-search-input" placeholder="Search tasks, projects, or tags..." autocomplete="off">
         </div>
 
-        <!-- Search Bar with Leading Magnifying Glass -->
-        <div class="search-input-wrapper">
-          <i class="fa-solid fa-magnifying-glass search-leading-icon"></i>
-          <input type="text" class="form-input search-input" id="tasks-search-input" placeholder="Search tasks..." autocomplete="off">
+        <!-- Two-Tier Filter Pills matching Reference -->
+        <div class="tasks-filters-stack" id="tasks-filter-bar">
+          <div class="tasks-seg-row">
+            <button type="button" class="filter-pill tasks-seg-pill active" data-filter="all">All</button>
+            <button type="button" class="filter-pill tasks-seg-pill" data-filter="today">Today</button>
+            <button type="button" class="filter-pill tasks-seg-pill" data-filter="assigned">Assigned</button>
+            <button type="button" class="filter-pill tasks-seg-pill" data-filter="completed">Completed</button>
+          </div>
+          <div class="tasks-cat-row">
+            <button type="button" class="filter-pill tasks-cat-chip" data-filter="work"><i class="fa-solid fa-briefcase"></i> Work</button>
+            <button type="button" class="filter-pill tasks-cat-chip" data-filter="personal"><i class="fa-regular fa-user"></i> Personal</button>
+            <button type="button" class="filter-pill tasks-cat-chip" data-filter="study"><i class="fa-solid fa-graduation-cap"></i> Study</button>
+            <button type="button" class="filter-pill tasks-cat-chip" data-filter="health"><i class="fa-regular fa-heart"></i> Health</button>
+          </div>
         </div>
 
         <!-- Tasks List -->
-        <div id="tasks-full-list">
+        <div id="tasks-full-list" class="tasks-clean-list">
           <!-- Dynamically populated -->
         </div>
-        <div class="deco-tagline" aria-hidden="true">
-          <div class="deco-lines">Organize<br>Execute<br>Grow<br>Repeat.</div>
-          <div class="deco-arrow"><i class="fa-solid fa-arrow-up-right-from-square" style="transform: rotate(0deg)"></i></div>
+
+        <!-- Weekly Completion Summary Card -->
+        <div class="tasks-weekly-card" id="tasks-weekly-card">
+          <div class="tasks-weekly-head">
+            <span class="tasks-weekly-label">Weekly completion</span>
+            <span class="tasks-weekly-ratio" id="tasks-weekly-ratio">0 of 0</span>
+          </div>
+          <div class="tasks-weekly-pct" id="tasks-weekly-pct">0%</div>
+          <div class="tasks-weekly-track" aria-hidden="true">
+            <div class="tasks-weekly-fill" id="tasks-weekly-bar-fill" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <!-- Terracotta Floating Add Button -->
+        <div class="tasks-fab-row">
+          <button type="button" class="tasks-terracotta-fab" id="btn-tasks-fab" aria-label="Create New Task" title="New Task">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
         </div>
       </section>
 
       <!-- ================= VIEW 3: HYDRATION ================= -->
       <section class="view-section" id="view-hydration">
-        <div class="view-header-bar tall">
-          <div class="view-title-wrap">
-            <button aria-label="Back to Dashboard" class="view-back-btn" data-back="dashboard" title="Back to Dashboard"><i class="fa-solid fa-arrow-left"></i></button>
-            <h2 class="view-screen-title">Hydration</h2>
-          </div>
-          <span class="section-link" id="link-edit-water-goal">Goal<br><span id="hyd-goal-display">2,000</span> ml <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10px"></i></span>
-        </div>
-        <div class="hydration-deco" aria-hidden="true">
-          <div class="deco-lines">Drink<br>Track<br>Stay<br>Healthy</div>
-          <div class="deco-barcode"></div>
-        </div>
-
-        <!-- Big Circular Widget -->
-        <div class="glass-card ring-widget-card">
-          <div class="circular-ring-container" style="width: 210px; height: 210px;">
-            <svg class="ring-svg" viewBox="0 0 120 120">
-              <defs><linearGradient id="waterGradient" x2="1" y2="1"><stop stop-color="#4388f5"/><stop offset="1" stop-color="#9462fa"/></linearGradient></defs><circle class="ring-bg-circle" cx="60" cy="60" r="52" stroke-width="9" fill="none" />
-              <circle class="ring-progress-circle" id="hyd-ring-progress" cx="60" cy="60" r="52" stroke-width="9" fill="none"
-                      stroke-dasharray="326.72" stroke-dashoffset="326.72" />
-            </svg>
-            <div class="ring-content">
-              <span class="ring-water-icon" style="font-size: 26px; color: var(--accent);"><i class="fa-solid fa-droplet"></i></span>
-              <div class="ring-val-current" id="hyd-water-val" style="font-size: 38px;">750</div>
-              <div class="ring-val-goal">of <span id="hyd-water-goal-text">2,000</span> ml</div>
-              <span class="ring-percentage-pill" id="hyd-water-percent">38%</span>
+        <div class="hyd-top-bar">
+          <button type="button" aria-label="Back to Home" class="view-back-btn hyd-icon-ctl" data-back="dashboard" title="Back to Home">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          </button>
+          <h2 class="hyd-nav-title">Hydration</h2>
+          <div class="hyd-more-wrap">
+            <button type="button" aria-label="Hydration options" class="hyd-icon-ctl" id="btn-hyd-more" title="Goal & Options">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
+            </button>
+            <div class="task-context-menu hyd-more-menu hidden" id="hyd-more-menu">
+              <button type="button" class="task-ctx-item" id="link-edit-water-goal"><i class="fa-solid fa-sliders"></i> Change Daily Goal (<span id="hyd-goal-display">2,000</span> ml)</button>
+              <button type="button" class="task-ctx-item danger" id="btn-clear-water-logs"><i class="fa-solid fa-rotate-left"></i> Reset Today&#39;s Logs</button>
             </div>
           </div>
+        </div>
 
-          <div class="quick-add-grid">
-            <button class="quick-btn" data-water="250">+250 ml<span class="label">Cup</span></button>
-            <button class="quick-btn" data-water="500">+500 ml<span class="label">Bottle</span></button>
-            <button class="quick-btn" data-water="750">+750 ml<span class="label">Large</span></button>
-            <button class="quick-btn custom-btn" id="btn-hyd-custom">+ Custom</button>
+        <div class="hyd-hero-readout"><span id="hyd-water-val">1,250</span> ml</div>
+        <div class="hyd-hero-sub">of <span id="hyd-water-goal-text">2,000</span> ml daily goal</div>
+
+        <!-- Liquid Wave Circular Gauge -->
+        <div class="hyd-wave-orb" id="hyd-wave-orb">
+          <div class="hyd-wave-fill-wrap" id="hyd-wave-fill-wrap" style="transform: translateY(38%);">
+            <svg class="hyd-wave-svg back" viewBox="0 0 220 260" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0,26 Q60,2 120,24 T220,16 L220,280 L0,280 Z" fill="#CBE0DC"/>
+            </svg>
+            <svg class="hyd-wave-svg front" viewBox="0 0 220 260" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0,20 Q52,42 112,18 T220,26 L220,280 L0,280 Z" fill="#ADA8DF"/>
+            </svg>
+          </div>
+          <span class="hyd-orb-percent" id="hyd-water-percent">62%</span>
+          <svg class="hidden" aria-hidden="true"><circle id="hyd-ring-progress" cx="60" cy="60" r="52" stroke-dasharray="326.72" stroke-dashoffset="326.72"/></svg>
+        </div>
+
+        <!-- 2x2 Quick Add Pill Grid -->
+        <div class="hyd-quick-grid">
+          <button type="button" class="quick-btn hyd-pill-btn primary-tint" data-water="250"><span aria-hidden="true">+</span> 250 ml</button>
+          <button type="button" class="quick-btn hyd-pill-btn" data-water="500"><span aria-hidden="true">+</span> 500 ml</button>
+          <button type="button" class="quick-btn hyd-pill-btn" data-water="750"><span aria-hidden="true">+</span> 750 ml</button>
+          <button type="button" class="quick-btn hyd-pill-btn" id="btn-hyd-custom">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            Custom
+          </button>
+        </div>
+
+        <!-- This Week Weekly Chart -->
+        <div class="hyd-section-block">
+          <div class="section-header hyd-sec-head">
+            <h3 class="section-title">This week</h3>
+            <span class="hyd-sec-meta" id="hyd-weekly-average">Avg. 1,380 ml</span>
+          </div>
+          <div class="hyd-week-chart-wrap">
+            <div class="hyd-y-axis" aria-hidden="true">
+              <span>2,000</span>
+              <span>1,500</span>
+              <span>1,000</span>
+              <span>500</span>
+            </div>
+            <div class="chart-container hyd-week-bars" id="weekly-chart-bars">
+              <!-- Dynamic 7 bars -->
+            </div>
           </div>
         </div>
 
-        <!-- 7-Day Weekly Bar Chart -->
-        <div class="glass-card">
-          <div class="section-header" style="margin: 0 0 8px 0;">
-            <h3 class="section-title" style="font-size: 15px;"><i class="fa-solid fa-chart-simple" style="color: var(--accent); margin-right: 6px;"></i> Weekly Overview</h3>
-            <span style="font-size: 12px; color: var(--accent-cyan);" id="hyd-weekly-average">Avg: 107 ml</span>
+        <!-- Recent Logs -->
+        <div class="hyd-section-block">
+          <div class="section-header hyd-sec-head">
+            <h3 class="section-title">Recent logs</h3>
+            <button type="button" class="section-link hyd-see-all-btn" id="btn-hyd-see-all">See all <span aria-hidden="true">→</span></button>
           </div>
-          <div class="chart-container" id="weekly-chart-bars">
-            <!-- Dynamic 7 bars (Mon to Sun) -->
+          <div id="water-logs-list" class="hyd-logs-list">
+            <!-- Dynamically populated -->
           </div>
-        </div>
-
-        <!-- Today's Intake History Log -->
-        <div class="section-header">
-          <h3 class="section-title" style="font-size: 15px;"><i class="fa-solid fa-clock-rotate-left" style="color: var(--accent); margin-right: 6px;"></i> Today's Drink Logs</h3>
-          <span class="section-link" id="btn-clear-water-logs" style="color: var(--accent-rose); font-size: 12px; cursor: pointer;">Reset</span>
-        </div>
-        <div id="water-logs-list">
-          <!-- Dynamically populated -->
         </div>
       </section>
 
       <!-- ================= VIEW 4: REMINDERS ================= -->
       <section class="view-section" id="view-reminders">
-        <div class="view-header-bar">
-          <div class="view-title-wrap">
-            <button aria-label="Back to Dashboard" class="view-back-btn" data-back="dashboard" title="Back to Dashboard"><i class="fa-solid fa-arrow-left"></i></button>
-            <h2 class="view-screen-title">Reminders</h2>
-          </div>
-          <span class="view-sub">Stay<br>on track.</span>
-          <button aria-label="Add Reminder" class="header-icon-btn" id="btn-add-reminder-modal" title="Add Reminder">
-            <i class="fa-solid fa-plus"></i>
+        <div class="hyd-top-bar">
+          <button type="button" aria-label="Back to Home" class="view-back-btn hyd-icon-ctl" data-back="dashboard" title="Back to Home">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
           </button>
+          <h2 class="hyd-nav-title">Reminders</h2>
+          <div class="hyd-more-wrap">
+            <button type="button" aria-label="Reminders options" class="hyd-icon-ctl" id="btn-reminders-more" title="Reminder Options">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
+            </button>
+            <div class="task-context-menu hyd-more-menu hidden" id="reminders-more-menu">
+              <button type="button" class="task-ctx-item" id="btn-add-reminder-modal"><i class="fa-solid fa-plus"></i> New Reminder</button>
+              <button type="button" class="task-ctx-item" id="btn-rem-today-jump"><i class="fa-regular fa-calendar"></i> Jump to Today</button>
+            </div>
+          </div>
         </div>
 
-        <!-- Filter Pills Bar -->
-        <div class="filter-pills-bar" id="reminders-filter-bar">
-          <button class="filter-pill active" data-rem-filter="all">All</button>
-          <button class="filter-pill" data-rem-filter="today">Today</button>
-          <button class="filter-pill" data-rem-filter="upcoming">Upcoming</button>
-          <button class="filter-pill" data-rem-filter="completed">Completed</button>
+        <h2 class="rem-hero-title">Stay on <strong>schedule.</strong></h2>
+
+        <!-- Segmented Filter Pills -->
+        <div class="tasks-seg-row rem-seg-row" id="reminders-filter-bar">
+          <button type="button" class="filter-pill tasks-seg-pill active" data-rem-filter="all">All</button>
+          <button type="button" class="filter-pill tasks-seg-pill" data-rem-filter="today">Today</button>
+          <button type="button" class="filter-pill tasks-seg-pill" data-rem-filter="upcoming">Upcoming</button>
+          <button type="button" class="filter-pill tasks-seg-pill" data-rem-filter="completed">Completed</button>
         </div>
 
-        <div id="reminders-full-list">
-          <!-- Dynamically populated with iOS Switches -->
+        <!-- Monthly Calendar Grid -->
+        <div class="rem-calendar-wrap" id="reminders-calendar-wrap">
+          <div class="rem-cal-header">
+            <button type="button" class="rem-cal-nav-btn" id="btn-cal-prev" aria-label="Previous Month"><i class="fa-solid fa-chevron-left"></i></button>
+            <span class="rem-cal-title" id="cal-month-title">December 2026</span>
+            <button type="button" class="rem-cal-nav-btn" id="btn-cal-next" aria-label="Next Month"><i class="fa-solid fa-chevron-right"></i></button>
+          </div>
+          <div class="rem-cal-grid" id="cal-grid"></div>
+        </div>
+
+        <!-- Next Reminder Highlight Banner -->
+        <button type="button" class="rem-next-card" id="rem-next-card">
+          <div class="rem-next-body">
+            <span class="rem-next-kicker">Next reminder</span>
+            <div class="rem-next-main">
+              <span class="rem-next-bell" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              </span>
+              <div>
+                <div class="rem-next-title" id="rem-next-title">Drink water</div>
+                <div class="rem-next-meta" id="rem-next-meta">Today • 2:00 PM</div>
+              </div>
+            </div>
+          </div>
+          <span class="rem-next-arrow" aria-hidden="true">→</span>
+        </button>
+
+        <!-- Selected Day Agenda Heading -->
+        <h3 class="rem-day-heading" id="rem-day-heading">Wednesday, 30 December</h3>
+
+        <div id="reminders-full-list" class="rem-clean-list">
+          <!-- Dynamically populated -->
+        </div>
+
+        <!-- Bottom Action Bar (+ Add reminder pill & Terracotta + button) -->
+        <div class="rem-bottom-bar">
+          <button type="button" class="rem-add-pill" id="btn-rem-add-pill">
+            <span aria-hidden="true">+</span> Add reminder
+          </button>
+          <button type="button" class="tasks-terracotta-fab" id="btn-rem-add-fab" aria-label="New Reminder" title="New Reminder">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
         </div>
       </section>
 
       <!-- ================= VIEW 5: SIRI VOICE ASSISTANT ================= -->
       <section class="view-section" id="view-siri">
-        <div class="view-header-bar">
-          <div class="view-title-wrap">
-            <button aria-label="Back to Dashboard" class="view-back-btn" data-back="dashboard" title="Back to Dashboard"><i class="fa-solid fa-arrow-left"></i></button>
-            <h2 class="view-screen-title">Siri</h2>
+        <div class="hyd-top-bar">
+          <button type="button" aria-label="Back to Home" class="view-back-btn hyd-icon-ctl" data-back="dashboard" title="Back to Home">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          </button>
+          <h2 class="hyd-nav-title">Siri Shortcuts</h2>
+          <div class="hyd-more-wrap">
+            <button type="button" aria-label="Siri options" class="hyd-icon-ctl" id="btn-siri-more" title="Siri Options">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
+            </button>
+            <div class="task-context-menu hyd-more-menu hidden" id="siri-more-menu">
+              <button type="button" class="task-ctx-item" id="btn-siri-help"><i class="fa-solid fa-circle-question"></i> Setup Guide</button>
+              <button type="button" class="task-ctx-item" id="btn-siri-action-test"><i class="fa-solid fa-play"></i> Test Siri Command</button>
+              <button type="button" class="task-ctx-item" id="btn-siri-action-copy"><i class="fa-solid fa-copy"></i> Copy Quick Water URL</button>
+              <button type="button" class="task-ctx-item" id="btn-siri-action-view"><i class="fa-solid fa-sliders"></i> Webhook Builder</button>
+            </div>
           </div>
-          <span class="view-sub">/ Your AI<br>assistant.<br>Always ready.</span>
-          <button aria-label="Siri Setup Guide" class="header-icon-btn" id="btn-siri-help" title="Siri Setup Guide">
-            <i class="fa-solid fa-question"></i>
+        </div>
+
+        <h2 class="siri-hero-title">Your voice,<br><strong>in action.</strong></h2>
+
+        <!-- Soft Lavender Waveform Hero Banner Card -->
+        <div class="siri-waveform-hero">
+          <div class="siri-hero-left">
+            <div class="siri-hero-card-title">Use SYNVY<br>hands-free</div>
+            <div class="siri-status-line">
+              <span class="siri-green-dot" aria-hidden="true"></span>
+              <span>Connected</span>
+            </div>
+            <button type="button" class="siri-setup-pill" id="btn-siri-setup-pill">Setup guide</button>
+          </div>
+          <div class="siri-waveform-bars" aria-hidden="true">
+            <span class="wb lav h1"></span>
+            <span class="wb lav h2"></span>
+            <span class="wb mint h3"></span>
+            <span class="wb lav h4"></span>
+            <span class="wb lav h5"></span>
+            <span class="wb lav h6"></span>
+            <span class="wb lav h5"></span>
+            <span class="wb lav h4"></span>
+            <span class="wb mint h3"></span>
+            <span class="wb mint h2"></span>
+            <span class="wb lav h1"></span>
+          </div>
+        </div>
+
+        <!-- Categorized Available Shortcuts -->
+        <h3 class="siri-sec-title">Available shortcuts</h3>
+
+        <div class="siri-group-label">Water</div>
+        <div class="siri-clean-rows">
+          <button type="button" class="siri-shortcut-row" data-siri-target="btn-copy-siri-water">
+            <span class="siri-row-badge mint">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+            </span>
+            <span class="siri-row-text">
+              <span class="siri-row-name">Log water</span>
+              <span class="siri-row-eg">E.g. &ldquo;Log 250 ml of water&rdquo;</span>
+            </span>
+            <span class="siri-row-chev" aria-hidden="true">&rsaquo;</span>
+          </button>
+
+          <button type="button" class="siri-shortcut-row" data-siri-target="btn-copy-siri-hydration-today">
+            <span class="siri-row-badge lav">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="15" x2="6" y2="19"/><line x1="12" y1="9" x2="12" y2="19"/><line x1="18" y1="5" x2="18" y2="19"/></svg>
+            </span>
+            <span class="siri-row-text">
+              <span class="siri-row-name">Hydration progress</span>
+              <span class="siri-row-eg">E.g. &ldquo;How&#39;s my hydration today?&rdquo;</span>
+            </span>
+            <span class="siri-row-chev" aria-hidden="true">&rsaquo;</span>
           </button>
         </div>
 
-        <!-- Glowing Siri Orb Hero Card -->
-        <div class="glass-card siri-hero-card">
-          <div class="siri-orb-wrapper">
-            <div class="siri-orb">
-              <i class="fa-solid fa-microphone"></i>
-            </div>
-          </div>
-          <h2 style="font-family: var(--font-heading); font-size: 22px; font-weight: 700; text-align: center;">Synvy with Siri</h2>
-          <p style="font-size: 13px; color: var(--fg); margin-top: 6px; line-height: 1.5; text-align: center;">
-            Control your tasks, hydration and more using just your voice.
-          </p>
-        </div>
-
-        <!-- 3 Primary Action List Buttons (Screen 5) -->
-        <div class="siri-action-list">
-          <button class="siri-action-row" id="btn-siri-action-view">
-            <div class="siri-act-left">
-              <span class="siri-act-icon blue"><i class="fa-solid fa-eye"></i></span>
-              <span class="siri-act-title">View Siri Commands</span>
-            </div>
-            <i class="fa-solid fa-chevron-right siri-act-chevron"></i>
+        <div class="siri-group-label">Tasks</div>
+        <div class="siri-clean-rows">
+          <button type="button" class="siri-shortcut-row" data-siri-target="btn-copy-siri-add">
+            <span class="siri-row-badge cream">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </span>
+            <span class="siri-row-text">
+              <span class="siri-row-name">Add task</span>
+              <span class="siri-row-eg">E.g. &ldquo;Add a task to prepare tomorrow&rdquo;</span>
+            </span>
+            <span class="siri-row-chev" aria-hidden="true">&rsaquo;</span>
           </button>
 
-          <button class="siri-action-row" id="btn-siri-action-copy">
-            <div class="siri-act-left">
-              <span class="siri-act-icon cyan"><i class="fa-solid fa-copy"></i></span>
-              <span class="siri-act-title">Copy Webhook URL</span>
-            </div>
-            <i class="fa-solid fa-chevron-right siri-act-chevron"></i>
+          <button type="button" class="siri-shortcut-row" data-siri-target="btn-copy-siri-tasks">
+            <span class="siri-row-badge cream">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="8" y1="7" x2="20" y2="7"/><line x1="8" y1="12" x2="20" y2="12"/><line x1="8" y1="17" x2="20" y2="17"/><circle cx="4" cy="7" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="17" r="1"/></svg>
+            </span>
+            <span class="siri-row-text">
+              <span class="siri-row-name">Check tasks</span>
+              <span class="siri-row-eg">E.g. &ldquo;What are my tasks today?&rdquo;</span>
+            </span>
+            <span class="siri-row-chev" aria-hidden="true">&rsaquo;</span>
           </button>
 
-          <button class="siri-action-row" id="btn-siri-action-test">
-            <div class="siri-act-left">
-              <span class="siri-act-icon emerald"><i class="fa-solid fa-play"></i></span>
-              <span class="siri-act-title">Test Siri Command</span>
-            </div>
-            <i class="fa-solid fa-chevron-right siri-act-chevron"></i>
+          <button type="button" class="siri-shortcut-row" data-siri-target="btn-copy-siri-complete">
+            <span class="siri-row-badge cream">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><polyline points="8.5 12 11 14.5 15.5 9.5"/></svg>
+            </span>
+            <span class="siri-row-text">
+              <span class="siri-row-name">Complete task</span>
+              <span class="siri-row-eg">E.g. &ldquo;Mark &#39;Team sync&#39; as complete&rdquo;</span>
+            </span>
+            <span class="siri-row-chev" aria-hidden="true">&rsaquo;</span>
+          </button>
+
+          <button type="button" class="siri-shortcut-row" data-siri-target="btn-copy-siri-assign">
+            <span class="siri-row-badge cream">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </span>
+            <span class="siri-row-text">
+              <span class="siri-row-name">Assign task</span>
+              <span class="siri-row-eg">E.g. &ldquo;Assign &#39;Update report&#39; to Alex&rdquo;</span>
+            </span>
+            <span class="siri-row-chev" aria-hidden="true">&rsaquo;</span>
+          </button>
+
+          <button type="button" class="siri-shortcut-row" data-siri-target="btn-copy-siri-assigned-me">
+            <span class="siri-row-badge cream">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </span>
+            <span class="siri-row-text">
+              <span class="siri-row-name">Assigned tasks</span>
+              <span class="siri-row-eg">E.g. &ldquo;Show my assigned tasks&rdquo;</span>
+            </span>
+            <span class="siri-row-chev" aria-hidden="true">&rsaquo;</span>
           </button>
         </div>
 
-        <!-- Popular Commands Section (Speech Bubble Quotes from Screen 5) -->
-        <div class="section-header" style="margin-top: 22px;">
-          <h3 class="section-title"><i class="fa-solid fa-comment-dots" style="color: var(--accent); margin-right: 6px;"></i> Popular Commands</h3>
-        </div>
-        <div class="popular-commands-list">
-          <div class="popular-cmd-bubble" id="pill-cmd-water">
-            <span class="cmd-quote-icon">“</span>
-            <span class="cmd-text">"Log 250 ml water"</span>
-            <span class="cmd-trailing-icon">💧</span>
-          </div>
-          <div class="popular-cmd-bubble" id="pill-cmd-tasks">
-            <span class="cmd-quote-icon">“</span>
-            <span class="cmd-text">"What are my tasks today?"</span>
-            <span class="cmd-trailing-icon">💬</span>
-          </div>
-          <div class="popular-cmd-bubble" id="pill-cmd-complete">
-            <span class="cmd-quote-icon">“</span>
-            <span class="cmd-text">"Mark task as complete"</span>
-            <span class="cmd-trailing-icon">✅</span>
-          </div>
-          <div class="popular-cmd-bubble" id="pill-cmd-progress">
-            <span class="cmd-quote-icon">“</span>
-            <span class="cmd-text">"Show my progress"</span>
-            <span class="cmd-trailing-icon">📊</span>
-          </div>
-          <div class="popular-cmd-bubble" id="pill-cmd-add">
-            <span class="cmd-quote-icon">“</span>
-            <span class="cmd-text">"Add a new task"</span>
-            <span class="cmd-trailing-icon">➕</span>
-          </div>
-          <div class="popular-cmd-bubble" id="pill-cmd-assign">
-            <span class="cmd-quote-icon">“</span>
-            <span class="cmd-text">"Assign task 2 to Alex"</span>
-            <span class="cmd-trailing-icon">👥</span>
-          </div>
-          <div class="popular-cmd-bubble" id="pill-cmd-reminder">
-            <span class="cmd-quote-icon">“</span>
-            <span class="cmd-text">"Remind me to drink water"</span>
-            <span class="cmd-trailing-icon">⏰</span>
-          </div>
+        <div class="siri-group-label">Reminders</div>
+        <div class="siri-clean-rows">
+          <button type="button" class="siri-shortcut-row" data-siri-target="btn-copy-siri-quick-reminder">
+            <span class="siri-row-badge lav">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            </span>
+            <span class="siri-row-text">
+              <span class="siri-row-name">Quick reminder</span>
+              <span class="siri-row-eg">E.g. &ldquo;Remind me to drink water at 4 PM&rdquo;</span>
+            </span>
+            <span class="siri-row-chev" aria-hidden="true">&rsaquo;</span>
+          </button>
         </div>
 
-        <!-- Full Siri Webhook Cards (Intact Functionality) -->
-        <div class="section-header" style="margin-top: 24px;">
-          <h3 class="section-title"><span style="color: var(--accent); margin-right: 6px; font-weight: 800;">&gt;</span> Ready-To-Use Siri Shortcuts</h3>
-        </div>
+        <!-- Bottom Setup & Help Warm Sand Banner -->
+        <button type="button" class="siri-setup-banner" id="btn-siri-setup-toggle" aria-expanded="false">
+          <span class="siri-setup-gear" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </span>
+          <span class="siri-setup-copy">
+            <span class="siri-setup-title">Setup &amp; help</span>
+            <span class="siri-setup-sub">Setup &bull; Test &bull; Copy webhook</span>
+          </span>
+          <span class="siri-row-chev" aria-hidden="true">&rsaquo;</span>
+        </button>
 
-        <!-- Shortcut 1: Log Water -->
-        <div class="siri-shortcut-card" id="siri-water-card">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span style="font-weight: 700; font-size: 15px;">1. Log Water by Voice</span>
-            <span style="font-size: 11px; color: var(--accent); font-weight: 700; letter-spacing: 0.3px;">Any Amount (ml)</span>
-          </div>
-          <div class="siri-phrase-box">
-            <span><i class="fa-solid fa-microphone-lines" style="color: var(--accent);"></i></span>
-            <span id="siri-water-phrase-text">"Hey Siri, log 250 ml in Synvy"</span>
+        <!-- Expandable Webhook Builder & Detailed Setup Drawer (100% existing features intact) -->
+        <div class="siri-webhook-drawer hidden" id="siri-webhook-drawer">
+          <div class="popular-commands-list" style="margin-bottom: 12px;">
+            <div class="popular-cmd-bubble" id="pill-cmd-water"><span class="cmd-quote-icon">&ldquo;</span><span class="cmd-text">"Log 250 ml water"</span><span class="cmd-trailing-icon">💧</span></div>
+            <div class="popular-cmd-bubble" id="pill-cmd-tasks"><span class="cmd-quote-icon">&ldquo;</span><span class="cmd-text">"What are my tasks today?"</span><span class="cmd-trailing-icon">💬</span></div>
+            <div class="popular-cmd-bubble" id="pill-cmd-complete"><span class="cmd-quote-icon">&ldquo;</span><span class="cmd-text">"Mark task as complete"</span><span class="cmd-trailing-icon">✅</span></div>
+            <div class="popular-cmd-bubble" id="pill-cmd-progress"><span class="cmd-quote-icon">&ldquo;</span><span class="cmd-text">"Show my progress"</span><span class="cmd-trailing-icon">📊</span></div>
+            <div class="popular-cmd-bubble" id="pill-cmd-add"><span class="cmd-quote-icon">&ldquo;</span><span class="cmd-text">"Add a new task"</span><span class="cmd-trailing-icon">➕</span></div>
+            <div class="popular-cmd-bubble" id="pill-cmd-assign"><span class="cmd-quote-icon">&ldquo;</span><span class="cmd-text">"Assign task 2 to Alex"</span><span class="cmd-trailing-icon">👥</span></div>
+            <div class="popular-cmd-bubble" id="pill-cmd-reminder"><span class="cmd-quote-icon">&ldquo;</span><span class="cmd-text">"Remind me to drink water"</span><span class="cmd-trailing-icon">⏰</span></div>
           </div>
 
-          <!-- Amount Selection Row (100ml, 200ml, or any x value) -->
-          <div style="display: flex; flex-direction: column; gap: 6px; margin: 4px 0;">
-            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted);">
-              <span>Amount (x):</span>
-              <span id="siri-water-selected-label" style="color: var(--accent); font-weight: 600; font-family: var(--font-mono);">250 ml</span>
+          <div class="siri-shortcut-card" id="siri-water-card">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span style="font-weight: 700; font-size: 15px;">1. Log Water by Voice</span>
+              <span style="font-size: 11px; color: var(--accent); font-weight: 700;">Any Amount (ml)</span>
             </div>
-            <div style="display: grid; grid-template-columns: repeat(4, 1fr) 1.2fr; gap: 6px;">
-              <button type="button" class="siri-amt-btn" data-amt="100">100ml</button>
-              <button type="button" class="siri-amt-btn" data-amt="200">200ml</button>
-              <button type="button" class="siri-amt-btn active" data-amt="250">250ml</button>
-              <button type="button" class="siri-amt-btn" data-amt="500">500ml</button>
-              <div style="display: flex; align-items: center; background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(0, 210, 255, 0.25); border-radius: 6px; padding: 2px 6px;">
-                <input type="number" id="siri-water-custom-input" placeholder="Custom" min="10" max="5000" step="25" style="width: 100%; background: transparent; border: none; color: var(--fg); font-size: 12px; font-family: var(--font-mono); outline: none;" title="Enter custom amount in ml">
-                <span style="font-size: 10px; color: var(--muted); margin-left: 2px;">ml</span>
+            <div class="siri-phrase-box">
+              <span><i class="fa-solid fa-microphone-lines" style="color: var(--accent);"></i></span>
+              <span id="siri-water-phrase-text">"Hey Siri, log 250 ml in Synvy"</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 6px; margin: 4px 0;">
+              <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted);">
+                <span>Amount (x):</span>
+                <span id="siri-water-selected-label" style="color: var(--accent); font-weight: 600; font-family: var(--font-mono);">250 ml</span>
+              </div>
+              <div style="display: grid; grid-template-columns: repeat(4, 1fr) 1.2fr; gap: 6px;">
+                <button type="button" class="siri-amt-btn" data-amt="100">100ml</button>
+                <button type="button" class="siri-amt-btn" data-amt="200">200ml</button>
+                <button type="button" class="siri-amt-btn active" data-amt="250">250ml</button>
+                <button type="button" class="siri-amt-btn" data-amt="500">500ml</button>
+                <div style="display: flex; align-items: center; background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px;">
+                  <input type="number" id="siri-water-custom-input" placeholder="Custom" min="10" max="5000" step="25" style="width: 100%; background: transparent; border: none; color: var(--fg); font-size: 12px; outline: none;">
+                  <span style="font-size: 10px; color: var(--muted); margin-left: 2px;">ml</span>
+                </div>
               </div>
             </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button class="btn-secondary" id="btn-copy-siri-water" style="flex: 1; min-width: 140px; padding: 8px 12px; font-size: 13px;">Copy (<span id="siri-water-btn-amt">250ml</span>)</button>
+              <button class="btn-secondary" id="btn-copy-siri-water-dynamic" style="flex: 1; min-width: 140px; padding: 8px 12px; font-size: 13px;">Ask Voice (Any Amount)</button>
+            </div>
           </div>
 
-          <!-- Action Buttons -->
-          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <button class="btn-secondary" id="btn-copy-siri-water" style="flex: 1; min-width: 140px; padding: 8px 12px; font-size: 13px;">
-              <i class="fa-solid fa-copy" style="margin-right: 6px;"></i> Copy Webhook (<span id="siri-water-btn-amt">250ml</span>)
-            </button>
-            <button class="btn-secondary" id="btn-copy-siri-water-dynamic" style="flex: 1; min-width: 140px; padding: 8px 12px; font-size: 13px; border-color: rgba(0, 210, 255, 0.35); color: var(--accent);" title="Copies a dynamic URL for Apple Shortcuts to ask your voice for any amount">
-              <i class="fa-solid fa-wand-magic-sparkles" style="margin-right: 6px;"></i> Ask Voice (Any Amount)
-            </button>
+          <div class="siri-shortcut-card">
+            <span style="font-weight: 700; font-size: 14px;">2. Check Today's Tasks</span>
+            <button class="btn-secondary" id="btn-copy-siri-tasks" style="padding: 8px 12px; font-size: 13px;">Copy Webhook URL</button>
           </div>
-        </div>
+          <div class="siri-shortcut-card">
+            <span style="font-weight: 700; font-size: 14px;">3. Complete Task</span>
+            <button class="btn-secondary" id="btn-copy-siri-complete" style="padding: 8px 12px; font-size: 13px;">Copy Webhook URL</button>
+          </div>
+          <div class="siri-shortcut-card">
+            <span style="font-weight: 700; font-size: 14px;">4. Add Task by Voice</span>
+            <button class="btn-secondary" id="btn-copy-siri-add" style="padding: 8px 12px; font-size: 13px;">Copy Webhook URL</button>
+          </div>
+          <div class="siri-shortcut-card">
+            <span style="font-weight: 700; font-size: 14px;">5. Assign Task to Friend</span>
+            <button class="btn-secondary" id="btn-copy-siri-assign" style="padding: 8px 12px; font-size: 13px;">Copy Webhook URL</button>
+          </div>
+          <div class="siri-shortcut-card">
+            <span style="font-weight: 700; font-size: 14px;">6. Check Assigned Tasks</span>
+            <button class="btn-secondary" id="btn-copy-siri-assigned-me" style="padding: 8px 12px; font-size: 13px;">Copy Webhook URL</button>
+          </div>
+          <div class="siri-shortcut-card">
+            <span style="font-weight: 700; font-size: 14px;">7. Check Hydration Progress</span>
+            <button class="btn-secondary" id="btn-copy-siri-hydration-today" style="padding: 8px 12px; font-size: 13px;">Copy Webhook URL</button>
+          </div>
+          <div class="siri-shortcut-card">
+            <span style="font-weight: 700; font-size: 14px;">8. Quick Voice Reminder</span>
+            <button class="btn-secondary" id="btn-copy-siri-quick-reminder" style="padding: 8px 12px; font-size: 13px;">Copy Webhook URL</button>
+          </div>
 
-        <!-- Shortcut 2: Today's Tasks -->
-        <div class="siri-shortcut-card">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span style="font-weight: 700; font-size: 15px;">2. Check Today's Tasks</span>
-            <span style="font-size: 11px; color: var(--accent); font-weight: 700; letter-spacing: 0.3px;">Siri Voice</span>
-          </div>
-          <div class="siri-phrase-box">
-            <span><i class="fa-solid fa-microphone-lines" style="color: var(--accent);"></i></span>
-            <span>"Hey Siri, what are my tasks in Synvy?"</span>
-          </div>
-          <button class="btn-secondary" id="btn-copy-siri-tasks" style="padding: 8px 12px; font-size: 13px;">
-            <i class="fa-solid fa-copy" style="margin-right: 6px;"></i> Copy API Webhook URL
-          </button>
-        </div>
-
-        <!-- Shortcut 3: Complete Task -->
-        <div class="siri-shortcut-card">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span style="font-weight: 700; font-size: 15px;">3. Complete a Task (By Number or Title)</span>
-            <span style="font-size: 11px; color: var(--accent); font-weight: 700; letter-spacing: 0.3px;">Siri Voice</span>
-          </div>
-          <div class="siri-phrase-box">
-            <span><i class="fa-solid fa-microphone-lines" style="color: var(--accent);"></i></span>
-            <span>"Hey Siri, complete task 1 in Synvy"</span>
-          </div>
-          <button class="btn-secondary" id="btn-copy-siri-complete" style="padding: 8px 12px; font-size: 13px;">
-            <i class="fa-solid fa-copy" style="margin-right: 6px;"></i> Copy API Webhook URL
-          </button>
-        </div>
-
-        <!-- Shortcut 4: Add a Task by Voice -->
-        <div class="siri-shortcut-card">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span style="font-weight: 700; font-size: 15px;">4. Add a Task by Voice</span>
-            <span style="font-size: 11px; color: var(--accent); font-weight: 700; letter-spacing: 0.3px;">Siri Voice</span>
-          </div>
-          <div class="siri-phrase-box">
-            <span><i class="fa-solid fa-microphone-lines" style="color: var(--accent);"></i></span>
-            <span>"Hey Siri, add prepare presentation in Synvy"</span>
-          </div>
-          <button class="btn-secondary" id="btn-copy-siri-add" style="padding: 8px 12px; font-size: 13px;">
-            <i class="fa-solid fa-copy" style="margin-right: 6px;"></i> Copy API Webhook URL
-          </button>
-        </div>
-
-        <!-- Shortcut 5: Assign Task by Number to Person -->
-        <div class="siri-shortcut-card">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span style="font-weight: 700; font-size: 15px;">5. Assign Task by Number to Person</span>
-            <span style="font-size: 11px; color: var(--accent); font-weight: 700; letter-spacing: 0.3px;">Collaborative</span>
-          </div>
-          <div class="siri-phrase-box">
-            <span><i class="fa-solid fa-microphone-lines" style="color: var(--accent);"></i></span>
-            <span>"Hey Siri, assign task 2 to Alex in Synvy"</span>
-          </div>
-          <button class="btn-secondary" id="btn-copy-siri-assign" style="padding: 8px 12px; font-size: 13px;">
-            <i class="fa-solid fa-copy" style="margin-right: 6px;"></i> Copy API Webhook URL
-          </button>
-        </div>
-
-        <!-- Shortcut 6: Check Tasks Assigned to Me -->
-        <div class="siri-shortcut-card">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span style="font-weight: 700; font-size: 15px;">6. Check Tasks Assigned to Me</span>
-            <span style="font-size: 11px; color: var(--accent); font-weight: 700; letter-spacing: 0.3px;">Collaborative</span>
-          </div>
-          <div class="siri-phrase-box">
-            <span><i class="fa-solid fa-microphone-lines" style="color: var(--accent);"></i></span>
-            <span>"Hey Siri, what tasks are assigned to me in Synvy?"</span>
-          </div>
-          <button class="btn-secondary" id="btn-copy-siri-assigned-me" style="padding: 8px 12px; font-size: 13px;">
-            <i class="fa-solid fa-copy" style="margin-right: 6px;"></i> Copy API Webhook URL
-          </button>
-        </div>
-
-        <!-- Shortcut 7: Check Hydration Progress -->
-        <div class="siri-shortcut-card">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span style="font-weight: 700; font-size: 15px;">7. Check Hydration Progress</span>
-            <span style="font-size: 11px; color: var(--accent); font-weight: 700; letter-spacing: 0.3px;">Health &amp; Wellness</span>
-          </div>
-          <div class="siri-phrase-box">
-            <span><i class="fa-solid fa-microphone-lines" style="color: var(--accent);"></i></span>
-            <span>"Hey Siri, how much water did I drink in Synvy?"</span>
-          </div>
-          <button class="btn-secondary" id="btn-copy-siri-hydration-today" style="padding: 8px 12px; font-size: 13px;">
-            <i class="fa-solid fa-copy" style="margin-right: 6px;"></i> Copy API Webhook URL
-          </button>
-        </div>
-
-        <!-- Shortcut 8: Quick Voice Reminder -->
-        <div class="siri-shortcut-card">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span style="font-weight: 700; font-size: 15px;">8. Quick Voice Reminder</span>
-            <span style="font-size: 11px; color: #EC4899; font-weight: 700; letter-spacing: 0.3px;">Reminders</span>
-          </div>
-          <div class="siri-phrase-box">
-            <span><i class="fa-solid fa-microphone-lines" style="color: var(--accent);"></i></span>
-            <span>"Hey Siri, remind me to drink water in Synvy"</span>
-          </div>
-          <button class="btn-secondary" id="btn-copy-siri-quick-reminder" style="padding: 8px 12px; font-size: 13px;">
-            <i class="fa-solid fa-copy" style="margin-right: 6px;"></i> Copy API Webhook URL
-          </button>
-        </div>
-
-        <!-- Setup in iPhone Shortcuts Guide -->
-        <div class="glass-card" style="margin-top: 14px;">
-          <h3 style="font-family: var(--font-heading); font-size: 15px; font-weight: 700; margin-bottom: 8px;">
-            <i class="fa-solid fa-mobile-screen-button" style="color: var(--accent); margin-right: 6px;"></i> iPhone Shortcuts App Setup
-          </h3>
-          <ol style="font-size: 13px; color: var(--text-muted); padding-left: 18px; line-height: 1.6;">
-            <li>Open built-in <strong>Shortcuts</strong> on iPhone 16 Pro.</li>
-            <li>Tap <strong>+</strong> → Add action: <strong>"Get Contents of URL"</strong>.</li>
-            <li>Paste your Webhook URL above (apiKey is included automatically).</li>
-            <li>Say <em>"Hey Siri, [Shortcut Name]"</em> anytime!</li>
-          </ol>
-          <div style="margin-top: 10px; padding: 10px 12px; background: rgba(0, 210, 255, 0.05); border-left: 3px solid #00D2FF; border-radius: 4px; font-size: 12px; color: var(--fg); line-height: 1.5;">
-            <strong style="color: var(--accent);"><i class="fa-solid fa-circle-info" style="margin-right: 4px;"></i> Log Any Amount of Water (100ml, 200ml, etc.):</strong><br>
-            • <strong>Fixed Amount:</strong> Select 100ml, 200ml, 250ml, or enter custom above and click Copy.<br>
-            • <strong>Dynamic Voice Prompt:</strong> Click <em>"Ask Voice (Any Amount)"</em>. In Apple Shortcuts, add action <em>"Ask for Number"</em> first, then connect it to <code>...&amp;amount=<strong>[Provided Input]</strong></code>.<br>
-            • <strong>Native iOS App:</strong> Just say <em>"Hey Siri, log 100 ml of water in Synvy"</em> — works with any amount out of the box!
+          <div class="glass-card" style="margin-top: 12px;">
+            <h3 style="font-size: 15px; font-weight: 600; margin-bottom: 8px;">iPhone Shortcuts App Setup</h3>
+            <ol style="font-size: 13px; color: var(--muted); padding-left: 18px; line-height: 1.6;">
+              <li>Open built-in <strong>Shortcuts</strong> on iPhone.</li>
+              <li>Tap <strong>+</strong> → Add action: <strong>"Get Contents of URL"</strong>.</li>
+              <li>Paste your Webhook URL (copied when tapping any shortcut above).</li>
+              <li>Say <em>"Hey Siri, [Shortcut Name]"</em> anytime!</li>
+            </ol>
           </div>
         </div>
       </section>
@@ -606,63 +732,83 @@
       <!-- ================= VIEW 6: NOTES (Capture Ideas, Thoughts & More) ================= -->
       <section class="view-section" id="view-notes">
 
-        <!-- SUBVIEW A: Notes List Screen (Matching Left Screenshot) -->
+        <!-- SUBVIEW A: Notes List Screen -->
         <div class="notes-subview" id="notes-subview-list">
-          <!-- Top Header Bar -->
-          <div class="notes-header-bar">
-            <button aria-label="Back to Dashboard" class="view-back-btn notes-back-btn" data-back="dashboard" title="Back to Dashboard">
-              <i class="fa-solid fa-arrow-left"></i>
+          <div class="hyd-top-bar">
+            <button type="button" aria-label="Back to Home" class="view-back-btn hyd-icon-ctl" data-back="dashboard" title="Back to Home">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
             </button>
-            <div class="notes-header-center">
-              <div class="notes-title-row">
-                <h2 class="notes-display-title">Notes</h2>
-                <span class="notes-sparkle" aria-hidden="true">✦</span>
+            <h2 class="hyd-nav-title">Notes</h2>
+            <div class="hyd-more-wrap">
+              <button type="button" aria-label="Notes options" class="hyd-icon-ctl" id="btn-notes-more" title="Notes Options">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
+              </button>
+              <div class="task-context-menu hyd-more-menu hidden" id="notes-more-menu">
+                <button type="button" class="task-ctx-item" id="btn-notes-menu-new"><i class="fa-solid fa-plus"></i> New Note</button>
+                <button type="button" class="task-ctx-item" id="btn-notes-menu-refresh"><i class="fa-solid fa-arrows-rotate"></i> Sync Notes</button>
               </div>
-              <p class="notes-header-sub">Capture ideas, thoughts and more.</p>
             </div>
-            <button class="notes-top-add-btn" id="btn-notes-new" title="Create New Note" aria-label="New Note">
-              <i class="fa-solid fa-plus"></i>
-            </button>
           </div>
 
-          <!-- Search & Filter Controls -->
-          <div class="notes-search-wrapper">
-            <i class="fa-solid fa-magnifying-glass notes-search-icon" aria-hidden="true"></i>
-            <input type="text" id="notes-search-input" class="notes-search-input" placeholder="Search notes..." autocomplete="off">
-            <button type="button" class="notes-search-filter-btn" id="btn-notes-sort-toggle" title="Sort & Options" aria-label="Sort notes">
-              <i class="fa-solid fa-sliders"></i>
-            </button>
+          <h2 class="notes-hero-title">Your <strong>notes</strong></h2>
+
+          <!-- Search Pill & Recent Sort Dropdown -->
+          <div class="notes-search-sort-row">
+            <div class="search-input-wrapper notes-search-box">
+              <svg class="search-leading-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="text" id="notes-search-input" class="form-input search-input" placeholder="Search notes..." autocomplete="off">
+            </div>
+            <div class="notes-sort-trigger-wrap">
+              <button type="button" class="notes-sort-pill-btn" id="btn-notes-sort-toggle" title="Sort notes">
+                <i class="fa-solid fa-arrow-up-down" style="font-size:11px;"></i>
+                <span id="notes-sort-label">Recent</span>
+                <i class="fa-solid fa-chevron-down" style="font-size:10px;opacity:0.7;"></i>
+              </button>
+              <div class="notes-sort-bar hidden" id="notes-sort-bar">
+                <button type="button" class="notes-sort-chip active" data-sort="updated">Recent</button>
+                <button type="button" class="notes-sort-chip" data-sort="pinned">Pinned</button>
+                <button type="button" class="notes-sort-chip" data-sort="title">Title (A-Z)</button>
+              </div>
+            </div>
           </div>
 
-          <!-- Collapsible Sort Options Menu -->
-          <div class="notes-sort-bar hidden" id="notes-sort-bar">
-            <span class="notes-sort-label">Sort:</span>
-            <button type="button" class="notes-sort-chip active" data-sort="updated">Recent</button>
-            <button type="button" class="notes-sort-chip" data-sort="pinned">Pinned</button>
-            <button type="button" class="notes-sort-chip" data-sort="title">Title (A-Z)</button>
-          </div>
-
-          <!-- Category Filter Pills Bar (Horizontal Scrollable) -->
+          <!-- Category Filter Pills Bar -->
           <div class="notes-categories-bar" id="notes-categories-bar">
             <button type="button" class="notes-cat-pill active" data-category="all">All</button>
-            <button type="button" class="notes-cat-pill" data-category="pinned">Pinned</button>
-            <button type="button" class="notes-cat-pill" data-category="study">Study</button>
-            <button type="button" class="notes-cat-pill" data-category="work">Work</button>
-            <button type="button" class="notes-cat-pill" data-category="personal">Personal</button>
+            <button type="button" class="notes-cat-pill" data-category="pinned"><i class="fa-solid fa-thumbtack"></i> Pinned</button>
+            <button type="button" class="notes-cat-pill" data-category="work"><i class="fa-solid fa-briefcase"></i> Work</button>
+            <button type="button" class="notes-cat-pill" data-category="personal"><i class="fa-regular fa-user"></i> Personal</button>
+            <button type="button" class="notes-cat-pill" data-category="study"><i class="fa-solid fa-graduation-cap"></i> Study</button>
           </div>
 
-          <!-- Notes Cards Container -->
-          <div class="notes-cards-list" id="notes-cards-container">
-            <!-- Dynamically populated via app.js -->
+          <!-- Pinned Section Spotlight -->
+          <div id="notes-pinned-section" class="notes-pinned-section">
+            <h3 class="notes-sec-label">Pinned</h3>
+            <div id="notes-pinned-container" class="notes-pinned-container"></div>
           </div>
 
-          <!-- Empty State (Shown when no notes match) -->
+          <!-- All Notes 2-Column Pastel Bento Grid -->
+          <div id="notes-all-section" class="notes-all-section">
+            <h3 class="notes-sec-label" id="notes-all-heading">All notes</h3>
+            <div class="notes-cards-list notes-bento-grid" id="notes-cards-container">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+
+          <!-- Empty State -->
           <div class="notes-empty-state hidden" id="notes-empty-state">
-            <div class="notes-empty-icon"><i class="fa-solid fa-note-sticky"></i></div>
+            <div class="notes-empty-icon"><i class="fa-regular fa-note-sticky"></i></div>
             <h4 class="notes-empty-title">No notes found</h4>
             <p class="notes-empty-desc">Capture your first brilliant thought or study note.</p>
-            <button type="button" class="btn-primary" id="btn-empty-create-note" style="margin-top: 12px; width: auto; padding: 10px 24px; border-radius: 999px; background: #9333EA;">
+            <button type="button" class="btn-primary" id="btn-empty-create-note" style="margin-top: 12px; width: auto; padding: 10px 24px;">
               <i class="fa-solid fa-plus" style="margin-right: 6px;"></i> Create Note
+            </button>
+          </div>
+
+          <!-- Warm Terracotta Add Note FAB -->
+          <div class="tasks-fab-row">
+            <button type="button" class="tasks-terracotta-fab" id="btn-notes-new" title="Create New Note" aria-label="New Note">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             </button>
           </div>
         </div>
@@ -1014,113 +1160,91 @@
     </filter>
   </svg>
 
-  <!-- Floating Liquid Glass Bottom Navigation Menu -->
-  <nav class="app-navbar" id="bottom-navbar">
-    <!-- Liquid Glass Multi-Layer Refractive Shell -->
-    <div class="liquid-glass-layer liquid-glass-refraction" aria-hidden="true"></div>
-    <div class="liquid-glass-layer liquid-glass-tint" aria-hidden="true"></div>
-    <div class="liquid-glass-layer liquid-glass-rim" aria-hidden="true"></div>
+  <!-- Floating Warm Minimalist Bottom Navigation Dock (5 Slots matching Reference) -->
+  <nav class="app-navbar warm-dock" id="bottom-navbar">
+    <button class="nav-item active" data-view="dashboard" id="nav-btn-dashboard" title="Home" aria-label="Home">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
+      <span>Home</span>
+    </button>
 
-    <!-- Left Wing (Balanced Tabs) -->
-    <div class="nav-side-group nav-left-group">
-      <button class="nav-item active" data-view="dashboard" id="nav-btn-dashboard" title="Home / Dashboard">
-        <i class="fa-solid fa-house"></i>
-        <span>Home</span>
-      </button>
+    <button class="nav-item" data-view="tasks" id="nav-btn-tasks" title="Tasks" aria-label="Tasks">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><polyline points="8.5 12 11 14.5 15.5 9.5"/></svg>
+      <span>Tasks</span>
+    </button>
 
-      <button class="nav-item" data-view="tasks" id="nav-btn-tasks" title="Tasks">
-        <i class="fa-solid fa-list-check"></i>
-        <span>Tasks</span>
-      </button>
-
-      <button class="nav-item" data-view="hydration" id="nav-btn-hydration" title="Water Tracker">
-        <i class="fa-solid fa-droplet"></i>
-        <span>Water</span>
-      </button>
-    </div>
-
-    <!-- Center Synvy Orb Trigger (Dead-Center Geometric Alignment) -->
-    <div class="nav-center-slot">
-      <button class="nav-center-emblem" id="nav-btn-center-emblem" aria-expanded="false" aria-controls="circular-nav-overlay" title="Synvy Navigation Menu" aria-label="Open Radial Navigation Menu">
+    <button class="nav-center-slot-btn" id="nav-btn-center-emblem" aria-expanded="false" aria-controls="circular-nav-overlay" title="Quick Access Menu" aria-label="Open Quick Access Menu">
+      <span class="nav-center-emblem">
         <img src="/icons/apple-touch-icon.png?v=3" alt="Synvy" class="nav-emblem-img">
-        <span class="nav-center-pulse"></span>
-      </button>
-    </div>
+      </span>
+      <span class="nav-center-label">Menu</span>
+    </button>
 
-    <!-- Right Wing (Balanced Tabs) -->
-    <div class="nav-side-group nav-right-group">
-      <button class="nav-item" data-view="reminders" id="nav-btn-reminders" title="Reminders">
-        <i class="fa-solid fa-bell"></i>
-        <span>Reminders</span>
-      </button>
+    <button class="nav-item" data-view="hydration" id="nav-btn-hydration" title="Water Tracker" aria-label="Water">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+      <span>Water</span>
+    </button>
 
-      <button class="nav-item" data-view="siri" id="nav-btn-siri" title="Siri Voice Assistant">
-        <i class="fa-solid fa-microphone-lines"></i>
-        <span>Siri</span>
-      </button>
-
-      <button class="nav-item" data-view="notes" id="nav-btn-notes" title="Notes">
-        <i class="fa-solid fa-note-sticky"></i>
-        <span>Notes</span>
-      </button>
-    </div>
+    <button class="nav-item" data-view="notes" id="nav-btn-notes" title="Notes" aria-label="Notes">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="12" y2="16"/></svg>
+      <span>Notes</span>
+    </button>
   </nav>
 
-  <!-- Circular Radial Navigation Menu Modal (Synvy Circular Dial) -->
-  <div class="circular-nav-overlay" id="circular-nav-overlay" aria-hidden="true">
-    <div class="hub-meta tl" aria-hidden="true">Synvy</div>
-    <div class="hub-meta tr" aria-hidden="true">Your<br>Personal<br>Control Hub.</div>
-    <div class="hub-meta bl" aria-hidden="true">Simple<br>Smart<br>Powerful</div>
-    <div class="hub-meta br" aria-hidden="true">2026<br>Version 1.0</div>
-    <div class="circular-nav-portal" id="circular-nav-portal" role="dialog" aria-label="Circular Navigation Menu">
-      <!-- Ambient Outer Liquid Halo -->
-      <div class="circular-nav-halo" aria-hidden="true"></div>
+  <!-- Quick Access Bottom Sheet Menu -->
+  <div class="circular-nav-overlay quick-access-overlay" id="circular-nav-overlay" aria-hidden="true">
+    <div class="circular-nav-portal quick-access-sheet" id="circular-nav-portal" role="dialog" aria-label="Quick Access Menu">
+      <div class="quick-access-handle" aria-hidden="true"></div>
+      <div class="quick-access-header">
+        <h3 class="quick-access-title">Quick access</h3>
+        <button class="circular-nav-center-btn quick-access-close-btn" id="circular-nav-close-btn" aria-label="Close quick access menu" title="Close">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
 
-      <!-- Center Action Button (Closes menu) -->
-      <button class="circular-nav-center-btn" id="circular-nav-close-btn" aria-label="Close circular navigation" title="Close">
-        <i class="fa-solid fa-xmark"></i>
-      </button>
-
-      <!-- Radial Orbiting Items (8 destinations positioned in a circle) -->
-      <div class="circular-nav-items-wrapper" id="circular-nav-items-wrapper">
-        <button class="circular-orbit-item active" data-view="dashboard" title="Home / Dashboard">
-          <div class="orbit-icon-circle"><i class="fa-solid fa-house"></i></div>
+      <div class="circular-nav-items-wrapper quick-access-grid" id="circular-nav-items-wrapper">
+        <button type="button" class="circular-orbit-item qa-grid-tile tile-peach active" data-view="dashboard" title="Home">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
           <span class="orbit-label">Home</span>
         </button>
 
-        <button class="circular-orbit-item" data-view="tasks" title="Tasks">
-          <div class="orbit-icon-circle"><i class="fa-solid fa-list-check"></i></div>
+        <button type="button" class="circular-orbit-item qa-grid-tile tile-lavender" data-view="tasks" title="Tasks">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><polyline points="8.5 12 11 14.5 15.5 9.5"/></svg>
           <span class="orbit-label">Tasks</span>
         </button>
 
-        <button class="circular-orbit-item" data-view="hydration" title="Water Tracker">
-          <div class="orbit-icon-circle"><i class="fa-solid fa-droplet"></i></div>
+        <button type="button" class="circular-orbit-item qa-grid-tile tile-mint" data-view="hydration" title="Water">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
           <span class="orbit-label">Water</span>
         </button>
 
-        <button class="circular-orbit-item" data-view="reminders" title="Reminders">
-          <div class="orbit-icon-circle"><i class="fa-solid fa-bell"></i></div>
+        <button type="button" class="circular-orbit-item qa-grid-tile tile-sand" data-view="reminders" title="Reminders">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/><path d="M2 8c0-2.2.7-4.3 2-6"/><path d="M22 8a10 10 0 0 0-2-6"/></svg>
           <span class="orbit-label">Reminders</span>
         </button>
 
-        <button class="circular-orbit-item" data-view="siri" title="Siri Shortcuts">
-          <div class="orbit-icon-circle"><i class="fa-solid fa-microphone-lines"></i></div>
+        <button type="button" class="circular-orbit-item qa-grid-tile tile-cream" data-view="siri" title="Siri">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
           <span class="orbit-label">Siri</span>
         </button>
 
-        <button class="circular-orbit-item" data-view="notes" title="Notes">
-          <div class="orbit-icon-circle"><i class="fa-solid fa-note-sticky"></i></div>
+        <button type="button" class="circular-orbit-item qa-grid-tile tile-ivory" data-view="notes" title="Notes">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="12" y2="16"/></svg>
           <span class="orbit-label">Notes</span>
         </button>
 
-        <button class="circular-orbit-item" data-view="settings" title="Settings">
-          <div class="orbit-icon-circle"><i class="fa-solid fa-gear"></i></div>
+        <button type="button" class="circular-orbit-item qa-grid-tile tile-teal" data-view="settings" title="Settings">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           <span class="orbit-label">Settings</span>
         </button>
 
-        <button class="circular-orbit-item" data-action="quick-add" title="Quick Add Task">
-          <div class="orbit-icon-circle orbit-special"><i class="fa-solid fa-plus"></i></div>
-          <span class="orbit-label">New Task</span>
+        <button type="button" class="circular-orbit-item qa-grid-tile tile-apricot" data-action="friends" title="Friends">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span class="orbit-label">Friends</span>
+        </button>
+
+        <button type="button" class="circular-orbit-item qa-grid-tile tile-periwinkle" data-action="quick-add" title="New Task">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+          <span class="orbit-label">New task</span>
         </button>
       </div>
     </div>
@@ -1178,11 +1302,11 @@
     </div>
   </div>
 
-  <!-- Modal 2: Add Reminder -->
+  <!-- Modal 2: Add / Edit Reminder -->
   <div class="modal-overlay" id="modal-reminder">
     <div class="modal-sheet">
       <div class="modal-handle"></div>
-      <h3 class="modal-title">New Reminder</h3>
+      <h3 class="modal-title" id="reminder-modal-title">New Reminder</h3>
       <form id="form-add-reminder">
         <div class="form-group">
           <label class="form-label" for="reminder-title-input">Reminder Title *</label>
@@ -1201,6 +1325,7 @@
           </select>
         </div>
         <button type="submit" class="btn-primary" id="btn-save-reminder">Create Reminder</button>
+        <button type="button" class="btn-secondary hidden" id="btn-delete-reminder-modal" style="color: var(--red); margin-top: 8px;">Delete Reminder</button>
         <button type="button" class="btn-secondary modal-close-btn">Cancel</button>
       </form>
     </div>

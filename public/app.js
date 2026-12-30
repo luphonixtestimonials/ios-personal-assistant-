@@ -138,6 +138,10 @@
     notesSortBy: 'updated',
     editingNoteId: null,
     editingTaskId: null,
+    editingReminderId: null,
+    calYear: new Date().getFullYear(),
+    calMonth: new Date().getMonth(),
+    selectedCalDay: new Date().getDate(),
     editorTags: [],
     selectedCategory: 'Personal',
     selectedCategoryColor: '#EC4899',
@@ -261,8 +265,7 @@
     else if (hour >= 22 || hour < 5) timeText = 'Good Night';
 
     const userName = (state.user && state.user.name) ? state.user.name.split(' ')[0] : 'Dhyey';
-    const emoji = hour < 12 ? '🌤️' : hour < 18 ? '☀️' : '🌙';
-    timeEl.innerHTML = `${timeText}, <span class="greeting-emoji">${emoji}</span>`;
+    timeEl.textContent = 'Your day';
     titleEl.textContent = userName;
 
     const dateEl = document.getElementById('hero-date');
@@ -300,18 +303,40 @@
     if (dashPercent) dashPercent.textContent = `${percent}%`;
     if (dashProgress) dashProgress.style.strokeDashoffset = offset;
 
+    // 14-Dot Matrix Progress Bar on Home Hydration Card
+    const dotsWrap = document.getElementById('dash-water-dots');
+    if (dotsWrap) {
+      const totalDots = 14;
+      const filledDots = Math.min(totalDots, Math.max(0, Math.round((percent / 100) * totalDots)));
+      let dotsHtml = '';
+      for (let i = 0; i < totalDots; i++) {
+        dotsHtml += `<span class="home-water-dot${i < filledDots ? ' filled' : ''}"></span>`;
+      }
+      dotsWrap.innerHTML = dotsHtml;
+    }
+
     // Hydration Page Elements
     const hydVal = document.getElementById('hyd-water-val');
     const hydGoalDisplay = document.getElementById('hyd-goal-display');
     const hydGoalText = document.getElementById('hyd-water-goal-text');
     const hydPercent = document.getElementById('hyd-water-percent');
     const hydProgress = document.getElementById('hyd-ring-progress');
+    const hydWaveWrap = document.getElementById('hyd-wave-fill-wrap');
+    const hydOrb = document.getElementById('hyd-wave-orb');
 
     if (hydVal) hydVal.textContent = totalMl.toLocaleString();
     if (hydGoalDisplay) hydGoalDisplay.textContent = goalMl.toLocaleString();
     if (hydGoalText) hydGoalText.textContent = goalMl.toLocaleString();
     if (hydPercent) hydPercent.textContent = `${percent}%`;
     if (hydProgress) hydProgress.style.strokeDashoffset = offset;
+    if (hydWaveWrap) {
+      // Shift wave down by (100 - percent)% of container so 62% fills ~62% height
+      const translatePct = Math.max(-4, Math.min(92, 100 - percent - 8));
+      hydWaveWrap.style.transform = `translateY(${translatePct}%)`;
+    }
+    if (hydOrb) {
+      hydOrb.classList.toggle('low-fill', percent < 32);
+    }
 
     renderWeeklyChart();
     renderDrinkHistory();
@@ -362,7 +387,7 @@
 
     const weeklySum = dayTotals.reduce((a, b) => a + b.total, 0);
     const avg = Math.round(weeklySum / 7);
-    if (avgLabel) avgLabel.textContent = `Avg: ${avg.toLocaleString()} ml`;
+    if (avgLabel) avgLabel.textContent = `Avg. ${avg.toLocaleString()} ml`;
 
     dayTotals.forEach((item) => {
       const heightPercent = Math.min(Math.round((item.total / goal) * 100), 100);
@@ -372,7 +397,7 @@
       group.className = `chart-bar-group ${item.isToday ? 'today' : ''}`;
       group.innerHTML = `
         <div class="chart-bar-track" title="${item.dayName}: ${item.total} ml">
-          <div class="chart-bar-fill ${isGoalMet ? 'goal-met' : ''}" style="height: ${Math.max(heightPercent, 6)}%;"></div>
+          <div class="chart-bar-fill ${isGoalMet ? 'goal-met' : ''}" style="height: ${item.total > 0 ? Math.max(heightPercent, 8) : 0}%;"></div>
         </div>
         <span class="chart-day-label">${item.dayName}</span>
       `;
@@ -382,10 +407,16 @@
 
   function renderDrinkHistory() {
     const list = document.getElementById('water-logs-list');
+    const seeAllBtn = document.getElementById('btn-hyd-see-all');
     if (!list) return;
 
     const todayStr = new Date().toDateString();
     const todayLogs = state.waterLogs.filter((l) => new Date(l.timestamp).toDateString() === todayStr);
+
+    if (seeAllBtn) {
+      seeAllBtn.style.display = todayLogs.length > 2 ? 'inline-flex' : 'none';
+      seeAllBtn.innerHTML = state.showAllWaterLogs ? 'Show less ↑' : 'See all <span aria-hidden="true">→</span>';
+    }
 
     if (todayLogs.length === 0) {
       list.innerHTML = `
@@ -397,17 +428,16 @@
       return;
     }
 
-    list.innerHTML = todayLogs
+    const visibleLogs = state.showAllWaterLogs ? todayLogs : todayLogs.slice(0, 3);
+    list.innerHTML = visibleLogs
       .map((log) => {
-        const time = new Date(log.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const time = new Date(log.timestamp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
         return `
-        <div class="task-item">
-          <span style="font-size: 20px;">💧</span>
-          <div class="task-content">
-            <div class="task-title" style="text-decoration: none; color: #FFFFFF;">${log.amount_ml} ml</div>
-            <div class="task-meta"><span>${time}</span></div>
-          </div>
-          <button class="task-delete-btn" data-delete-water="${log.id}" title="Remove entry">✕</button>
+        <div class="hyd-log-row">
+          <span class="hyd-log-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></span>
+          <span class="hyd-log-amount">+${log.amount_ml} ml</span>
+          <span class="hyd-log-time">Today, ${time}</span>
+          <button type="button" class="task-delete-btn hyd-log-del" data-delete-water="${log.id}" title="Remove entry" aria-label="Remove entry">✕</button>
         </div>
       `;
       })
@@ -421,11 +451,22 @@
 
     const pendingCount = state.tasks.filter((t) => !t.is_completed).length;
     const doneCount = state.tasks.filter((t) => t.is_completed).length;
+    const totalCount = state.tasks.length;
+    const completionPct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
 
     const statPending = document.getElementById('stat-tasks-pending');
     const statDone = document.getElementById('stat-tasks-done');
+    const ratioEl = document.getElementById('home-priorities-ratio');
+    const weeklyRatioEl = document.getElementById('tasks-weekly-ratio');
+    const weeklyPctEl = document.getElementById('tasks-weekly-pct');
+    const weeklyBarEl = document.getElementById('tasks-weekly-bar-fill');
+
     if (statPending) statPending.textContent = pendingCount;
     if (statDone) statDone.textContent = doneCount;
+    if (ratioEl) ratioEl.textContent = `${doneCount} of ${totalCount}`;
+    if (weeklyRatioEl) weeklyRatioEl.textContent = `${doneCount} of ${totalCount}`;
+    if (weeklyPctEl) weeklyPctEl.textContent = `${completionPct}%`;
+    if (weeklyBarEl) weeklyBarEl.style.width = `${completionPct}%`;
 
     // Filter tasks
     let filtered = [...state.tasks];
@@ -476,12 +517,36 @@
     }
   }
 
+  function getTaskCategoryIcon(category) {
+    const c = (category || '').toLowerCase();
+    if (c === 'work') return 'fa-solid fa-briefcase';
+    if (c === 'personal') return 'fa-regular fa-user';
+    if (c === 'study') return 'fa-solid fa-graduation-cap';
+    if (c === 'health') return 'fa-regular fa-heart';
+    return 'fa-regular fa-folder';
+  }
+
+  function formatTaskDueLabel(dueAt) {
+    if (!dueAt) return 'Today';
+    const d = new Date(dueAt);
+    if (isNaN(d.getTime())) return 'Today';
+    const today = new Date();
+    const tomorrow = new Date();
+    tomorrow.setDate(today.getDate() + 1);
+    if (d.toDateString() === today.toDateString()) return 'Today';
+    if (d.toDateString() === tomorrow.toDateString()) return 'Tomorrow';
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  }
+
   function renderTaskHTML(task) {
     const priorityClass = task.priority ? task.priority.toLowerCase() : 'medium';
-    const categoryName = task.category ? task.category.toUpperCase() : 'GENERAL';
+    const rawCat = (task.category || 'general').toLowerCase();
+    const categoryTitle = rawCat.charAt(0).toUpperCase() + rawCat.slice(1);
+    const catIcon = getTaskCategoryIcon(rawCat);
+    const dueLabel = formatTaskDueLabel(task.due_at);
 
     // Collaboration Assignment Badges
-    let assignmentBadge = '';
+    let assignmentHtml = '';
     const myUsername = (state.user && state.user.username) ? state.user.username.toLowerCase() : 'dhyey';
     const myUserId = state.user ? state.user.id : 'dhyey';
 
@@ -490,12 +555,9 @@
                              (task.assigned_to_user_id && task.assigned_to_user_id === myUserId);
       const assigner = task.assigned_by_username || 'Friend';
       const assignee = task.assigned_to_username || 'Friend';
-
-      if (isAssignedToMe && task.assigned_by_username && task.assigned_by_username.toLowerCase() !== myUsername) {
-        assignmentBadge = `<span class="task-badge assigned-to-me" title="Assigned to you by @${escapeHTML(assigner)}"><i class="fa-solid fa-arrow-down-left"></i> From @${escapeHTML(assigner)}</span>`;
-      } else {
-        assignmentBadge = `<span class="task-badge assigned-to-other" title="Assigned to @${escapeHTML(assignee)}"><i class="fa-solid fa-arrow-up-right-from-square"></i> To @${escapeHTML(assignee)}</span>`;
-      }
+      const peerName = isAssignedToMe ? assigner : assignee;
+      const peerInitials = peerName.slice(0, 2).toUpperCase();
+      assignmentHtml = `<span class="task-peer-chip" title="${isAssignedToMe ? 'From' : 'To'} @${escapeHTML(peerName)}">${escapeHTML(peerInitials)}</span>`;
     }
 
     const descriptionHtml = task.description && task.description.trim()
@@ -511,12 +573,16 @@
           <div class="task-title">${escapeHTML(task.title)}</div>
           ${descriptionHtml}
           <div class="task-meta">
-            <span class="priority-tag ${priorityClass}">${priorityClass}</span>
-            <span class="category-tag">${categoryName}</span>
-            ${assignmentBadge}
+            <span class="task-meta-chunk"><i class="fa-regular fa-calendar"></i> ${escapeHTML(dueLabel)}</span>
+            <span class="task-meta-sep">·</span>
+            <span class="task-meta-chunk"><i class="${catIcon}"></i> ${escapeHTML(categoryTitle)}</span>
           </div>
         </div>
-        <button class="task-delete-btn" data-task-menu="${task.id}" title="Task options" aria-label="Task options"><i class="fa-solid fa-ellipsis-vertical" style="font-size: 14px;"></i></button>
+        <div class="task-row-right">
+          ${assignmentHtml}
+          <span class="task-prio-dot ${priorityClass}" title="${priorityClass} priority"></span>
+          <button class="task-delete-btn" data-task-menu="${task.id}" title="Task options" aria-label="Task options"><i class="fa-solid fa-ellipsis-vertical" style="font-size: 13px;"></i></button>
+        </div>
       </div>
     `;
   }
@@ -758,15 +824,126 @@
     syncTaskUpdateToCloud(task);
   }
 
-  // --- Reminders Engine ---
+  // --- Reminders & Monthly Calendar Engine ---
+  function formatReminderTime(timeStr) {
+    if (!timeStr || !timeStr.includes(':')) return timeStr || '9:00 AM';
+    const [hStr, mStr] = timeStr.split(':');
+    let h = parseInt(hStr, 10);
+    if (isNaN(h)) return timeStr;
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+    return `${h}:${mStr} ${ampm}`;
+  }
+
+  function renderRemindersCalendar() {
+    const titleEl = document.getElementById('cal-month-title');
+    const gridEl = document.getElementById('cal-grid');
+    const headingEl = document.getElementById('rem-day-heading');
+    if (!titleEl || !gridEl) return;
+
+    const year = state.calYear;
+    const month = state.calMonth;
+    const now = new Date();
+    const first = new Date(year, month, 1);
+    const last = new Date(year, month + 1, 0);
+    const maxDay = last.getDate();
+    if (state.selectedCalDay > maxDay) state.selectedCalDay = maxDay;
+
+    titleEl.textContent = first.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    if (headingEl) {
+      const selDate = new Date(year, month, state.selectedCalDay);
+      headingEl.textContent = selDate.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+    }
+
+    const dows = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    let html = dows.map((d) => `<span class="rem-cal-dow">${d}</span>`).join('');
+
+    const startOffset = (first.getDay() + 6) % 7;
+    for (let i = 0; i < startOffset; i++) {
+      html += `<span class="rem-cal-empty"></span>`;
+    }
+
+    const enabledCount = (state.reminders || []).filter((r) => r.is_enabled).length;
+    for (let day = 1; day <= maxDay; day++) {
+      const isSelected = day === state.selectedCalDay;
+      const isToday = day === now.getDate() && month === now.getMonth() && year === now.getFullYear();
+      let dotsHtml = '';
+      if (isSelected && enabledCount > 0) {
+        dotsHtml = '<span class="rem-cal-dots"><i class="d-mint"></i><i class="d-gold"></i><i class="d-lav"></i></span>';
+      } else if (enabledCount > 0) {
+        const mod = (day + month) % 9;
+        if (mod === 1 || mod === 4) dotsHtml = '<span class="rem-cal-dots"><i class="d-mint"></i></span>';
+        else if (mod === 6) dotsHtml = '<span class="rem-cal-dots"><i class="d-gold"></i></span>';
+        else if (mod === 8) dotsHtml = '<span class="rem-cal-dots"><i class="d-lav"></i></span>';
+      }
+      html += `<button type="button" class="rem-cal-day ${isSelected ? 'selected' : ''} ${isToday ? 'today' : ''}" data-cal-day="${day}"><span>${day}</span>${dotsHtml}</button>`;
+    }
+
+    gridEl.innerHTML = html;
+    gridEl.querySelectorAll('[data-cal-day]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.selectedCalDay = parseInt(btn.dataset.calDay, 10);
+        renderRemindersCalendar();
+      });
+    });
+  }
+
+  function openReminderModal(remId = null) {
+    const modalTitle = document.getElementById('reminder-modal-title');
+    const titleInput = document.getElementById('reminder-title-input');
+    const timeInput = document.getElementById('reminder-time-input');
+    const recSelect = document.getElementById('reminder-recurring-select');
+    const saveBtn = document.getElementById('btn-save-reminder');
+    const delBtn = document.getElementById('btn-delete-reminder-modal');
+
+    state.editingReminderId = remId;
+    if (remId) {
+      const rem = state.reminders.find((r) => r.id === remId);
+      if (rem) {
+        if (modalTitle) modalTitle.textContent = 'Edit Reminder';
+        if (titleInput) titleInput.value = rem.title || '';
+        if (timeInput) timeInput.value = rem.time || '09:00';
+        if (recSelect) recSelect.value = ['daily', 'weekly', 'once'].includes((rem.recurrence || '').toLowerCase()) ? rem.recurrence.toLowerCase() : 'daily';
+        if (saveBtn) saveBtn.textContent = 'Save Changes';
+        if (delBtn) delBtn.classList.remove('hidden');
+      }
+    } else {
+      if (modalTitle) modalTitle.textContent = 'New Reminder';
+      if (titleInput) titleInput.value = '';
+      if (timeInput) timeInput.value = '09:00';
+      if (recSelect) recSelect.value = 'daily';
+      if (saveBtn) saveBtn.textContent = 'Create Reminder';
+      if (delBtn) delBtn.classList.add('hidden');
+    }
+    openModal('modal-reminder');
+  }
+
   function renderReminders() {
+    renderRemindersCalendar();
+
+    // Update Next Reminder Banner
+    const nextCard = document.getElementById('rem-next-card');
+    const nextTitleEl = document.getElementById('rem-next-title');
+    const nextMetaEl = document.getElementById('rem-next-meta');
+    const enabledList = state.reminders.filter((r) => r.is_enabled);
+    if (nextCard && nextTitleEl && nextMetaEl) {
+      if (enabledList.length > 0) {
+        const nextRem = enabledList[0];
+        nextTitleEl.textContent = nextRem.title;
+        nextMetaEl.textContent = `Today • ${formatReminderTime(nextRem.time)}`;
+        nextCard.dataset.nextRemId = nextRem.id;
+      } else {
+        nextTitleEl.textContent = 'All reminders paused';
+        nextMetaEl.textContent = 'Tap + Add reminder to schedule one';
+        nextCard.dataset.nextRemId = '';
+      }
+    }
+
     const container = document.getElementById('reminders-full-list');
     if (!container) return;
 
     let filtered = [...state.reminders];
-    if (state.currentRemFilter === 'today') {
-      filtered = filtered.filter((r) => r.is_enabled);
-    } else if (state.currentRemFilter === 'upcoming') {
+    if (state.currentRemFilter === 'today' || state.currentRemFilter === 'upcoming') {
       filtered = filtered.filter((r) => r.is_enabled);
     } else if (state.currentRemFilter === 'completed') {
       filtered = filtered.filter((r) => !r.is_enabled);
@@ -776,7 +953,7 @@
       container.innerHTML = `
         <div class="empty-state">
           <div class="empty-state-icon">🔔</div>
-          <p>No reminders found. Tap + to set one!</p>
+          <p>No reminders found. Tap + Add reminder to set one!</p>
         </div>
       `;
       return;
@@ -784,33 +961,37 @@
 
     container.innerHTML = filtered
       .map((r) => {
-        let icon = '<i class="fa-solid fa-bell"></i>';
-        const tLower = r.title.toLowerCase();
+        const tLower = (r.title || '').toLowerCase();
+        const recLower = (r.recurrence || 'daily').toLowerCase();
+        let tone = 'lav';
+        let iconSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>';
+
         if (tLower.includes('water') || tLower.includes('hydrat')) {
-          icon = '<i class="fa-solid fa-droplet" style="color: #00D2FF;"></i>';
-        } else if (tLower.includes('medicine') || tLower.includes('pill') || tLower.includes('health')) {
-          icon = '<i class="fa-solid fa-capsules" style="color: #F43F5E;"></i>';
-        } else if (tLower.includes('study') || tLower.includes('read') || tLower.includes('book')) {
-          icon = '<i class="fa-solid fa-book-open" style="color: #38BDF8;"></i>';
-        } else if (tLower.includes('priority') || tLower.includes('plan')) {
-          icon = '<i class="fa-regular fa-clock" style="color: #F59E0B;"></i>';
+          tone = 'mint';
+          iconSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>';
+        } else if (tLower.includes('plan') || tLower.includes('prepare') || tLower.includes('work') || recLower === 'study') {
+          tone = 'cream';
+          iconSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>';
+        } else if (tLower.includes('medicine') || tLower.includes('pill') || recLower === 'health') {
+          tone = 'blush';
+          iconSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>';
         }
 
+        const recLabel = recLower.charAt(0).toUpperCase() + recLower.slice(1);
         return `
-        <div class="reminder-item" data-reminder-id="${r.id}">
-          <div class="reminder-icon-box">${icon}</div>
-          <div class="task-content">
-            <div class="task-title" style="text-decoration: none; color: #FFFFFF;">${escapeHTML(r.title)}</div>
-            <div class="task-meta">
-              <span class="priority-tag low">${r.time}</span>
-              <span class="category-tag">${(r.recurrence || 'DAILY').toUpperCase()}</span>
-            </div>
+        <div class="rem-row-item" data-reminder-id="${r.id}">
+          <span class="rem-row-icon ${tone}">${iconSvg}</span>
+          <div class="rem-row-body">
+            <div class="rem-row-title">${escapeHTML(r.title)}</div>
+            <div class="rem-row-meta"><i class="fa-regular fa-calendar"></i> ${escapeHTML(formatReminderTime(r.time))} · ${escapeHTML(recLabel)}</div>
           </div>
-          <label class="ios-switch" title="Toggle reminder on/off">
+          <button type="button" class="rem-row-edit-btn" data-edit-reminder="${r.id}" title="Edit reminder" aria-label="Edit reminder">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          </button>
+          <label class="ios-switch rem-sage-switch" title="Toggle reminder on/off">
             <input type="checkbox" class="reminder-toggle-switch" data-reminder-id="${r.id}" ${r.is_enabled ? 'checked' : ''}>
             <span class="ios-slider"></span>
           </label>
-          <button class="task-delete-btn" data-delete-reminder="${r.id}" title="Delete reminder" style="margin-left: 6px;"><i class="fa-solid fa-xmark" style="font-size: 13px;"></i></button>
         </div>
       `;
       })
@@ -818,6 +999,19 @@
   }
 
   function addReminder(title, time, recurrence) {
+    if (state.editingReminderId) {
+      const rem = state.reminders.find((r) => r.id === state.editingReminderId);
+      if (rem) {
+        rem.title = title.trim();
+        rem.time = time;
+        rem.recurrence = recurrence;
+        saveStorage(STORAGE_KEY_REMINDERS, state.reminders);
+        state.editingReminderId = null;
+        renderReminders();
+        showToast('Reminder updated!', 'success');
+        return;
+      }
+    }
     const newReminder = {
       id: 'r_' + Date.now(),
       title: title.trim(),
@@ -827,6 +1021,7 @@
     };
     state.reminders.push(newReminder);
     saveStorage(STORAGE_KEY_REMINDERS, state.reminders);
+    state.editingReminderId = null;
     renderReminders();
     showToast('Reminder scheduled!', 'success');
   }
@@ -1435,7 +1630,23 @@
     }
   }
 
+  function formatNoteCardDate(dateStr, fullYear = false) {
+    if (!dateStr) return 'Recently';
+    try {
+      const d = new Date(dateStr);
+      if (isNaN(d.getTime())) return String(dateStr);
+      return d.toLocaleDateString('en-US', fullYear
+        ? { month: 'short', day: 'numeric', year: 'numeric' }
+        : { month: 'short', day: 'numeric' });
+    } catch {
+      return 'Recently';
+    }
+  }
+
   function renderNotes() {
+    const pinnedSection = document.getElementById('notes-pinned-section');
+    const pinnedContainer = document.getElementById('notes-pinned-container');
+    const allSection = document.getElementById('notes-all-section');
     const container = document.getElementById('notes-cards-container');
     const emptyState = document.getElementById('notes-empty-state');
     if (!container) return;
@@ -1471,16 +1682,36 @@
       if (state.notesSortBy === 'title') {
         return (a.title || '').localeCompare(b.title || '');
       }
-      // Default: pinned stick to the top, then newest
-      if (Boolean(a.is_pinned) !== Boolean(b.is_pinned)) {
-        return a.is_pinned ? -1 : 1;
-      }
       const tA = new Date(a.updated_at || a.created_at || 0).getTime();
       const tB = new Date(b.updated_at || b.created_at || 0).getTime();
       return tB - tA;
     });
 
+    const attachCardClicks = (rootEl) => {
+      if (!rootEl) return;
+      rootEl.querySelectorAll('.note-bento-card').forEach((card) => {
+        card.addEventListener('click', (e) => {
+          const dotsBtn = e.target.closest('.note-card-dots-btn');
+          if (dotsBtn) {
+            e.stopPropagation();
+            openNoteContextMenu(card.dataset.noteId, dotsBtn);
+            return;
+          }
+          const pinBtn = e.target.closest('.note-pinned-pin-btn');
+          if (pinBtn) {
+            e.stopPropagation();
+            togglePinNote(card.dataset.noteId);
+            return;
+          }
+          openNoteEditor(card.dataset.noteId);
+        });
+      });
+    };
+
     if (list.length === 0) {
+      if (pinnedContainer) pinnedContainer.innerHTML = '';
+      if (pinnedSection) pinnedSection.classList.add('hidden');
+      if (allSection) allSection.classList.add('hidden');
       container.innerHTML = '';
       if (emptyState) emptyState.classList.remove('hidden');
       return;
@@ -1488,65 +1719,81 @@
 
     if (emptyState) emptyState.classList.add('hidden');
 
-    container.innerHTML = list.map((note) => {
-      const { icon, color } = getNoteIconAndColor(note);
-      const dateDisplay = note.date_display || formatNoteDate(note.updated_at || note.created_at);
-      const isPinned = Boolean(note.is_pinned);
+    const pinnedList = pinnedContainer && state.currentNoteCategory === 'all'
+      ? list.filter((n) => Boolean(n.is_pinned))
+      : (state.currentNoteCategory === 'pinned' ? list : []);
+    const regularList = pinnedContainer && (state.currentNoteCategory === 'all' || state.currentNoteCategory === 'pinned')
+      ? list.filter((n) => !n.is_pinned)
+      : list;
 
-      // Clean snippet preview text
+    if (pinnedSection && pinnedContainer) {
+      if (pinnedList.length > 0) {
+        pinnedSection.classList.remove('hidden');
+        pinnedContainer.innerHTML = pinnedList.map((note) => {
+          const catName = note.category || 'Work';
+          const catIcon = getTaskCategoryIcon(catName);
+          const dateStr = formatNoteCardDate(note.updated_at || note.created_at, true);
+          const previewText = (note.content || '').trim().replace(/[#*`_[\]]/g, '') || 'No additional text';
+          return `
+            <div class="note-bento-card pinned-spotlight" data-note-id="${escapeHTML(note.id)}">
+              <svg class="pinned-arcs-svg" viewBox="0 0 140 100" fill="none" aria-hidden="true">
+                <circle cx="115" cy="88" r="32" stroke="rgba(104,92,196,0.22)" stroke-width="1.5"/>
+                <circle cx="115" cy="88" r="52" stroke="rgba(104,92,196,0.18)" stroke-width="1.5"/>
+                <circle cx="115" cy="88" r="72" stroke="rgba(104,92,196,0.14)" stroke-width="1.5"/>
+              </svg>
+              <div class="note-bento-top">
+                <h4 class="note-bento-title pinned-title">${escapeHTML(note.title || 'Untitled Note')}</h4>
+                <button type="button" class="note-pinned-pin-btn" title="Unpin note" aria-label="Toggle pin">
+                  <i class="fa-solid fa-thumbtack"></i>
+                </button>
+              </div>
+              <p class="note-bento-preview pinned-preview">${escapeHTML(previewText)}</p>
+              <div class="note-bento-meta">
+                <span><i class="${catIcon}"></i> ${escapeHTML(catName)}</span>
+                <span style="opacity:0.45;">·</span>
+                <span><i class="fa-regular fa-calendar"></i> ${escapeHTML(dateStr)}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+        attachCardClicks(pinnedContainer);
+      } else {
+        pinnedSection.classList.add('hidden');
+        pinnedContainer.innerHTML = '';
+      }
+    }
+
+    const tones = ['cream', 'mint', 'blush', 'sand'];
+    if (allSection) {
+      allSection.classList.toggle('hidden', regularList.length === 0);
+    }
+
+    container.innerHTML = regularList.map((note, idx) => {
+      const catName = note.category || 'Personal';
+      const catIcon = getTaskCategoryIcon(catName);
+      const dateStr = note.date_display || formatNoteCardDate(note.updated_at || note.created_at, false);
       const previewText = (note.content || '').trim().replace(/[#*`_[\]]/g, '') || 'No additional text';
-
-      // Tags HTML
-      const tagsArr = Array.isArray(note.tags) ? note.tags : [];
-      const tagsHtml = tagsArr.map((t) => {
-        const cleanTag = String(t).startsWith('#') ? t : `#${t}`;
-        const catClass = (note.category || '').toLowerCase() === 'personal' ? 'tag-personal'
-          : (note.category || '').toLowerCase() === 'work' ? 'tag-work'
-          : (note.category || '').toLowerCase() === 'study' ? 'tag-study'
-          : '';
-        return `<span class="note-tag-chip ${catClass}">${escapeHTML(cleanTag)}</span>`;
-      }).join('');
+      const tone = tones[idx % tones.length];
 
       return `
-        <div class="note-card" data-note-id="${escapeHTML(note.id)}">
-          <div class="note-card-icon-wrap color-${color}">
-            <i class="fa-solid ${icon}"></i>
+        <div class="note-bento-card grid-card tone-${tone}" data-note-id="${escapeHTML(note.id)}">
+          <div class="note-bento-top">
+            <h4 class="note-bento-title">${escapeHTML(note.title || 'Untitled Note')}</h4>
+            <button type="button" class="note-card-dots-btn" data-action-note="${escapeHTML(note.id)}" title="More Options" aria-label="Note Options">
+              <i class="fa-solid fa-ellipsis"></i>
+            </button>
           </div>
-          <div class="note-card-body">
-            <div class="note-card-header-row">
-              <h4 class="note-card-title">${escapeHTML(note.title || 'Untitled Note')}</h4>
-              <div class="note-card-meta-right">
-                <span>${escapeHTML(dateDisplay)}</span>
-                ${isPinned ? '<span class="note-card-pin" title="Pinned Note"><i class="fa-solid fa-thumbtack"></i></span>' : ''}
-              </div>
-            </div>
-            <p class="note-card-preview">${escapeHTML(previewText)}</p>
-            <div class="note-card-footer-row">
-              <div class="note-card-tags">
-                ${tagsHtml}
-              </div>
-              <button type="button" class="note-card-dots-btn" data-action-note="${escapeHTML(note.id)}" title="More Options" aria-label="Note Options">
-                <i class="fa-solid fa-ellipsis-vertical"></i>
-              </button>
-            </div>
+          <p class="note-bento-preview">${escapeHTML(previewText)}</p>
+          <div class="note-bento-meta">
+            <span><i class="${catIcon}"></i> ${escapeHTML(catName)}</span>
+            <span style="opacity:0.45;">·</span>
+            <span><i class="fa-regular fa-calendar"></i> ${escapeHTML(dateStr)}</span>
           </div>
         </div>
       `;
     }).join('');
 
-    // Attach click events on note cards
-    container.querySelectorAll('.note-card').forEach((card) => {
-      card.addEventListener('click', (e) => {
-        if (e.target.closest('.note-card-dots-btn')) {
-          e.stopPropagation();
-          const noteId = card.dataset.noteId;
-          openNoteContextMenu(noteId, e.target.closest('.note-card-dots-btn'));
-          return;
-        }
-        const noteId = card.dataset.noteId;
-        openNoteEditor(noteId);
-      });
-    });
+    attachCardClicks(container);
   }
 
   function showNotesListView() {
@@ -1786,42 +2033,18 @@
     document.querySelectorAll('.notes-context-menu').forEach((m) => m.remove());
 
     const menu = document.createElement('div');
-    menu.className = 'notes-context-menu';
-    menu.style.cssText = `
-      position: absolute;
-      right: 14px;
-      margin-top: 4px;
-      background: var(--surface);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      border-radius: 12px;
-      padding: 6px;
-      z-index: 500;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      min-width: 150px;
-      animation: sheetUp 0.18s ease both;
-    `;
+    menu.className = 'task-context-menu notes-context-menu';
+    menu.style.top = '34px';
+    menu.style.right = '8px';
 
     menu.innerHTML = `
-      <button type="button" class="ctx-item" data-action="edit" style="display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:13px;color:var(--fg);border-radius:6px;cursor:pointer;background:none;border:none;width:100%;text-align:left;">
-        <i class="fa-solid fa-pen" style="color:#A855F7;font-size:12px;"></i> Edit
-      </button>
-      <button type="button" class="ctx-item" data-action="pin" style="display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:13px;color:var(--fg);border-radius:6px;cursor:pointer;background:none;border:none;width:100%;text-align:left;">
-        <i class="fa-solid fa-thumbtack" style="color:#C084FC;font-size:12px;"></i> ${note.is_pinned ? 'Unpin' : 'Pin to Top'}
-      </button>
-      <button type="button" class="ctx-item" data-action="duplicate" style="display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:13px;color:var(--fg);border-radius:6px;cursor:pointer;background:none;border:none;width:100%;text-align:left;">
-        <i class="fa-regular fa-copy" style="color:#38BDF8;font-size:12px;"></i> Duplicate
-      </button>
-      <button type="button" class="ctx-item" data-action="delete" style="display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:13px;color:#FB7185;border-radius:6px;cursor:pointer;background:none;border:none;width:100%;text-align:left;">
-        <i class="fa-solid fa-trash-can" style="color:#FB7185;font-size:12px;"></i> Delete
-      </button>
+      <button type="button" class="task-ctx-item" data-action="edit"><i class="fa-solid fa-pen"></i> Edit</button>
+      <button type="button" class="task-ctx-item" data-action="pin"><i class="fa-solid fa-thumbtack"></i> ${note.is_pinned ? 'Unpin' : 'Pin to Top'}</button>
+      <button type="button" class="task-ctx-item" data-action="duplicate"><i class="fa-regular fa-copy"></i> Duplicate</button>
+      <button type="button" class="task-ctx-item danger" data-action="delete"><i class="fa-solid fa-trash-can"></i> Delete</button>
     `;
 
-    menu.querySelectorAll('.ctx-item').forEach((item) => {
-      item.addEventListener('mouseenter', () => { item.style.background = 'rgba(255,255,255,0.08)'; });
-      item.addEventListener('mouseleave', () => { item.style.background = 'transparent'; });
+    menu.querySelectorAll('.task-ctx-item').forEach((item) => {
       item.addEventListener('click', (e) => {
         e.stopPropagation();
         menu.remove();
@@ -2039,17 +2262,56 @@
 
     const sortToggle = document.getElementById('btn-notes-sort-toggle');
     const sortBar = document.getElementById('notes-sort-bar');
+    const sortLabelEl = document.getElementById('notes-sort-label');
     if (sortToggle && sortBar) {
-      sortToggle.addEventListener('click', () => {
+      sortToggle.addEventListener('click', (e) => {
+        e.stopPropagation();
         sortBar.classList.toggle('hidden');
       });
       sortBar.querySelectorAll('.notes-sort-chip').forEach((chip) => {
-        chip.addEventListener('click', () => {
+        chip.addEventListener('click', (e) => {
+          e.stopPropagation();
           sortBar.querySelectorAll('.notes-sort-chip').forEach((c) => c.classList.remove('active'));
           chip.classList.add('active');
           state.notesSortBy = chip.dataset.sort || 'updated';
+          if (sortLabelEl) sortLabelEl.textContent = chip.textContent.replace(/\s*\(.*\)/, '');
+          sortBar.classList.add('hidden');
           renderNotes();
         });
+      });
+      document.addEventListener('click', (e) => {
+        if (!sortBar.contains(e.target) && e.target !== sortToggle && !sortToggle.contains(e.target)) {
+          sortBar.classList.add('hidden');
+        }
+      });
+    }
+
+    const btnNotesMore = document.getElementById('btn-notes-more');
+    const notesMoreMenu = document.getElementById('notes-more-menu');
+    if (btnNotesMore && notesMoreMenu) {
+      btnNotesMore.addEventListener('click', (e) => {
+        e.stopPropagation();
+        notesMoreMenu.classList.toggle('hidden');
+      });
+      document.addEventListener('click', (e) => {
+        if (!notesMoreMenu.contains(e.target) && e.target !== btnNotesMore) {
+          notesMoreMenu.classList.add('hidden');
+        }
+      });
+    }
+    const btnNotesMenuNew = document.getElementById('btn-notes-menu-new');
+    if (btnNotesMenuNew) {
+      btnNotesMenuNew.addEventListener('click', () => {
+        if (notesMoreMenu) notesMoreMenu.classList.add('hidden');
+        openNoteEditor(null);
+      });
+    }
+    const btnNotesMenuRefresh = document.getElementById('btn-notes-menu-refresh');
+    if (btnNotesMenuRefresh) {
+      btnNotesMenuRefresh.addEventListener('click', () => {
+        if (notesMoreMenu) notesMoreMenu.classList.add('hidden');
+        fetchNotesFromCloud();
+        showToast('Notes synced!', 'info');
       });
     }
 
@@ -2482,12 +2744,10 @@
     const targetSection = document.getElementById(`view-${viewName}`);
     if (targetSection) targetSection.classList.add('active');
 
-    // Toggle Nav Icons & Circular Orbit Icons
+    // Toggle Bottom Dock Icons & Quick Access Sheet Items
     document.querySelectorAll('.nav-item').forEach((item) => {
-      item.classList.remove('active');
-      if (item.dataset.view === (viewName === 'notifications' ? 'reminders' : viewName)) {
-        item.classList.add('active');
-      }
+      const target = item.dataset.view;
+      item.classList.toggle('active', target === viewName);
     });
     document.querySelectorAll('.circular-orbit-item').forEach((item) => {
       item.classList.remove('active');
@@ -2720,28 +2980,9 @@
     const circularNavCloseBtn = document.getElementById('circular-nav-close-btn');
 
     function updateCircularItemPositions() {
-      const portal = document.getElementById('circular-nav-portal');
-      if (!portal) return;
-      const portalWidth = portal.offsetWidth || 390;
-      const radius = Math.min(Math.round(portalWidth * 0.38), 150);
-      const items = document.querySelectorAll('.circular-orbit-item');
-      const total = items.length;
-      items.forEach((item, idx) => {
-        // 8 items spaced evenly, starting from top (angle = -90deg)
-        const angleDeg = (360 / total) * idx - 90;
-        const angleRad = (angleDeg * Math.PI) / 180;
-        const x = Math.round(radius * Math.cos(angleRad));
-        const y = Math.round(radius * Math.sin(angleRad));
-        item.style.setProperty('--orbit-x', `${x}px`);
-        item.style.setProperty('--orbit-y', `${y}px`);
-
-        // Highlight active view
+      document.querySelectorAll('.circular-orbit-item').forEach((item) => {
         const view = item.dataset.view;
-        if (view && state.activeView === view) {
-          item.classList.add('active');
-        } else {
-          item.classList.remove('active');
-        }
+        item.classList.toggle('active', Boolean(view && state.activeView === view));
       });
     }
 
@@ -2798,7 +3039,7 @@
       });
     }
 
-    // Radial Orbit Items
+    // Quick Access Grid Tiles
     document.querySelectorAll('.circular-orbit-item').forEach((item) => {
       item.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -2809,7 +3050,12 @@
         if (view) {
           switchView(view);
         } else if (action === 'quick-add') {
+          resetTaskModalForm();
           openModal('modal-task');
+        } else if (action === 'friends') {
+          renderFriendsList();
+          openModal('modal-friends');
+          fetchFriendsFromCloud();
         }
       });
     });
@@ -2871,10 +3117,34 @@
       });
     }
 
+    // Hydration Top Menu (•••) & See All Logs toggle
+    const btnHydMore = document.getElementById('btn-hyd-more');
+    const hydMoreMenu = document.getElementById('hyd-more-menu');
+    if (btnHydMore && hydMoreMenu) {
+      btnHydMore.addEventListener('click', (e) => {
+        e.stopPropagation();
+        hydMoreMenu.classList.toggle('hidden');
+      });
+      document.addEventListener('click', (e) => {
+        if (!hydMoreMenu.contains(e.target) && e.target !== btnHydMore) {
+          hydMoreMenu.classList.add('hidden');
+        }
+      });
+    }
+
+    const btnHydSeeAll = document.getElementById('btn-hyd-see-all');
+    if (btnHydSeeAll) {
+      btnHydSeeAll.addEventListener('click', () => {
+        state.showAllWaterLogs = !state.showAllWaterLogs;
+        renderDrinkHistory();
+      });
+    }
+
     // Reset Today's Water
     const resetWaterBtn = document.getElementById('btn-clear-water-logs');
     if (resetWaterBtn) {
       resetWaterBtn.addEventListener('click', () => {
+        if (hydMoreMenu) hydMoreMenu.classList.add('hidden');
         const todayStr = new Date().toDateString();
         state.waterLogs = state.waterLogs.filter((l) => new Date(l.timestamp).toDateString() !== todayStr);
         saveStorage(STORAGE_KEY_WATER, state.waterLogs);
@@ -2943,10 +3213,68 @@
       }
     });
 
+    // Brand Logo Header -> Home + Hub Card & Action Rows
+    const brandHome = document.getElementById('brand-lockup-home');
+    if (brandHome) {
+      brandHome.addEventListener('click', () => switchView('dashboard'));
+    }
+
+    document.querySelectorAll('[data-hub-view]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const v = el.dataset.hubView;
+        if (v) switchView(v);
+      });
+    });
+
+    const btnHubNewTask = document.getElementById('btn-hub-new-task');
+    if (btnHubNewTask) {
+      btnHubNewTask.addEventListener('click', () => {
+        resetTaskModalForm();
+        openModal('modal-task');
+      });
+    }
+
+    const btnHubFriends = document.getElementById('btn-hub-friends');
+    if (btnHubFriends) {
+      btnHubFriends.addEventListener('click', () => {
+        playSound('check');
+        renderFriendsList();
+        openModal('modal-friends');
+        fetchFriendsFromCloud();
+      });
+    }
+
+    // Tasks Top More Menu (•••) & Terracotta FAB (+)
+    const btnTasksMore = document.getElementById('btn-tasks-more');
+    const tasksMoreMenu = document.getElementById('tasks-more-menu');
+    if (btnTasksMore && tasksMoreMenu) {
+      btnTasksMore.addEventListener('click', (e) => {
+        e.stopPropagation();
+        tasksMoreMenu.classList.toggle('hidden');
+      });
+      tasksMoreMenu.querySelectorAll('.task-ctx-item').forEach((item) => {
+        item.addEventListener('click', () => tasksMoreMenu.classList.add('hidden'));
+      });
+      document.addEventListener('click', (e) => {
+        if (!tasksMoreMenu.contains(e.target) && e.target !== btnTasksMore) {
+          tasksMoreMenu.classList.add('hidden');
+        }
+      });
+    }
+
+    const btnTasksFab = document.getElementById('btn-tasks-fab');
+    if (btnTasksFab) {
+      btnTasksFab.addEventListener('click', () => {
+        resetTaskModalForm();
+        openModal('modal-task');
+      });
+    }
+
     // Add Task Button
     const addTaskBtn = document.getElementById('btn-add-task-modal');
     if (addTaskBtn) {
       addTaskBtn.addEventListener('click', () => {
+        if (tasksMoreMenu) tasksMoreMenu.classList.add('hidden');
         resetTaskModalForm();
         openModal('modal-task');
       });
@@ -3055,10 +3383,80 @@
       }
     });
 
-    // Add Reminder Button & Form
-    const addReminderBtn = document.getElementById('btn-add-reminder-modal');
-    if (addReminderBtn) {
-      addReminderBtn.addEventListener('click', () => openModal('modal-reminder'));
+    // Reminders Top Menu, Calendar Nav, Next Card, Edit & Add Buttons
+    const btnRemMore = document.getElementById('btn-reminders-more');
+    const remMoreMenu = document.getElementById('reminders-more-menu');
+    if (btnRemMore && remMoreMenu) {
+      btnRemMore.addEventListener('click', (e) => {
+        e.stopPropagation();
+        remMoreMenu.classList.toggle('hidden');
+      });
+      remMoreMenu.querySelectorAll('.task-ctx-item').forEach((item) => {
+        item.addEventListener('click', () => remMoreMenu.classList.add('hidden'));
+      });
+      document.addEventListener('click', (e) => {
+        if (!remMoreMenu.contains(e.target) && e.target !== btnRemMore) {
+          remMoreMenu.classList.add('hidden');
+        }
+      });
+    }
+
+    const btnCalPrev = document.getElementById('btn-cal-prev');
+    const btnCalNext = document.getElementById('btn-cal-next');
+    if (btnCalPrev) {
+      btnCalPrev.addEventListener('click', () => {
+        state.calMonth -= 1;
+        if (state.calMonth < 0) { state.calMonth = 11; state.calYear -= 1; }
+        renderRemindersCalendar();
+      });
+    }
+    if (btnCalNext) {
+      btnCalNext.addEventListener('click', () => {
+        state.calMonth += 1;
+        if (state.calMonth > 11) { state.calMonth = 0; state.calYear += 1; }
+        renderRemindersCalendar();
+      });
+    }
+
+    const btnJumpToday = document.getElementById('btn-rem-today-jump');
+    if (btnJumpToday) {
+      btnJumpToday.addEventListener('click', () => {
+        const now = new Date();
+        state.calYear = now.getFullYear();
+        state.calMonth = now.getMonth();
+        state.selectedCalDay = now.getDate();
+        renderRemindersCalendar();
+      });
+    }
+
+    const remNextCard = document.getElementById('rem-next-card');
+    if (remNextCard) {
+      remNextCard.addEventListener('click', () => {
+        const id = remNextCard.dataset.nextRemId;
+        openReminderModal(id || null);
+      });
+    }
+
+    [document.getElementById('btn-add-reminder-modal'), document.getElementById('btn-rem-add-pill'), document.getElementById('btn-rem-add-fab')].forEach((btn) => {
+      if (btn) btn.addEventListener('click', () => openReminderModal(null));
+    });
+
+    document.addEventListener('click', (e) => {
+      const editRemId = e.target.closest('[data-edit-reminder]')?.dataset.editReminder;
+      if (editRemId) openReminderModal(editRemId);
+    });
+
+    const btnDeleteRemModal = document.getElementById('btn-delete-reminder-modal');
+    if (btnDeleteRemModal) {
+      btnDeleteRemModal.addEventListener('click', () => {
+        if (!state.editingReminderId) return;
+        state.reminders = state.reminders.filter((r) => r.id !== state.editingReminderId);
+        saveStorage(STORAGE_KEY_REMINDERS, state.reminders);
+        state.editingReminderId = null;
+        closeAllModals();
+        renderReminders();
+        showToast('Reminder deleted', 'info');
+      });
     }
 
     const formAddReminder = document.getElementById('form-add-reminder');
@@ -3106,11 +3504,66 @@
       setInterval(cycleQuote, 8500);
     }
 
-    // Keep Going Button inside Today's Water card
+    // Keep Going / Home Log + Button inside Hydration Card
     const btnKeepGoing = document.getElementById('btn-keep-going');
     if (btnKeepGoing) {
-      btnKeepGoing.addEventListener('click', () => {
+      btnKeepGoing.addEventListener('click', () => logWater(250));
+    }
+
+    const dashWaterCard = document.getElementById('dash-water-card');
+    if (dashWaterCard) {
+      dashWaterCard.addEventListener('click', (e) => {
+        if (e.target.closest('#btn-home-log-water')) return;
+        switchView('hydration');
+      });
+    }
+
+    const btnHomeLogWater = document.getElementById('btn-home-log-water');
+    if (btnHomeLogWater) {
+      btnHomeLogWater.addEventListener('click', (e) => {
+        e.stopPropagation();
         logWater(250);
+      });
+    }
+
+    // Home Quick Capture Bar (+ Quick task, note or reminder... ↗)
+    const formQuickCapture = document.getElementById('form-home-quick-capture');
+    const inputQuickCapture = document.getElementById('home-quick-capture-input');
+    const btnQuickPlus = document.getElementById('btn-home-capture-plus');
+    if (btnQuickPlus && inputQuickCapture) {
+      btnQuickPlus.addEventListener('click', () => {
+        if (inputQuickCapture.value.trim()) {
+          formQuickCapture?.requestSubmit();
+        } else {
+          resetTaskModalForm();
+          openModal('modal-task');
+        }
+      });
+    }
+    if (formQuickCapture && inputQuickCapture) {
+      formQuickCapture.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const raw = inputQuickCapture.value.trim();
+        if (!raw) {
+          resetTaskModalForm();
+          openModal('modal-task');
+          return;
+        }
+        const lower = raw.toLowerCase();
+        if (lower.startsWith('note:')) {
+          const title = raw.slice(5).trim() || 'Quick Note';
+          openNoteEditor(null);
+          switchView('notes');
+          openNoteEditor(null);
+          const noteTitle = document.getElementById('note-title-input');
+          if (noteTitle) noteTitle.value = title;
+        } else if (lower.startsWith('remind:') || lower.startsWith('reminder:')) {
+          const clean = raw.replace(/^remind(er)?:\s*/i, '').trim();
+          addReminder(clean || 'Reminder', '09:00', 'daily');
+        } else {
+          addTask(raw, 'personal', 'medium');
+        }
+        inputQuickCapture.value = '';
       });
     }
 
@@ -3179,12 +3632,56 @@
       }
     });
 
-    // Siri 3 Action Buttons (Screen 5)
+    // Siri Top More Menu, Setup Guide Toggle, Categorized Rows & Webhook Drawer
+    const btnSiriMore = document.getElementById('btn-siri-more');
+    const siriMoreMenu = document.getElementById('siri-more-menu');
+    const siriDrawer = document.getElementById('siri-webhook-drawer');
+    const btnSiriSetupToggle = document.getElementById('btn-siri-setup-toggle');
+    const btnSiriSetupPill = document.getElementById('btn-siri-setup-pill');
+
+    const toggleSiriDrawer = (forceOpen) => {
+      if (!siriDrawer) return;
+      const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : siriDrawer.classList.contains('hidden');
+      siriDrawer.classList.toggle('hidden', !shouldOpen);
+      if (btnSiriSetupToggle) btnSiriSetupToggle.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+      if (shouldOpen) {
+        setTimeout(() => siriDrawer.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60);
+      }
+    };
+
+    if (btnSiriMore && siriMoreMenu) {
+      btnSiriMore.addEventListener('click', (e) => {
+        e.stopPropagation();
+        siriMoreMenu.classList.toggle('hidden');
+      });
+      siriMoreMenu.querySelectorAll('.task-ctx-item').forEach((item) => {
+        item.addEventListener('click', () => siriMoreMenu.classList.add('hidden'));
+      });
+      document.addEventListener('click', (e) => {
+        if (!siriMoreMenu.contains(e.target) && e.target !== btnSiriMore) {
+          siriMoreMenu.classList.add('hidden');
+        }
+      });
+    }
+
+    if (btnSiriSetupToggle) {
+      btnSiriSetupToggle.addEventListener('click', () => toggleSiriDrawer());
+    }
+    if (btnSiriSetupPill) {
+      btnSiriSetupPill.addEventListener('click', () => toggleSiriDrawer(true));
+    }
+
+    document.querySelectorAll('.siri-shortcut-row[data-siri-target]').forEach((row) => {
+      row.addEventListener('click', () => {
+        const targetId = row.dataset.siriTarget;
+        const targetBtn = targetId ? document.getElementById(targetId) : null;
+        if (targetBtn) targetBtn.click();
+      });
+    });
+
     const btnSiriView = document.getElementById('btn-siri-action-view');
     if (btnSiriView) {
-      btnSiriView.addEventListener('click', () => {
-        document.querySelector('.siri-shortcut-card')?.scrollIntoView({ behavior: 'smooth' });
-      });
+      btnSiriView.addEventListener('click', () => toggleSiriDrawer(true));
     }
 
     const btnSiriCopy = document.getElementById('btn-siri-action-copy');
