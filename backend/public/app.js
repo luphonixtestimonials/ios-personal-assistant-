@@ -636,28 +636,151 @@
     setTimeout(() => document.addEventListener('click', dismissMenu), 10);
   }
 
+  function toLocalYmd(dateObj) {
+    const d = dateObj instanceof Date ? dateObj : new Date(dateObj);
+    if (isNaN(d.getTime())) return toLocalYmd(new Date());
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function syncTaskCategoryPills(val) {
+    const norm = (val || 'work').toLowerCase();
+    const catSelect = document.getElementById('task-category-select');
+    if (catSelect) catSelect.value = norm;
+    document.querySelectorAll('#task-cat-pills .task-form-pill').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.catVal === norm);
+    });
+  }
+
+  function syncTaskPriorityPills(val) {
+    const norm = (val || 'medium').toLowerCase();
+    const prioSelect = document.getElementById('task-priority-select');
+    if (prioSelect) prioSelect.value = norm;
+    document.querySelectorAll('#task-prio-pills .task-prio-pill').forEach((btn) => {
+      const isMatch = btn.dataset.prioVal === norm;
+      btn.classList.toggle('active', isMatch);
+      btn.classList.toggle('prio-low', isMatch && norm === 'low');
+      btn.classList.toggle('prio-medium', isMatch && norm === 'medium');
+      btn.classList.toggle('prio-high', isMatch && norm === 'high');
+    });
+  }
+
+  function syncTaskDueDateUI(isoOrYmd) {
+    const inputEl = document.getElementById('task-due-date-input');
+    const displayEl = document.getElementById('task-due-display');
+    const todayYmd = toLocalYmd(new Date());
+    const tomorrowDate = new Date();
+    tomorrowDate.setDate(tomorrowDate.getDate() + 1);
+    const tomorrowYmd = toLocalYmd(tomorrowDate);
+
+    let ymd = todayYmd;
+    if (isoOrYmd) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(String(isoOrYmd))) {
+        ymd = String(isoOrYmd);
+      } else {
+        const parsed = new Date(isoOrYmd);
+        if (!isNaN(parsed.getTime())) ymd = toLocalYmd(parsed);
+      }
+    }
+
+    if (inputEl) inputEl.value = ymd;
+    if (displayEl) {
+      if (ymd === todayYmd) displayEl.textContent = 'Today';
+      else if (ymd === tomorrowYmd) displayEl.textContent = 'Tomorrow';
+      else {
+        const [yy, mm, dd] = ymd.split('-').map(Number);
+        const localDate = new Date(yy, mm - 1, dd);
+        displayEl.textContent = localDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      }
+    }
+    document.querySelectorAll('.task-due-chip').forEach((chip) => {
+      chip.classList.toggle('active',
+        (chip.dataset.duePreset === 'today' && ymd === todayYmd) ||
+        (chip.dataset.duePreset === 'tomorrow' && ymd === tomorrowYmd)
+      );
+    });
+  }
+
+  function syncTaskAssignUI() {
+    const select = document.getElementById('task-assign-select');
+    const display = document.getElementById('task-assign-display');
+    const avatar = document.getElementById('task-assign-avatar');
+    const dropdown = document.getElementById('task-assign-dropdown');
+    if (!select) return;
+
+    const selectedOpt = select.options[select.selectedIndex];
+    const hasVal = Boolean(select.value);
+    const labelText = selectedOpt ? selectedOpt.textContent.replace(/\s*\(@.*\)$/, '') : 'Myself (Personal task)';
+
+    if (display) {
+      display.textContent = hasVal ? labelText : 'Myself (Personal task)';
+    }
+    if (avatar) {
+      if (hasVal) {
+        const parts = labelText.replace(/^@/, '').trim().split(/\s+/);
+        const initials = parts.length >= 2 ? `${parts[0][0]}${parts[1][0]}`.toUpperCase() : labelText.replace(/^@/, '').charAt(0).toUpperCase();
+        avatar.textContent = initials || 'F';
+        avatar.classList.add('has-friend');
+      } else {
+        avatar.innerHTML = '<i class="fa-regular fa-user"></i>';
+        avatar.classList.remove('has-friend');
+      }
+    }
+
+    if (dropdown) {
+      dropdown.innerHTML = Array.from(select.options).map((opt) => {
+        const cleanName = opt.textContent.replace(/\s*\(@.*\)$/, '');
+        const handle = opt.dataset.username ? `@${opt.dataset.username}` : '';
+        const isSel = opt.value === select.value;
+        return `
+          <button type="button" class="task-assign-option${isSel ? ' active' : ''}" data-assign-val="${escapeHTML(opt.value)}">
+            <span class="task-assign-opt-name">${escapeHTML(cleanName)}</span>
+            ${handle ? `<span class="task-assign-opt-handle">${escapeHTML(handle)}</span>` : ''}
+          </button>`;
+      }).join('');
+
+      dropdown.querySelectorAll('.task-assign-option').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          select.value = btn.dataset.assignVal || '';
+          dropdown.classList.add('hidden');
+          syncTaskAssignUI();
+          playSound('click');
+        });
+      });
+    }
+  }
+
   function resetTaskModalForm() {
     state.editingTaskId = null;
     const modal = document.getElementById('modal-task');
     if (!modal) return;
     const heading = modal.querySelector('.modal-title');
+    const hero = document.getElementById('task-modal-hero');
     const submitBtn = document.getElementById('btn-save-task');
     const titleInput = document.getElementById('task-title-input');
     const descInput = document.getElementById('task-description-input');
-    const catSelect = document.getElementById('task-category-select');
-    const prioSelect = document.getElementById('task-priority-select');
     const assignSelect = document.getElementById('task-assign-select');
+    const duePanel = document.getElementById('task-due-picker-panel');
+    const assignDropdown = document.getElementById('task-assign-dropdown');
 
-    if (heading) heading.textContent = 'New Task';
-    if (submitBtn) submitBtn.textContent = 'Create Task';
+    if (heading) heading.textContent = 'New task';
+    if (hero) hero.innerHTML = 'Create a <strong>task</strong>';
+    if (submitBtn) submitBtn.textContent = 'Create task';
     if (titleInput) titleInput.value = '';
     if (descInput) descInput.value = '';
-    if (catSelect) catSelect.value = 'work';
-    if (prioSelect) prioSelect.value = 'medium';
+    syncTaskCategoryPills('work');
+    syncTaskPriorityPills('medium');
+    syncTaskDueDateUI(null);
+    if (duePanel) duePanel.classList.add('hidden');
+    if (assignDropdown) assignDropdown.classList.add('hidden');
     if (assignSelect) {
       assignSelect.querySelectorAll('option[data-temp-assignee="1"]').forEach((opt) => opt.remove());
       assignSelect.value = '';
     }
+    syncTaskAssignUI();
   }
 
   function openEditTaskModal(taskId) {
@@ -669,19 +792,20 @@
 
     const modal = document.getElementById('modal-task');
     const heading = modal ? modal.querySelector('.modal-title') : null;
+    const hero = document.getElementById('task-modal-hero');
     const submitBtn = document.getElementById('btn-save-task');
     const titleInput = document.getElementById('task-title-input');
     const descInput = document.getElementById('task-description-input');
-    const catSelect = document.getElementById('task-category-select');
-    const prioSelect = document.getElementById('task-priority-select');
     const assignSelect = document.getElementById('task-assign-select');
 
-    if (heading) heading.textContent = 'Edit Task';
-    if (submitBtn) submitBtn.textContent = 'Save Changes';
+    if (heading) heading.textContent = 'Edit task';
+    if (hero) hero.innerHTML = 'Edit <strong>task</strong>';
+    if (submitBtn) submitBtn.textContent = 'Save changes';
     if (titleInput) titleInput.value = task.title || '';
     if (descInput) descInput.value = task.description || '';
-    if (catSelect) catSelect.value = (task.category || 'work').toLowerCase();
-    if (prioSelect) prioSelect.value = (task.priority || 'medium').toLowerCase();
+    syncTaskCategoryPills(task.category || 'work');
+    syncTaskPriorityPills(task.priority || 'medium');
+    syncTaskDueDateUI(task.due_at || null);
 
     if (assignSelect) {
       const targetId = task.assigned_to_user_id || '';
@@ -706,6 +830,7 @@
         assignSelect.value = '';
       }
     }
+    syncTaskAssignUI();
 
     openModal('modal-task');
   }
@@ -763,10 +888,17 @@
     deleteTaskFromCloud(id);
   }
 
-  function addTask(title, category, priority, assignedToUserId, assignedToUsername, description = '') {
+  function addTask(title, category, priority, assignedToUserId, assignedToUsername, description = '', dueAt = null) {
     const myUsername = (state.user && state.user.username) ? state.user.username : 'dhyey';
     const myUserId = (state.user && state.user.id) ? state.user.id : 'dhyey';
     const cleanDescription = description && description.trim() ? description.trim() : null;
+    let resolvedDue = new Date().toISOString();
+    if (dueAt && /^\d{4}-\d{2}-\d{2}$/.test(String(dueAt))) {
+      const [yy, mm, dd] = String(dueAt).split('-').map(Number);
+      resolvedDue = new Date(yy, mm - 1, dd, 12, 0, 0).toISOString();
+    } else if (dueAt) {
+      resolvedDue = dueAt;
+    }
 
     const newTask = {
       id: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 't_' + Date.now(),
@@ -779,7 +911,7 @@
       assigned_to_username: assignedToUsername || null,
       assigned_by_user_id: myUserId,
       assigned_by_username: myUsername,
-      due_at: new Date().toISOString(),
+      due_at: resolvedDue,
       created_at: new Date().toISOString(),
       _needsCloudSync: true
     };
@@ -807,6 +939,14 @@
     task.description = cleanDescription;
     task.category = updates.category || 'work';
     task.priority = updates.priority || 'medium';
+    if (updates.due_at) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(String(updates.due_at))) {
+        const [yy, mm, dd] = String(updates.due_at).split('-').map(Number);
+        task.due_at = new Date(yy, mm - 1, dd, 12, 0, 0).toISOString();
+      } else {
+        task.due_at = updates.due_at;
+      }
+    }
     task.assigned_to_user_id = updates.assigned_to_user_id || null;
     task.assigned_to_username = updates.assigned_to_username || null;
     if (task.assigned_to_user_id && !task.assigned_by_user_id) {
@@ -1416,15 +1556,25 @@
     if (myHandleEl) myHandleEl.textContent = `@${username}`;
     if (accountHandleEl) accountHandleEl.textContent = `@${username}`;
 
+    const settingsName = document.getElementById('settings-account-name');
+    const settingsSub = document.getElementById('settings-account-sub');
+    const settingsInitials = document.getElementById('settings-account-initials');
+
     if (state.user && state.token) {
       if (userAuthPill) userAuthPill.classList.add('logged-in');
+      const fullName = state.user.name || 'Synvy User';
       const initial = (state.user.name || state.user.email || 'U').charAt(0).toUpperCase();
+      const parts = fullName.trim().split(/\s+/);
+      const initials = parts.length >= 2 ? `${parts[0][0]}${parts[1][0]}`.toUpperCase() : initial;
       if (nameSpan) nameSpan.textContent = state.user.name ? state.user.name.split(' ')[0] : 'Account';
       if (avatarIcon) avatarIcon.textContent = initial;
-      if (accountName) accountName.textContent = state.user.name || 'Synvy User';
+      if (accountName) accountName.textContent = fullName;
       if (accountEmail) accountEmail.textContent = state.user.email || '';
       if (accountId) accountId.textContent = state.user.id || '';
       if (accountAvatarChar) accountAvatarChar.textContent = initial;
+      if (settingsName) settingsName.textContent = fullName.split(' ')[0];
+      if (settingsSub) settingsSub.textContent = state.user.email || 'Manage your account';
+      if (settingsInitials) settingsInitials.textContent = initials;
     } else {
       if (userAuthPill) userAuthPill.classList.remove('logged-in');
       if (nameSpan) nameSpan.textContent = 'Sign In';
@@ -1433,6 +1583,9 @@
       if (accountEmail) accountEmail.textContent = 'user@synvy.local';
       if (accountId) accountId.textContent = 'user_siri_default';
       if (accountAvatarChar) accountAvatarChar.textContent = 'G';
+      if (settingsName) settingsName.textContent = 'Dhyey';
+      if (settingsSub) settingsSub.textContent = 'Manage your account';
+      if (settingsInitials) settingsInitials.textContent = 'DK';
     }
   }
 
@@ -1796,48 +1949,237 @@
     attachCardClicks(container);
   }
 
+  function getNoteCategoryOutlineIcon(catName) {
+    const c = (catName || 'Personal').toLowerCase();
+    if (c === 'work') return 'fa-solid fa-briefcase';
+    if (c === 'study') return 'fa-solid fa-graduation-cap';
+    if (c === 'ideas') return 'fa-regular fa-lightbulb';
+    if (c === 'health') return 'fa-regular fa-heart';
+    return 'fa-regular fa-user';
+  }
+
+  function updateNoteSaveStatus(status) {
+    const el = document.getElementById('note-save-status');
+    if (!el) return;
+    if (status === 'unsaved') {
+      el.innerHTML = '<i class="fa-regular fa-clock"></i> <span>Edited</span>';
+      el.classList.add('is-unsaved');
+    } else {
+      el.innerHTML = '<i class="fa-regular fa-circle-check"></i> <span>Saved</span>';
+      el.classList.remove('is-unsaved');
+    }
+  }
+
+  function syncNotePinUI(isPinned) {
+    const pinCheck = document.getElementById('note-pin-checkbox');
+    const headerPinBtn = document.getElementById('btn-note-header-pin');
+    if (pinCheck && pinCheck.checked !== Boolean(isPinned)) {
+      pinCheck.checked = Boolean(isPinned);
+    }
+    if (headerPinBtn) {
+      headerPinBtn.classList.toggle('is-pinned', Boolean(isPinned));
+      headerPinBtn.setAttribute('aria-pressed', Boolean(isPinned) ? 'true' : 'false');
+    }
+  }
+
+  function inlineMdToHTML(text) {
+    let html = escapeHTML(text || '');
+    // Images: ![alt](url)
+    html = html.replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g, '<img src="$2" alt="$1" class="note-inline-img">');
+    // Links: [label](url)
+    html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+    // Bold: **text**
+    html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    // Italic: *text*
+    html = html.replace(/(^|[^*])\*([^*]+)\*/g, '$1<em>$2</em>');
+    // Underline tags saved as <u>...</u>
+    html = html.replace(/&lt;u&gt;([\s\S]*?)&lt;\/u&gt;/g, '<u>$1</u>');
+    return html;
+  }
+
+  function makeCheckRowEl(textHtml, isChecked) {
+    const row = document.createElement('div');
+    row.className = `note-check-row${isChecked ? ' is-checked' : ''}`;
+    row.dataset.checked = isChecked ? 'true' : 'false';
+    row.innerHTML = `
+      <button type="button" class="note-check-box" contenteditable="false" aria-label="Toggle task">
+        ${isChecked ? '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5 8.5 6.5 11.5 12.5 5"/></svg>' : ''}
+      </button>
+      <span class="note-check-text">${textHtml || '<br>'}</span>
+    `;
+    return row;
+  }
+
+  function makeBulletRowEl(textHtml) {
+    const row = document.createElement('div');
+    row.className = 'note-bullet-row';
+    row.innerHTML = `
+      <span class="note-bullet-dot" contenteditable="false">•</span>
+      <span class="note-bullet-text">${textHtml || '<br>'}</span>
+    `;
+    return row;
+  }
+
+  function markdownToRichHTML(md) {
+    const richEl = document.getElementById('note-rich-editor');
+    if (!richEl) return;
+    const raw = (md || '').replace(/\r\n/g, '\n');
+    if (!raw.trim()) {
+      richEl.innerHTML = '<p class="note-para"><br></p>';
+      return;
+    }
+
+    richEl.innerHTML = '';
+    const lines = raw.split('\n');
+    lines.forEach((line) => {
+      const trimmed = line.trim();
+      if (/^#{1,3}\s+/.test(trimmed)) {
+        const h2 = document.createElement('h2');
+        h2.className = 'note-heading';
+        h2.innerHTML = inlineMdToHTML(trimmed.replace(/^#{1,3}\s+/, '')) || '<br>';
+        richEl.appendChild(h2);
+      } else if (/^[-*]?\s*\[(x|X| )\]\s*(.*)$/.test(trimmed)) {
+        const m = trimmed.match(/^[-*]?\s*\[(x|X| )\]\s*(.*)$/);
+        const checked = m[1].toLowerCase() === 'x';
+        richEl.appendChild(makeCheckRowEl(inlineMdToHTML(m[2]), checked));
+      } else if (/^[-*•]\s+(.*)$/.test(trimmed)) {
+        const m = trimmed.match(/^[-*•]\s+(.*)$/);
+        richEl.appendChild(makeBulletRowEl(inlineMdToHTML(m[1])));
+      } else if (trimmed === '') {
+        const p = document.createElement('p');
+        p.className = 'note-para';
+        p.innerHTML = '<br>';
+        richEl.appendChild(p);
+      } else {
+        const p = document.createElement('p');
+        p.className = 'note-para';
+        p.innerHTML = inlineMdToHTML(line);
+        richEl.appendChild(p);
+      }
+    });
+  }
+
+  function serializeInlineNodes(node) {
+    if (!node) return '';
+    if (node.nodeType === Node.TEXT_NODE) {
+      return node.textContent.replace(/\u200B/g, '');
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) return '';
+    const tag = node.tagName.toLowerCase();
+    if (tag === 'br') return '';
+    if (tag === 'img') {
+      return `![${node.getAttribute('alt') || 'image'}](${node.getAttribute('src') || 'https://'})`;
+    }
+    let inner = '';
+    node.childNodes.forEach((child) => { inner += serializeInlineNodes(child); });
+    if (tag === 'strong' || tag === 'b') return inner ? `**${inner}**` : '';
+    if (tag === 'em' || tag === 'i') return inner ? `*${inner}*` : '';
+    if (tag === 'u') return inner ? `<u>${inner}</u>` : '';
+    if (tag === 'a') return `[${inner || 'link'}](${node.getAttribute('href') || 'https://'})`;
+    return inner;
+  }
+
+  function richHTMLToMarkdown(rootEl) {
+    if (!rootEl) return '';
+    const lines = [];
+    rootEl.childNodes.forEach((child) => {
+      if (child.nodeType === Node.TEXT_NODE) {
+        const txt = child.textContent.trim();
+        if (txt) lines.push(txt);
+        return;
+      }
+      if (child.nodeType !== Node.ELEMENT_NODE) return;
+      const tag = child.tagName.toLowerCase();
+      if (child.classList.contains('note-check-row')) {
+        const checked = child.dataset.checked === 'true' || child.classList.contains('is-checked');
+        const textSpan = child.querySelector('.note-check-text') || child;
+        lines.push(`- [${checked ? 'x' : ' '}] ${serializeInlineNodes(textSpan).trim()}`);
+      } else if (child.classList.contains('note-bullet-row')) {
+        const textSpan = child.querySelector('.note-bullet-text') || child;
+        lines.push(`- ${serializeInlineNodes(textSpan).trim()}`);
+      } else if (tag === 'h1' || tag === 'h2' || tag === 'h3') {
+        lines.push(`## ${serializeInlineNodes(child).trim()}`);
+      } else if (tag === 'ul' || tag === 'ol') {
+        child.querySelectorAll('li').forEach((li) => {
+          lines.push(`- ${serializeInlineNodes(li).trim()}`);
+        });
+      } else {
+        lines.push(serializeInlineNodes(child));
+      }
+    });
+    return lines.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd();
+  }
+
+  function syncRichEditorToTextarea(markUnsaved = true) {
+    const richEl = document.getElementById('note-rich-editor');
+    const textarea = document.getElementById('note-content-input');
+    if (richEl && textarea) {
+      textarea.value = richHTMLToMarkdown(richEl);
+    }
+    if (markUnsaved) updateNoteSaveStatus('unsaved');
+  }
+
   function showNotesListView() {
+    document.body.classList.remove('editing-note-mode');
     const listSub = document.getElementById('notes-subview-list');
     const editorSub = document.getElementById('notes-subview-editor');
+    const tagPopover = document.getElementById('note-tag-popover');
+    const moreMenu = document.getElementById('note-editor-more-menu');
     if (listSub) listSub.classList.remove('hidden');
     if (editorSub) editorSub.classList.add('hidden');
+    if (tagPopover) tagPopover.classList.add('hidden');
+    if (moreMenu) moreMenu.classList.add('hidden');
     stopVoiceDictation();
     state.editingNoteId = null;
   }
 
   function openNoteEditor(noteId = null) {
     playSound('click');
+    document.body.classList.add('editing-note-mode');
     const listSub = document.getElementById('notes-subview-list');
     const editorSub = document.getElementById('notes-subview-editor');
+    const tagPopover = document.getElementById('note-tag-popover');
+    const moreMenu = document.getElementById('note-editor-more-menu');
     if (listSub) listSub.classList.add('hidden');
     if (editorSub) editorSub.classList.remove('hidden');
+    if (tagPopover) tagPopover.classList.add('hidden');
+    if (moreMenu) moreMenu.classList.add('hidden');
 
     state.editingNoteId = noteId;
     const headingEl = document.getElementById('note-editor-heading');
     const titleInput = document.getElementById('note-title-input');
     const contentInput = document.getElementById('note-content-input');
-    const pinCheck = document.getElementById('note-pin-checkbox');
+    const metaDateEl = document.getElementById('note-meta-date-display');
     const deleteBtn = document.getElementById('btn-note-delete');
+    const dupBtn = document.getElementById('btn-note-editor-duplicate');
 
     if (noteId) {
       const note = state.notes.find((n) => n.id === noteId);
       if (note) {
-        if (headingEl) headingEl.textContent = 'Edit Note';
+        if (headingEl) headingEl.textContent = 'Edit note';
         if (titleInput) titleInput.value = note.title || '';
         if (contentInput) contentInput.value = note.content || '';
-        if (pinCheck) pinCheck.checked = Boolean(note.is_pinned);
+        markdownToRichHTML(note.content || '');
+        syncNotePinUI(Boolean(note.is_pinned));
         state.editorTags = Array.isArray(note.tags) ? [...note.tags] : [];
         setEditorCategory(note.category || 'Personal');
+        if (metaDateEl) metaDateEl.textContent = formatNoteCardDate(note.updated_at || note.created_at, false);
+        updateNoteSaveStatus('saved');
         if (deleteBtn) deleteBtn.classList.remove('hidden');
+        if (dupBtn) dupBtn.classList.remove('hidden');
       }
     } else {
-      if (headingEl) headingEl.textContent = 'New Note';
+      if (headingEl) headingEl.textContent = 'New note';
       if (titleInput) titleInput.value = '';
       if (contentInput) contentInput.value = '';
-      if (pinCheck) pinCheck.checked = false;
+      markdownToRichHTML('');
+      syncNotePinUI(false);
       state.editorTags = [];
       setEditorCategory('Personal');
+      if (metaDateEl) metaDateEl.textContent = formatNoteCardDate(new Date().toISOString(), false);
+      updateNoteSaveStatus('saved');
       if (deleteBtn) deleteBtn.classList.add('hidden');
+      if (dupBtn) dupBtn.classList.add('hidden');
     }
 
     renderEditorTags();
@@ -1854,8 +2196,14 @@
 
     const nameEl = document.getElementById('category-selected-name');
     const dotEl = document.getElementById('category-color-dot');
+    const pillIconEl = document.getElementById('category-pill-icon');
+    const metaCatEl = document.getElementById('note-meta-cat-display');
+    const iconCls = getNoteCategoryOutlineIcon(catName);
+
     if (nameEl) nameEl.textContent = catName;
     if (dotEl) dotEl.style.background = color;
+    if (pillIconEl) pillIconEl.className = iconCls;
+    if (metaCatEl) metaCatEl.innerHTML = `<i class="${iconCls}"></i> ${escapeHTML(catName)}`;
 
     const dropdown = document.getElementById('category-dropdown-menu');
     if (dropdown) dropdown.classList.add('hidden');
@@ -1869,7 +2217,7 @@
       return `
         <span class="editor-tag-chip">
           ${escapeHTML(cleanTag)}
-          <i class="fa-solid fa-xmark editor-tag-remove" data-remove-tag="${idx}"></i>
+          <i class="fa-solid fa-xmark editor-tag-remove" data-remove-tag="${idx}" aria-label="Remove tag"></i>
         </span>
       `;
     }).join('');
@@ -1880,6 +2228,7 @@
         const idx = parseInt(btn.dataset.removeTag, 10);
         state.editorTags.splice(idx, 1);
         renderEditorTags();
+        updateNoteSaveStatus('unsaved');
       });
     });
   }
@@ -1892,12 +2241,14 @@
     if (!state.editorTags.includes(clean)) {
       state.editorTags.push(clean);
       renderEditorTags();
+      updateNoteSaveStatus('unsaved');
     }
     const input = document.getElementById('note-tag-add-input');
     if (input) input.value = '';
   }
 
   async function saveCurrentNote() {
+    syncRichEditorToTextarea(false);
     const titleInput = document.getElementById('note-title-input');
     const contentInput = document.getElementById('note-content-input');
     const pinCheck = document.getElementById('note-pin-checkbox');
@@ -2106,51 +2457,126 @@
     }
   }
 
+  function getActiveEditorBlock(richEl) {
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount) return null;
+    let node = sel.anchorNode;
+    while (node && node !== richEl) {
+      if (node.parentNode === richEl && node.nodeType === Node.ELEMENT_NODE) {
+        return node;
+      }
+      node = node.parentNode;
+    }
+    return null;
+  }
+
+  function placeCaretAtEnd(el) {
+    if (!el) return;
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    range.collapse(false);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+  }
+
   function applyFormatting(format) {
-    const textarea = document.getElementById('note-content-input');
-    if (!textarea) return;
+    const richEl = document.getElementById('note-rich-editor');
+    if (!richEl) return;
+    richEl.focus();
 
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
-    const selected = textarea.value.substring(start, end);
-    const before = textarea.value.substring(0, start);
-    const after = textarea.value.substring(end);
-
-    let replacement = '';
-    let newCursorPos = end;
+    let block = getActiveEditorBlock(richEl);
 
     switch (format) {
+      case 'heading': {
+        if (!block) {
+          const h2 = document.createElement('h2');
+          h2.className = 'note-heading';
+          h2.innerHTML = 'Section heading';
+          richEl.appendChild(h2);
+          placeCaretAtEnd(h2);
+        } else if (block.tagName === 'H2') {
+          const p = document.createElement('p');
+          p.className = 'note-para';
+          p.innerHTML = block.innerHTML || '<br>';
+          block.replaceWith(p);
+          placeCaretAtEnd(p);
+        } else {
+          const h2 = document.createElement('h2');
+          h2.className = 'note-heading';
+          const textHolder = block.querySelector('.note-check-text, .note-bullet-text') || block;
+          h2.innerHTML = textHolder.innerHTML || '<br>';
+          block.replaceWith(h2);
+          placeCaretAtEnd(h2);
+        }
+        break;
+      }
       case 'bold':
-        replacement = `**${selected || 'bold text'}**`;
-        newCursorPos = selected ? end + 4 : start + 2;
-        break;
       case 'italic':
-        replacement = `*${selected || 'italic text'}*`;
-        newCursorPos = selected ? end + 2 : start + 1;
+      case 'underline': {
+        document.execCommand(format, false, null);
         break;
-      case 'underline':
-        replacement = `<u>${selected || 'underlined text'}</u>`;
-        newCursorPos = selected ? end + 7 : start + 3;
+      }
+      case 'bullet': {
+        if (block && block.classList.contains('note-bullet-row')) {
+          const p = document.createElement('p');
+          p.className = 'note-para';
+          p.innerHTML = (block.querySelector('.note-bullet-text') || block).innerHTML || '<br>';
+          block.replaceWith(p);
+          placeCaretAtEnd(p);
+        } else if (block) {
+          const textHolder = block.querySelector('.note-check-text') || block;
+          const bRow = makeBulletRowEl(textHolder.innerHTML === '<br>' ? '' : textHolder.innerHTML);
+          block.replaceWith(bRow);
+          placeCaretAtEnd(bRow.querySelector('.note-bullet-text'));
+        } else {
+          const bRow = makeBulletRowEl('');
+          richEl.appendChild(bRow);
+          placeCaretAtEnd(bRow.querySelector('.note-bullet-text'));
+        }
         break;
-      case 'bullet':
-        replacement = before.endsWith('\n') || before === '' ? `- ${selected || 'Bullet item'}` : `\n- ${selected || 'Bullet item'}`;
+      }
+      case 'checklist': {
+        if (block && block.classList.contains('note-check-row')) {
+          const p = document.createElement('p');
+          p.className = 'note-para';
+          p.innerHTML = (block.querySelector('.note-check-text') || block).innerHTML || '<br>';
+          block.replaceWith(p);
+          placeCaretAtEnd(p);
+        } else if (block) {
+          const textHolder = block.querySelector('.note-bullet-text') || block;
+          const isEmpty = textHolder.textContent.trim() === '';
+          const cRow = makeCheckRowEl(isEmpty ? '' : textHolder.innerHTML, false);
+          block.replaceWith(cRow);
+          placeCaretAtEnd(cRow.querySelector('.note-check-text'));
+        } else {
+          const cRow = makeCheckRowEl('', false);
+          richEl.appendChild(cRow);
+          placeCaretAtEnd(cRow.querySelector('.note-check-text'));
+        }
         break;
-      case 'checklist':
-        replacement = before.endsWith('\n') || before === '' ? `- [ ] ${selected || 'Task item'}` : `\n- [ ] ${selected || 'Task item'}`;
+      }
+      case 'link': {
+        const sel = window.getSelection();
+        const selectedText = sel ? sel.toString().trim() : '';
+        const url = window.prompt('Enter URL:', 'https://');
+        if (!url) return;
+        const label = selectedText || url.replace(/^https?:\/\//, '').slice(0, 32) || 'link';
+        const anchorHTML = `<a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(label)}</a>&nbsp;`;
+        document.execCommand('insertHTML', false, anchorHTML);
         break;
-      case 'link':
-        replacement = `[${selected || 'link title'}](https://)`;
+      }
+      case 'image': {
+        const imgUrl = window.prompt('Enter image URL:', 'https://');
+        if (!imgUrl) return;
+        document.execCommand('insertHTML', false, `<img src="${escapeHTML(imgUrl)}" alt="Note image" class="note-inline-img">`);
         break;
-      case 'image':
-        replacement = `![${selected || 'image description'}](https://)`;
-        break;
+      }
       default:
         return;
     }
 
-    textarea.value = before + replacement + after;
-    textarea.focus();
-    textarea.setSelectionRange(newCursorPos, newCursorPos);
+    syncRichEditorToTextarea(true);
   }
 
   let speechRecognitionObj = null;
@@ -2164,7 +2590,7 @@
 
     const voiceBtn = document.getElementById('btn-note-voice');
     const banner = document.getElementById('voice-dictate-banner');
-    const contentInput = document.getElementById('note-content-input');
+    const richEl = document.getElementById('note-rich-editor');
 
     if (state.isDictating) {
       stopVoiceDictation();
@@ -2191,9 +2617,12 @@
             transcript += event.results[i][0].transcript;
           }
         }
-        if (transcript && contentInput) {
-          const val = contentInput.value;
-          contentInput.value = val ? `${val.trimEnd()} ${transcript.trim()}` : transcript.trim();
+        if (transcript && richEl) {
+          const p = document.createElement('p');
+          p.className = 'note-para';
+          p.textContent = transcript.trim();
+          richEl.appendChild(p);
+          syncRichEditorToTextarea(true);
         }
       };
 
@@ -2324,27 +2753,191 @@
       });
     }
 
-    const voiceBtn = document.getElementById('btn-note-voice');
-    if (voiceBtn) voiceBtn.addEventListener('click', toggleVoiceDictation);
+    // Rich editor interactive checklist & live markdown sync
+    const richEditor = document.getElementById('note-rich-editor');
+    if (richEditor) {
+      richEditor.addEventListener('click', (e) => {
+        const box = e.target.closest('.note-check-box');
+        if (!box) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const row = box.closest('.note-check-row');
+        if (!row) return;
+        const nextChecked = row.dataset.checked !== 'true';
+        row.dataset.checked = nextChecked ? 'true' : 'false';
+        row.classList.toggle('is-checked', nextChecked);
+        box.innerHTML = nextChecked
+          ? '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3.5 8.5 6.5 11.5 12.5 5"/></svg>'
+          : '';
+        playSound('check');
+        syncRichEditorToTextarea(true);
+      });
 
-    const stopVoiceBtn = document.getElementById('btn-stop-voice');
-    if (stopVoiceBtn) stopVoiceBtn.addEventListener('click', stopVoiceDictation);
+      richEditor.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        const block = getActiveEditorBlock(richEditor);
+        if (!block) return;
 
+        if (block.classList.contains('note-check-row')) {
+          e.preventDefault();
+          const textEl = block.querySelector('.note-check-text');
+          const txt = textEl ? textEl.textContent.replace(/\u200B/g, '').trim() : '';
+          if (!txt) {
+            const p = document.createElement('p');
+            p.className = 'note-para';
+            p.innerHTML = '<br>';
+            block.replaceWith(p);
+            placeCaretAtEnd(p);
+          } else {
+            const newRow = makeCheckRowEl('', false);
+            block.after(newRow);
+            placeCaretAtEnd(newRow.querySelector('.note-check-text'));
+          }
+          syncRichEditorToTextarea(true);
+        } else if (block.classList.contains('note-bullet-row')) {
+          e.preventDefault();
+          const textEl = block.querySelector('.note-bullet-text');
+          const txt = textEl ? textEl.textContent.replace(/\u200B/g, '').trim() : '';
+          if (!txt) {
+            const p = document.createElement('p');
+            p.className = 'note-para';
+            p.innerHTML = '<br>';
+            block.replaceWith(p);
+            placeCaretAtEnd(p);
+          } else {
+            const newRow = makeBulletRowEl('');
+            block.after(newRow);
+            placeCaretAtEnd(newRow.querySelector('.note-bullet-text'));
+          }
+          syncRichEditorToTextarea(true);
+        }
+      });
+
+      richEditor.addEventListener('input', () => {
+        const block = getActiveEditorBlock(richEditor);
+        if (block && block.tagName === 'P') {
+          const text = block.textContent;
+          if (/^-\s*\[\s?\]\s/.test(text) || /^\[\s?\]\s/.test(text)) {
+            const clean = text.replace(/^(?:-\s*)?\[\s?\]\s/, '');
+            const cRow = makeCheckRowEl(escapeHTML(clean), false);
+            block.replaceWith(cRow);
+            placeCaretAtEnd(cRow.querySelector('.note-check-text'));
+          } else if (/^##\s/.test(text)) {
+            const clean = text.replace(/^##\s/, '');
+            const h2 = document.createElement('h2');
+            h2.className = 'note-heading';
+            h2.textContent = clean;
+            block.replaceWith(h2);
+            placeCaretAtEnd(h2);
+          } else if (/^-\s/.test(text)) {
+            const clean = text.replace(/^-\s/, '');
+            const bRow = makeBulletRowEl(escapeHTML(clean));
+            block.replaceWith(bRow);
+            placeCaretAtEnd(bRow.querySelector('.note-bullet-text'));
+          }
+        }
+        if (richEditor.innerHTML.trim() === '') {
+          richEditor.innerHTML = '<p class="note-para"><br></p>';
+        }
+        syncRichEditorToTextarea(true);
+      });
+    }
+
+    const titleInputEl = document.getElementById('note-title-input');
+    if (titleInputEl) {
+      titleInputEl.addEventListener('input', () => updateNoteSaveStatus('unsaved'));
+    }
+
+    // Header pin button & inline toggle switch sync
+    const headerPinBtn = document.getElementById('btn-note-header-pin');
+    const pinCheckbox = document.getElementById('note-pin-checkbox');
+    if (headerPinBtn && pinCheckbox) {
+      headerPinBtn.addEventListener('click', () => {
+        syncNotePinUI(!pinCheckbox.checked);
+        playSound('check');
+        updateNoteSaveStatus('unsaved');
+      });
+      pinCheckbox.addEventListener('change', () => {
+        syncNotePinUI(pinCheckbox.checked);
+        playSound('check');
+        updateNoteSaveStatus('unsaved');
+      });
+    }
+
+    // Editor header more menu
+    const btnEditorMore = document.getElementById('btn-note-editor-more');
+    const editorMoreMenu = document.getElementById('note-editor-more-menu');
+    if (btnEditorMore && editorMoreMenu) {
+      btnEditorMore.addEventListener('click', (e) => {
+        e.stopPropagation();
+        editorMoreMenu.classList.toggle('hidden');
+      });
+      document.addEventListener('click', (e) => {
+        if (!editorMoreMenu.contains(e.target) && e.target !== btnEditorMore && !btnEditorMore.contains(e.target)) {
+          editorMoreMenu.classList.add('hidden');
+        }
+      });
+    }
+    const btnMenuChecklist = document.getElementById('btn-note-menu-checklist');
+    if (btnMenuChecklist) {
+      btnMenuChecklist.addEventListener('click', () => {
+        if (editorMoreMenu) editorMoreMenu.classList.add('hidden');
+        applyFormatting('checklist');
+      });
+    }
+    const btnMenuDup = document.getElementById('btn-note-editor-duplicate');
+    if (btnMenuDup) {
+      btnMenuDup.addEventListener('click', () => {
+        if (editorMoreMenu) editorMoreMenu.classList.add('hidden');
+        if (state.editingNoteId) {
+          duplicateNote(state.editingNoteId);
+          showNotesListView();
+        }
+      });
+    }
+
+    // Inline Tag Popover
+    const toggleTagBtn = document.getElementById('btn-toggle-tag-input');
+    const tagPopover = document.getElementById('note-tag-popover');
     const tagInput = document.getElementById('note-tag-add-input');
     const addTagBtn = document.getElementById('btn-add-tag-chip');
+    if (toggleTagBtn && tagPopover) {
+      toggleTagBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        tagPopover.classList.toggle('hidden');
+        if (!tagPopover.classList.contains('hidden') && tagInput) {
+          setTimeout(() => tagInput.focus(), 50);
+        }
+      });
+      document.addEventListener('click', (e) => {
+        if (!tagPopover.contains(e.target) && e.target !== toggleTagBtn && !toggleTagBtn.contains(e.target)) {
+          tagPopover.classList.add('hidden');
+        }
+      });
+    }
     if (tagInput) {
       tagInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ',') {
           e.preventDefault();
           addEditorTag(tagInput.value);
+          if (tagPopover) tagPopover.classList.add('hidden');
+        } else if (e.key === 'Escape' && tagPopover) {
+          tagPopover.classList.add('hidden');
         }
       });
     }
     if (addTagBtn && tagInput) {
       addTagBtn.addEventListener('click', () => {
         addEditorTag(tagInput.value);
+        if (tagPopover) tagPopover.classList.add('hidden');
       });
     }
+
+    const voiceBtn = document.getElementById('btn-note-voice');
+    if (voiceBtn) voiceBtn.addEventListener('click', toggleVoiceDictation);
+
+    const stopVoiceBtn = document.getElementById('btn-stop-voice');
+    if (stopVoiceBtn) stopVoiceBtn.addEventListener('click', stopVoiceDictation);
 
     const catTrigger = document.getElementById('btn-category-picker-trigger');
     const catDropdown = document.getElementById('category-dropdown-menu');
@@ -2734,6 +3327,7 @@
   // --- Tab Navigation Controller ---
   function switchView(viewName) {
     playSound('click');
+    document.body.classList.remove('editing-note-mode');
     state.activeView = viewName;
     document.body.dataset.view = viewName;
 
@@ -2908,6 +3502,7 @@
         select.appendChild(opt);
       });
     }
+    syncTaskAssignUI();
   }
 
   async function addFriendByUsername(username) {
@@ -3280,6 +3875,68 @@
       });
     }
 
+    // New/Edit Task Modal Interactive Pills, Due Date & Friend Picker
+    document.querySelectorAll('#task-cat-pills .task-form-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        playSound('click');
+        syncTaskCategoryPills(btn.dataset.catVal);
+      });
+    });
+
+    document.querySelectorAll('#task-prio-pills .task-prio-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        playSound('click');
+        syncTaskPriorityPills(btn.dataset.prioVal);
+      });
+    });
+
+    const dueRow = document.getElementById('btn-task-due-row');
+    const dueEditBtn = document.getElementById('btn-task-due-edit');
+    const duePanel = document.getElementById('task-due-picker-panel');
+    const dueDateInput = document.getElementById('task-due-date-input');
+    if (dueRow && duePanel) {
+      dueRow.addEventListener('click', () => {
+        duePanel.classList.toggle('hidden');
+      });
+    }
+    if (dueEditBtn && duePanel) {
+      dueEditBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        duePanel.classList.toggle('hidden');
+      });
+    }
+    if (dueDateInput) {
+      dueDateInput.addEventListener('change', () => {
+        syncTaskDueDateUI(dueDateInput.value);
+      });
+    }
+    document.querySelectorAll('.task-due-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const preset = chip.dataset.duePreset;
+        const d = new Date();
+        if (preset === 'tomorrow') d.setDate(d.getDate() + 1);
+        else if (preset === 'nextweek') d.setDate(d.getDate() + 7);
+        syncTaskDueDateUI(toLocalYmd(d));
+        if (duePanel) duePanel.classList.add('hidden');
+        playSound('click');
+      });
+    });
+
+    const assignTrigger = document.getElementById('btn-task-assign-picker');
+    const assignDropdown = document.getElementById('task-assign-dropdown');
+    if (assignTrigger && assignDropdown) {
+      assignTrigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        populateAssignDropdown();
+        assignDropdown.classList.toggle('hidden');
+      });
+      document.addEventListener('click', (e) => {
+        if (!assignDropdown.contains(e.target) && e.target !== assignTrigger && !assignTrigger.contains(e.target)) {
+          assignDropdown.classList.add('hidden');
+        }
+      });
+    }
+
     // Add / Edit Task Form Submit
     const formAddTask = document.getElementById('form-add-task');
     if (formAddTask) {
@@ -3290,11 +3947,13 @@
         const catSelect = document.getElementById('task-category-select');
         const prioSelect = document.getElementById('task-priority-select');
         const assignSelect = document.getElementById('task-assign-select');
+        const dueDateEl = document.getElementById('task-due-date-input');
 
         if (titleInput && titleInput.value.trim().length > 0) {
           const assignedId = assignSelect ? assignSelect.value : '';
           const selectedOpt = assignSelect ? assignSelect.options[assignSelect.selectedIndex] : null;
           const assignedUsername = selectedOpt ? selectedOpt.dataset.username : null;
+          const dueVal = dueDateEl ? dueDateEl.value : null;
 
           if (state.editingTaskId) {
             updateTask(state.editingTaskId, {
@@ -3302,6 +3961,7 @@
               description: descInput ? descInput.value : '',
               category: catSelect ? catSelect.value : 'work',
               priority: prioSelect ? prioSelect.value : 'medium',
+              due_at: dueVal || null,
               assigned_to_user_id: assignedId || null,
               assigned_to_username: assignedUsername || null
             });
@@ -3312,7 +3972,8 @@
               prioSelect ? prioSelect.value : 'medium',
               assignedId || null,
               assignedUsername || null,
-              descInput ? descInput.value : ''
+              descInput ? descInput.value : '',
+              dueVal || null
             );
           }
           closeAllModals();
@@ -3749,22 +4410,126 @@
       });
     });
 
-    // Settings iOS Grouped Menu Item Accordion
-    document.querySelectorAll('.ios-list-item[data-accordion]').forEach((item) => {
-      item.addEventListener('click', () => {
-        const targetId = item.dataset.accordion;
+    // Settings Expandable Drawers & Row Interactions
+    document.querySelectorAll('[data-settings-drawer]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.dataset.settingsDrawer;
         const targetEl = document.getElementById(targetId);
-        if (targetEl) {
-          targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          targetEl.style.borderColor = 'rgba(0, 210, 255, 0.8)';
-          targetEl.style.boxShadow = '0 0 25px rgba(0, 210, 255, 0.4)';
-          setTimeout(() => {
-            targetEl.style.borderColor = '';
-            targetEl.style.boxShadow = '';
-          }, 1500);
+        if (!targetEl) return;
+        const willOpen = targetEl.classList.contains('hidden');
+        document.querySelectorAll('#view-settings .settings-drawer').forEach((d) => d.classList.add('hidden'));
+        if (willOpen) {
+          targetEl.classList.remove('hidden');
+          playSound('click');
         }
       });
     });
+
+    const btnSettingsNotifs = document.getElementById('btn-settings-notifications');
+    if (btnSettingsNotifs) btnSettingsNotifs.addEventListener('click', () => switchView('notifications'));
+
+    const btnSettingsSiri = document.getElementById('btn-settings-siri');
+    if (btnSettingsSiri) btnSettingsSiri.addEventListener('click', () => switchView('siri'));
+
+    const btnSettingsCloudSyncNow = document.getElementById('btn-settings-cloud-sync-now');
+    if (btnSettingsCloudSyncNow) {
+      btnSettingsCloudSyncNow.addEventListener('click', () => {
+        showToast('Syncing with cloud...', 'info');
+        syncAllWithCloud(true);
+      });
+    }
+
+    const btnExportLocal = document.getElementById('btn-export-local-json');
+    if (btnExportLocal) {
+      btnExportLocal.addEventListener('click', () => {
+        try {
+          const payload = JSON.stringify({
+            exportedAt: new Date().toISOString(),
+            tasks: state.tasks,
+            waterLogs: state.waterLogs,
+            reminders: state.reminders,
+            notes: state.notes,
+            prefs: state.prefs
+          }, null, 2);
+          const blob = new Blob([payload], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `synvy-backup-${new Date().toISOString().slice(0, 10)}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          showToast('Data exported!', 'success');
+        } catch (err) {
+          showToast('Export failed', 'info');
+        }
+      });
+    }
+
+    const hapticSwitch = document.getElementById('pref-haptic-switch');
+    const audioSwitch = document.getElementById('pref-audio-switch');
+    const audioSelectEl = document.getElementById('setting-audio-toggle');
+    if (hapticSwitch) {
+      hapticSwitch.checked = state.prefs.hapticsEnabled !== false;
+      hapticSwitch.addEventListener('change', () => {
+        state.prefs.hapticsEnabled = hapticSwitch.checked;
+        saveStorage(STORAGE_KEY_PREFS, state.prefs);
+        playSound('click');
+      });
+    }
+    if (audioSwitch) {
+      audioSwitch.checked = state.prefs.audioEnabled !== false;
+      if (audioSelectEl) audioSelectEl.value = audioSwitch.checked ? 'enabled' : 'disabled';
+      audioSwitch.addEventListener('change', () => {
+        state.prefs.audioEnabled = audioSwitch.checked;
+        if (audioSelectEl) audioSelectEl.value = audioSwitch.checked ? 'enabled' : 'disabled';
+        saveStorage(STORAGE_KEY_PREFS, state.prefs);
+        if (audioSwitch.checked) playSound('check');
+      });
+    }
+
+    // Settings Top-Right More Menu
+    const btnSettingsMore = document.getElementById('btn-settings-more');
+    const settingsMoreMenu = document.getElementById('settings-more-menu');
+    if (btnSettingsMore && settingsMoreMenu) {
+      btnSettingsMore.addEventListener('click', (e) => {
+        e.stopPropagation();
+        settingsMoreMenu.classList.toggle('hidden');
+      });
+      document.addEventListener('click', (e) => {
+        if (!settingsMoreMenu.contains(e.target) && e.target !== btnSettingsMore && !btnSettingsMore.contains(e.target)) {
+          settingsMoreMenu.classList.add('hidden');
+        }
+      });
+    }
+    const btnMenuSync = document.getElementById('btn-settings-menu-sync');
+    if (btnMenuSync) {
+      btnMenuSync.addEventListener('click', () => {
+        if (settingsMoreMenu) settingsMoreMenu.classList.add('hidden');
+        showToast('Syncing with cloud...', 'info');
+        syncAllWithCloud(true);
+      });
+    }
+    const btnMenuApiKey = document.getElementById('btn-settings-menu-apikey');
+    if (btnMenuApiKey) {
+      btnMenuApiKey.addEventListener('click', () => {
+        if (settingsMoreMenu) settingsMoreMenu.classList.add('hidden');
+        document.querySelectorAll('#view-settings .settings-drawer').forEach((d) => d.classList.add('hidden'));
+        const siriCard = document.getElementById('setting-card-siri');
+        if (siriCard) {
+          siriCard.classList.remove('hidden');
+          siriCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      });
+    }
+    const btnMenuInstall = document.getElementById('btn-settings-menu-install');
+    if (btnMenuInstall) {
+      btnMenuInstall.addEventListener('click', () => {
+        if (settingsMoreMenu) settingsMoreMenu.classList.add('hidden');
+        openModal('modal-install');
+      });
+    }
 
     // Settings View Triggers
     const linkViewAllTasks = document.getElementById('link-view-all-tasks');
@@ -3795,12 +4560,16 @@
         const goalInput = document.getElementById('setting-daily-water-goal');
         const urlInput = document.getElementById('setting-backend-url');
         const audioSelect = document.getElementById('setting-audio-toggle');
+        const waterSubEl = document.getElementById('settings-water-goal-sub');
 
         if (goalInput) state.prefs.dailyWaterGoal = parseInt(goalInput.value, 10) || 2000;
         if (urlInput) state.prefs.backendUrl = urlInput.value.trim();
         if (audioSelect) state.prefs.audioEnabled = audioSelect.value === 'enabled';
 
         saveStorage(STORAGE_KEY_PREFS, state.prefs);
+        if (waterSubEl) waterSubEl.textContent = `${(state.prefs.dailyWaterGoal || 2000).toLocaleString()} ml`;
+        const prefsDrawer = document.getElementById('setting-card-prefs');
+        if (prefsDrawer) prefsDrawer.classList.add('hidden');
         updateHydrationRings();
         showToast('Settings saved successfully!', 'success');
       });
@@ -3834,6 +4603,10 @@
     const goalInput = document.getElementById('setting-daily-water-goal');
     if (goalInput && state.prefs.dailyWaterGoal) {
       goalInput.value = state.prefs.dailyWaterGoal;
+    }
+    const waterGoalSubEl = document.getElementById('settings-water-goal-sub');
+    if (waterGoalSubEl) {
+      waterGoalSubEl.textContent = `${(state.prefs.dailyWaterGoal || 2000).toLocaleString()} ml`;
     }
 
     // Sync Tasks with Cloud Button
@@ -4053,6 +4826,7 @@
   const STORAGE_KEY_ALERTS = 'synvy_alerts_v1';
   let alertLog = loadStorage(STORAGE_KEY_ALERTS, []);
   if (!Array.isArray(alertLog)) alertLog = [];
+  let notifFilter = 'all';
 
   function recordAlert(title, body, type) {
     alertLog.unshift({
@@ -4078,18 +4852,62 @@
 
   function updatePushChip() {
     const chip = document.getElementById('notif-permission-chip');
-    if (!chip) return;
+    const toggleInput = document.getElementById('notif-push-toggle');
+    const subEl = document.getElementById('notif-push-sub');
     const perm = ('Notification' in window) ? Notification.permission : 'unsupported';
-    chip.className = 'notif-chip' + (perm === 'granted' ? ' ok' : perm === 'denied' ? ' blocked' : '');
-    chip.textContent = perm === 'granted' ? 'Enabled' : perm === 'denied' ? 'Blocked' : perm === 'unsupported' ? 'Unsupported' : 'Permission Required';
+    const enabled = perm === 'granted' && state.prefs.pushEnabled !== false;
+
+    if (chip) {
+      chip.className = 'notif-chip hidden' + (perm === 'granted' ? ' ok' : perm === 'denied' ? ' blocked' : '');
+      chip.textContent = perm === 'granted' ? 'Enabled' : perm === 'denied' ? 'Blocked' : perm === 'unsupported' ? 'Unsupported' : 'Permission Required';
+    }
+    if (toggleInput) {
+      toggleInput.checked = enabled || (perm === 'default' && state.prefs.pushEnabled !== false);
+    }
+    if (subEl) {
+      subEl.textContent = perm === 'denied'
+        ? 'Permission blocked in browser settings'
+        : 'Reminders and activity';
+    }
   }
 
-  function alertTimeAgo(iso) {
-    const diff = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
-    if (diff < 60) return 'now';
-    if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
-    if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
-    return `${Math.floor(diff / 86400)}d ago`;
+  function getNotifDateGroup(iso) {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return 'Today';
+    const now = new Date();
+    const todayKey = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const itemKey = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const diffDays = Math.round((todayKey - itemKey) / 86400000);
+    if (diffDays <= 0) return 'Today';
+    if (diffDays === 1) return 'Yesterday';
+    return 'Earlier';
+  }
+
+  function formatNotifTimestamp(iso, group) {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return 'Just now';
+    const timeStr = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    if (group === 'Today') return timeStr;
+    if (group === 'Yesterday') return `Yesterday, ${timeStr}`;
+    return `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${timeStr}`;
+  }
+
+  function getNotifVisual(a) {
+    const text = `${a.title || ''} ${a.body || ''}`.toLowerCase();
+    const t = (a.type || '').toLowerCase();
+    if (t === 'water' || text.includes('hydrat') || text.includes('water') || text.includes('ml')) {
+      return { icon: 'fa-droplet', tone: 'mint', view: 'hydration' };
+    }
+    if (t === 'assign' || text.includes('assign') || text.includes('friend')) {
+      return { icon: 'fa-user-group', tone: 'cream', view: 'tasks' };
+    }
+    if (t === 'success' || text.includes('completed') || text.includes('done') || text.includes('task')) {
+      return { icon: 'fa-regular fa-square-check', tone: 'mint', view: 'tasks', rawIconClass: true };
+    }
+    if (t === 'reminder' || text.includes('reminder') || text.includes('sync') || text.includes('schedule')) {
+      return { icon: 'fa-regular fa-bell', tone: 'lav', view: 'reminders', rawIconClass: true };
+    }
+    return { icon: 'fa-regular fa-bell', tone: 'blush', view: null, rawIconClass: true };
   }
 
   function renderNotifications() {
@@ -4098,67 +4916,192 @@
     if (count) count.textContent = alertLog.length;
     updatePushChip();
     if (!list) return;
-    if (!alertLog.length) {
-      list.innerHTML = `<div class="empty-state"><div class="empty-state-icon">🔔</div><p>No alerts yet.</p></div>`;
+
+    const visibleItems = notifFilter === 'unread'
+      ? alertLog.filter((a) => !a.read)
+      : alertLog;
+
+    if (!visibleItems.length) {
+      list.innerHTML = `<div class="notif-empty-state"><i class="fa-regular fa-bell-slash"></i><p>${notifFilter === 'unread' ? 'All caught up — no unread notifications.' : 'No notifications yet.'}</p></div>`;
       return;
     }
-    list.innerHTML = alertLog.map((a) => {
-      const icon = a.type === 'water' ? 'fa-droplet' : a.type === 'success' ? 'fa-circle-check' : 'fa-bell';
+
+    const groups = { Today: [], Yesterday: [], Earlier: [] };
+    visibleItems.forEach((a) => {
+      const grp = getNotifDateGroup(a.ts);
+      groups[grp].push(a);
+    });
+
+    const groupOrder = ['Today', 'Yesterday', 'Earlier'];
+    list.innerHTML = groupOrder.filter((g) => groups[g].length > 0).map((grp) => {
+      const rowsHtml = groups[grp].map((a) => {
+        const vis = getNotifVisual(a);
+        const iconHtml = vis.rawIconClass
+          ? `<i class="${vis.icon}"></i>`
+          : `<i class="fa-solid ${vis.icon}"></i>`;
+        return `
+          <button type="button" class="notif-row ${a.read ? '' : 'unread'}" data-alert-id="${escapeHTML(a.id)}" data-target-view="${vis.view || ''}">
+            <div class="notif-row-icon tone-${vis.tone}">${iconHtml}</div>
+            <div class="notif-row-body">
+              <div class="notif-row-title">${escapeHTML(a.title)}</div>
+              <div class="notif-row-text">${escapeHTML(a.body)}</div>
+              <div class="notif-row-time">${escapeHTML(formatNotifTimestamp(a.ts, grp))}</div>
+            </div>
+            <div class="notif-row-right">
+              ${a.read ? '' : '<span class="notif-unread-dot" aria-label="Unread"></span>'}
+              <i class="fa-solid fa-chevron-right notif-row-arrow"></i>
+            </div>
+          </button>`;
+      }).join('');
+
       return `
-        <div class="alert-item ${a.read ? '' : 'unread'}">
-          <div class="alert-icon"><i class="fa-solid ${icon}"></i></div>
-          <div class="alert-body">
-            <div class="alert-title">${escapeHTML(a.title)}</div>
-            <div class="alert-text">${escapeHTML(a.body)}</div>
-          </div>
-          <div class="alert-time">${alertTimeAgo(a.ts)}</div>
+        <div class="notif-group-block">
+          <h3 class="notif-group-heading">${grp}</h3>
+          <div class="notif-group-rows">${rowsHtml}</div>
         </div>`;
     }).join('');
+
+    list.querySelectorAll('.notif-row').forEach((row) => {
+      row.addEventListener('click', () => {
+        const id = row.dataset.alertId;
+        const targetView = row.dataset.targetView;
+        const item = alertLog.find((x) => x.id === id);
+        if (item && !item.read) {
+          item.read = true;
+          saveStorage(STORAGE_KEY_ALERTS, alertLog);
+          updateNotifBadge();
+        }
+        playSound('click');
+        if (targetView) {
+          switchView(targetView);
+        } else {
+          renderNotifications();
+        }
+      });
+    });
   }
 
   function initNotifications() {
     const enable = document.getElementById('btn-enable-push');
+    const pushToggle = document.getElementById('notif-push-toggle');
     const test = document.getElementById('btn-send-test-push');
     const markAll = document.getElementById('btn-mark-all-read');
+    const menuMarkAll = document.getElementById('btn-notif-menu-markread');
+    const menuClear = document.getElementById('btn-notif-clear-all');
     const toggle = document.getElementById('btn-notif-toggle');
+    const moreMenu = document.getElementById('notif-more-menu');
+    const filterWrap = document.getElementById('notif-filter-pills');
+
+    async function handlePushPermission() {
+      if (!('Notification' in window)) {
+        showToast('Push is not supported in this browser', 'info');
+        return;
+      }
+      try {
+        await Notification.requestPermission();
+      } catch (e) { /* ignore */ }
+      if (Notification.permission === 'granted') {
+        state.prefs.pushEnabled = true;
+        savePreferences(state.prefs);
+      }
+      updatePushChip();
+      showToast(Notification.permission === 'granted' ? 'Push notifications enabled!' : 'Push permission not granted', 'info');
+    }
 
     if (enable) {
-      enable.addEventListener('click', async () => {
-        if (!('Notification' in window)) {
-          showToast('Push is not supported in this browser', 'info');
-          return;
-        }
-        try {
-          await Notification.requestPermission();
-        } catch (e) { /* ignore */ }
-        updatePushChip();
-        showToast(Notification.permission === 'granted' ? 'Phone push enabled!' : 'Push permission not granted', 'info');
+      enable.addEventListener('click', () => {
+        if (moreMenu) moreMenu.classList.add('hidden');
+        handlePushPermission();
       });
     }
+
+    if (pushToggle) {
+      pushToggle.addEventListener('change', async () => {
+        if (pushToggle.checked) {
+          state.prefs.pushEnabled = true;
+          savePreferences(state.prefs);
+          if ('Notification' in window && Notification.permission === 'default') {
+            await handlePushPermission();
+          } else {
+            playSound('check');
+            updatePushChip();
+          }
+        } else {
+          state.prefs.pushEnabled = false;
+          savePreferences(state.prefs);
+          playSound('click');
+          updatePushChip();
+          showToast('Push notifications paused', 'info');
+        }
+      });
+    }
+
     if (test) {
       test.addEventListener('click', async () => {
-        const title = 'Synvy: Phone Notification';
-        const body = 'Test push — notifications are working.';
-        if ('Notification' in window && Notification.permission === 'granted') {
+        const title = 'Synvy notification';
+        const body = 'Test notification — alerts are working cleanly.';
+        if ('Notification' in window && Notification.permission === 'granted' && state.prefs.pushEnabled !== false) {
           try {
             const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
             if (reg && reg.showNotification) reg.showNotification(title, { body, icon: '/icons/icon-192.png' });
             else new Notification(title, { body, icon: '/icons/icon-192.png' });
           } catch (e) { /* ignore */ }
         }
-        recordAlert(title, body, 'info');
-        showToast('Test push sent', 'info');
+        recordAlert(title, body, 'reminder');
+        showToast('Test notification sent', 'info');
       });
     }
-    if (markAll) {
-      markAll.addEventListener('click', () => {
-        alertLog.forEach((a) => { a.read = true; });
+
+    function markAllReadAction() {
+      alertLog.forEach((a) => { a.read = true; });
+      saveStorage(STORAGE_KEY_ALERTS, alertLog);
+      updateNotifBadge();
+      renderNotifications();
+      playSound('check');
+    }
+
+    if (markAll) markAll.addEventListener('click', markAllReadAction);
+    if (menuMarkAll) {
+      menuMarkAll.addEventListener('click', () => {
+        if (moreMenu) moreMenu.classList.add('hidden');
+        markAllReadAction();
+      });
+    }
+    if (menuClear) {
+      menuClear.addEventListener('click', () => {
+        if (moreMenu) moreMenu.classList.add('hidden');
+        alertLog = [];
         saveStorage(STORAGE_KEY_ALERTS, alertLog);
         updateNotifBadge();
         renderNotifications();
+        showToast('Notifications cleared', 'info');
       });
     }
-    if (toggle) toggle.addEventListener('click', updatePushChip);
+
+    if (filterWrap) {
+      filterWrap.querySelectorAll('.notif-filter-pill').forEach((pill) => {
+        pill.addEventListener('click', () => {
+          filterWrap.querySelectorAll('.notif-filter-pill').forEach((p) => p.classList.remove('active'));
+          pill.classList.add('active');
+          notifFilter = pill.dataset.notifFilter || 'all';
+          renderNotifications();
+        });
+      });
+    }
+
+    if (toggle && moreMenu) {
+      toggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        moreMenu.classList.toggle('hidden');
+        updatePushChip();
+      });
+      document.addEventListener('click', (e) => {
+        if (!moreMenu.contains(e.target) && e.target !== toggle && !toggle.contains(e.target)) {
+          moreMenu.classList.add('hidden');
+        }
+      });
+    }
+
     updateNotifBadge();
     updatePushChip();
   }

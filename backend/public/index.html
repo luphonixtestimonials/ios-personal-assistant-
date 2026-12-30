@@ -813,106 +813,128 @@
           </div>
         </div>
 
-        <!-- SUBVIEW B: New Note / Edit Note Editor Screen (Matching Right Screenshot) -->
+        <!-- SUBVIEW B: New Note / Edit Note Editor Screen -->
         <div class="notes-subview hidden" id="notes-subview-editor">
           <!-- Top Navigation Bar -->
           <div class="notes-editor-header">
-            <button type="button" class="notes-editor-back-btn" id="btn-note-editor-back" title="Back to Notes" aria-label="Back">
+            <button type="button" class="notes-editor-back-btn warm-icon-btn" id="btn-note-editor-back" title="Back to Notes" aria-label="Back to Notes">
               <i class="fa-solid fa-arrow-left"></i>
             </button>
-            <h3 class="notes-editor-title" id="note-editor-heading">New Note</h3>
-            <button type="button" class="btn-note-save" id="btn-note-save">Save</button>
+            <h3 class="notes-editor-title" id="note-editor-heading">Edit note</h3>
+            <div class="notes-editor-header-actions">
+              <button type="button" class="warm-icon-btn note-header-pin-btn" id="btn-note-header-pin" title="Pin note" aria-label="Toggle Pin">
+                <i class="fa-solid fa-thumbtack"></i>
+              </button>
+              <button type="button" class="btn-note-save" id="btn-note-save">Save</button>
+              <div class="notes-more-wrap">
+                <button type="button" class="warm-icon-btn" id="btn-note-editor-more" title="Note options" aria-label="Note options">
+                  <i class="fa-solid fa-ellipsis"></i>
+                </button>
+                <div class="task-context-menu note-editor-more-menu hidden" id="note-editor-more-menu">
+                  <button type="button" class="task-ctx-item" id="btn-note-menu-checklist"><i class="fa-regular fa-square-check"></i> Add checklist item</button>
+                  <button type="button" class="task-ctx-item" id="btn-note-editor-duplicate"><i class="fa-regular fa-copy"></i> Duplicate note</button>
+                  <button type="button" class="task-ctx-item danger hidden" id="btn-note-delete"><i class="fa-solid fa-trash-can"></i> Delete note</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Meta & Status Strip -->
+          <div class="note-editor-meta-strip">
+            <div class="note-editor-meta-left">
+              <span class="note-meta-cat-display" id="note-meta-cat-display"><i class="fa-regular fa-user"></i> Personal</span>
+              <span class="meta-dot">•</span>
+              <span id="note-meta-date-display">Today</span>
+            </div>
+            <div class="note-save-status" id="note-save-status">
+              <i class="fa-regular fa-circle-check"></i> <span>Saved</span>
+            </div>
           </div>
 
           <!-- Note Title Input -->
-          <div class="note-input-group">
-            <input type="text" class="note-title-input" id="note-title-input" placeholder="Note Title" autocomplete="off">
+          <div class="note-input-group note-title-wrap">
+            <input type="text" class="note-title-input" id="note-title-input" placeholder="Untitled note" autocomplete="off">
           </div>
 
-          <!-- Note Content Area -->
-          <div class="note-input-group">
-            <textarea class="note-content-input" id="note-content-input" placeholder="Start writing your note..." rows="10"></textarea>
-          </div>
+          <!-- Inline Category, Tags & Pin Bar -->
+          <div class="note-editor-controls-row">
+            <!-- Category Picker Pill -->
+            <div class="note-category-dropdown-wrap" id="note-category-row">
+              <button type="button" class="note-category-selector" id="btn-category-picker-trigger">
+                <i class="fa-regular fa-user" id="category-pill-icon"></i>
+                <span class="category-color-dot hidden" id="category-color-dot" style="background: #EC4899;"></span>
+                <span class="category-selected-name" id="category-selected-name">Personal</span>
+                <i class="fa-solid fa-chevron-down category-chevron"></i>
+              </button>
+              <div class="category-dropdown-menu hidden" id="category-dropdown-menu">
+                <div class="cat-drop-item" data-cat="Personal" data-color="#EC4899"><i class="fa-regular fa-user"></i> Personal</div>
+                <div class="cat-drop-item" data-cat="Work" data-color="#3B82F6"><i class="fa-solid fa-briefcase"></i> Work</div>
+                <div class="cat-drop-item" data-cat="Study" data-color="#8B5CF6"><i class="fa-solid fa-graduation-cap"></i> Study</div>
+                <div class="cat-drop-item" data-cat="Ideas" data-color="#06B6D4"><i class="fa-regular fa-lightbulb"></i> Ideas</div>
+                <div class="cat-drop-item" data-cat="Health" data-color="#10B981"><i class="fa-regular fa-heart"></i> Health</div>
+              </div>
+            </div>
 
-          <!-- Rich Formatting Toolbar -->
-          <div class="notes-editor-toolbar" id="notes-editor-toolbar">
-            <button type="button" class="toolbar-btn" data-format="bold" title="Bold"><b>B</b></button>
-            <button type="button" class="toolbar-btn" data-format="italic" title="Italic"><i>I</i></button>
-            <button type="button" class="toolbar-btn" data-format="underline" title="Underline"><u>U</u></button>
-            <button aria-label="Bullet List" type="button" class="toolbar-btn" data-format="bullet" title="Bullet List"><i class="fa-solid fa-list-ul"></i></button>
-            <button aria-label="Numbered / Checklist" type="button" class="toolbar-btn" data-format="checklist" title="Numbered / Checklist"><i class="fa-solid fa-list-check"></i></button>
-            <button aria-label="Insert Link" type="button" class="toolbar-btn" data-format="link" title="Insert Link"><i class="fa-solid fa-link"></i></button>
-            <button aria-label="Insert Image" type="button" class="toolbar-btn" data-format="image" title="Insert Image"><i class="fa-regular fa-image"></i></button>
-            <button aria-label="Voice Dictation (Speech to Text)" type="button" class="toolbar-btn voice-dictate-btn" id="btn-note-voice" title="Voice Dictation (Speech to Text)">
-              <i class="fa-solid fa-microphone"></i>
-            </button>
+            <!-- Inline Tags -->
+            <div class="note-inline-tags-wrap" id="note-tags-row">
+              <span class="note-controls-label">Tags</span>
+              <div class="note-tags-chips-list" id="editor-tags-chips"></div>
+              <div class="note-tag-popover-wrap">
+                <button type="button" class="btn-tag-popover-toggle" id="btn-toggle-tag-input" aria-label="Add Tag" title="Add Tag">
+                  <i class="fa-solid fa-plus"></i>
+                </button>
+                <div class="note-tag-popover hidden" id="note-tag-popover">
+                  <div class="note-tag-inline-input-wrap">
+                    <span class="tag-hash-prefix">#</span>
+                    <input type="text" class="note-tag-add-input" id="note-tag-add-input" placeholder="tag name..." autocomplete="off">
+                    <button aria-label="Add Tag" type="button" class="btn-tag-add-chip" id="btn-add-tag-chip" title="Add Tag"><i class="fa-solid fa-check"></i></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Pin Switch -->
+            <div class="note-controls-pin-group" id="note-pin-row">
+              <span class="note-controls-vdivider" aria-hidden="true"></span>
+              <i class="fa-solid fa-thumbtack note-inline-pin-icon" aria-hidden="true"></i>
+              <label class="note-toggle-switch" title="Pin to top">
+                <input type="checkbox" id="note-pin-checkbox" aria-label="Pin to top">
+                <span class="note-switch-slider"></span>
+              </label>
+            </div>
           </div>
 
           <!-- Voice Listening Status Banner -->
           <div class="voice-listening-banner hidden" id="voice-dictate-banner">
             <span class="voice-pulse-dot"></span>
             <span>Listening... speak now to transcribe into note</span>
-            <button type="button" class="voice-stop-btn" id="btn-stop-voice"><i class="fa-solid fa-stop"></i></button>
+            <button type="button" class="voice-stop-btn" id="btn-stop-voice" aria-label="Stop Voice"><i class="fa-solid fa-stop"></i></button>
           </div>
 
-          <!-- Metadata Rows -->
-          <div class="note-meta-cards-group">
-            <!-- 1. Add Tags Row -->
-            <div class="note-meta-row" id="note-tags-row">
-              <div class="note-meta-row-top">
-                <div class="note-meta-left">
-                  <i class="fa-solid fa-circle-plus note-meta-icon"></i>
-                  <span class="note-meta-label">Add Tags</span>
-                </div>
-              </div>
-              <div class="note-tags-chips-list" id="editor-tags-chips"></div>
-              <div class="note-tag-inline-input-wrap">
-                <span class="tag-hash-prefix">#</span>
-                <input type="text" class="note-tag-add-input" id="note-tag-add-input" placeholder="type tag & press enter (e.g. ideas, work)">
-                <button aria-label="Add Tag" type="button" class="btn-tag-add-chip" id="btn-add-tag-chip" title="Add Tag"><i class="fa-solid fa-plus"></i></button>
-              </div>
-            </div>
-
-            <!-- 2. Category Row with Picker -->
-            <div class="note-meta-row" id="note-category-row">
-              <div class="note-meta-left">
-                <i class="fa-solid fa-tag note-meta-icon"></i>
-                <span class="note-meta-label">Category</span>
-              </div>
-              <div class="note-category-dropdown-wrap">
-                <button type="button" class="note-category-selector" id="btn-category-picker-trigger">
-                  <span class="category-color-dot" id="category-color-dot" style="background: #EC4899;"></span>
-                  <span class="category-selected-name" id="category-selected-name">Personal</span>
-                  <i class="fa-solid fa-chevron-down category-chevron"></i>
-                </button>
-                <div class="category-dropdown-menu hidden" id="category-dropdown-menu">
-                  <div class="cat-drop-item" data-cat="Personal" data-color="#EC4899"><span class="category-color-dot" style="background: #EC4899;"></span> Personal</div>
-                  <div class="cat-drop-item" data-cat="Study" data-color="#8B5CF6"><span class="category-color-dot" style="background: #8B5CF6;"></span> Study</div>
-                  <div class="cat-drop-item" data-cat="Work" data-color="#3B82F6"><span class="category-color-dot" style="background: #3B82F6;"></span> Work</div>
-                  <div class="cat-drop-item" data-cat="Ideas" data-color="#06B6D4"><span class="category-color-dot" style="background: #06B6D4;"></span> Ideas</div>
-                  <div class="cat-drop-item" data-cat="Health" data-color="#10B981"><span class="category-color-dot" style="background: #10B981;"></span> Health</div>
-                </div>
-              </div>
-            </div>
-
-            <!-- 3. Pin to Top Row -->
-            <div class="note-meta-row" id="note-pin-row">
-              <div class="note-meta-left">
-                <i class="fa-solid fa-thumbtack note-meta-icon" style="color: var(--accent);"></i>
-                <span class="note-meta-label">Pin to Top</span>
-              </div>
-              <label class="note-toggle-switch">
-                <input type="checkbox" id="note-pin-checkbox">
-                <span class="note-switch-slider"></span>
-              </label>
-            </div>
+          <!-- Rich-Text & Interactive Checklist Body -->
+          <div class="note-editor-body-wrap">
+            <div class="note-rich-editor" id="note-rich-editor" contenteditable="true" data-placeholder="Start writing your note..." aria-label="Note content"></div>
+            <textarea class="note-content-input hidden" id="note-content-input" placeholder="Start writing your note..." rows="10"></textarea>
           </div>
 
-          <!-- Bottom Action Buttons (Delete / Cancel) -->
-          <div class="note-editor-bottom-actions">
-            <button type="button" class="btn-note-delete hidden" id="btn-note-delete">
-              <i class="fa-solid fa-trash-can" style="margin-right: 6px;"></i> Delete Note
-            </button>
+          <!-- Floating Bottom Pill Formatting Toolbar -->
+          <div class="notes-editor-toolbar-dock">
+            <div class="notes-editor-toolbar" id="notes-editor-toolbar">
+              <button type="button" class="toolbar-btn toolbar-aa-btn" data-format="heading" title="Heading / Normal Text">Aa</button>
+              <span class="toolbar-sep" aria-hidden="true"></span>
+              <button type="button" class="toolbar-btn" data-format="bold" title="Bold"><b>B</b></button>
+              <button type="button" class="toolbar-btn" data-format="italic" title="Italic"><i>I</i></button>
+              <button type="button" class="toolbar-btn" data-format="underline" title="Underline"><u>U</u></button>
+              <span class="toolbar-sep" aria-hidden="true"></span>
+              <button aria-label="Bullet List" type="button" class="toolbar-btn" data-format="bullet" title="Bullet List"><i class="fa-solid fa-list-ul"></i></button>
+              <button aria-label="Checklist" type="button" class="toolbar-btn" data-format="checklist" title="Checklist"><i class="fa-solid fa-list-check"></i></button>
+              <span class="toolbar-sep" aria-hidden="true"></span>
+              <button aria-label="Insert Link" type="button" class="toolbar-btn" data-format="link" title="Insert Link"><i class="fa-solid fa-link"></i></button>
+              <button aria-label="Insert Image" type="button" class="toolbar-btn" data-format="image" title="Insert Image"><i class="fa-regular fa-image"></i></button>
+              <button aria-label="Voice Dictation (Speech to Text)" type="button" class="toolbar-btn voice-dictate-btn" id="btn-note-voice" title="Voice Dictation (Speech to Text)">
+                <i class="fa-solid fa-microphone"></i>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -920,216 +942,300 @@
 
       <!-- ================= VIEW 7: SETTINGS ================= -->
       <section class="view-section" id="view-settings">
-        <div class="view-header-bar">
-          <div class="view-title-wrap">
-            <button aria-label="Back to Dashboard" class="view-back-btn" data-back="dashboard" title="Back to Dashboard"><i class="fa-solid fa-arrow-left"></i></button>
-            <h2 class="view-screen-title">Settings</h2>
-          </div>
-          <span class="view-sub">// Customize<br>your experience.</span>
-        </div>
-
-        <!-- iOS Grouped Menu Layout (Screen 7 of Mockup) -->
-        <div class="ios-grouped-list">
-          <div class="ios-list-item" id="settings-account-row">
-            <div class="ios-item-icon emerald"><i class="fa-solid fa-user"></i></div>
-            <div class="ios-item-info">
-              <div class="ios-item-title">Account</div>
-              <div class="ios-item-sub">Sign in, profile &amp; sync</div>
+        <div class="warm-top-bar">
+          <button aria-label="Back to Dashboard" class="warm-icon-btn view-back-btn" data-back="dashboard" title="Back to Dashboard"><i class="fa-solid fa-arrow-left"></i></button>
+          <span class="warm-top-title">Settings</span>
+          <div class="notes-more-wrap">
+            <button aria-label="Settings options" class="warm-icon-btn" id="btn-settings-more" title="More options"><i class="fa-solid fa-ellipsis"></i></button>
+            <div class="task-context-menu settings-more-menu hidden" id="settings-more-menu">
+              <button type="button" class="task-ctx-item" id="btn-settings-menu-sync"><i class="fa-solid fa-arrows-rotate"></i> Sync cloud now</button>
+              <button type="button" class="task-ctx-item" id="btn-settings-menu-apikey"><i class="fa-solid fa-key"></i> Webhook API key</button>
+              <button type="button" class="task-ctx-item" id="btn-settings-menu-install"><i class="fa-solid fa-mobile-screen-button"></i> Install guide</button>
             </div>
-            <i class="fa-solid fa-chevron-right ios-item-arrow"></i>
-          </div>
-
-          <div class="ios-list-item" data-accordion="setting-card-install">
-            <div class="ios-item-icon blue"><i class="fa-solid fa-mobile-screen-button"></i></div>
-            <div class="ios-item-info">
-              <div class="ios-item-title">iPhone App Setup</div>
-              <div class="ios-item-sub">Install on iPhone 16 Pro</div>
-            </div>
-            <i class="fa-solid fa-chevron-right ios-item-arrow"></i>
-          </div>
-
-          <div class="ios-list-item" data-accordion="setting-card-siri">
-            <div class="ios-item-icon amber"><i class="fa-solid fa-key"></i></div>
-            <div class="ios-item-info">
-              <div class="ios-item-title">Siri Shortcuts & API</div>
-              <div class="ios-item-sub">Manage voice commands</div>
-            </div>
-            <i class="fa-solid fa-chevron-right ios-item-arrow"></i>
-          </div>
-
-          <div class="ios-list-item" data-accordion="setting-card-cloud">
-            <div class="ios-item-icon cyan"><i class="fa-solid fa-cloud"></i></div>
-            <div class="ios-item-info">
-              <div class="ios-item-title">Cloud Backend (Vercel)</div>
-              <div class="ios-item-sub" id="settings-display-backend-url">https://luphonix-web.vercel.app</div>
-            </div>
-            <i class="fa-solid fa-chevron-right ios-item-arrow"></i>
-          </div>
-
-          <div class="ios-list-item" data-accordion="setting-card-prefs">
-            <div class="ios-item-icon emerald"><i class="fa-solid fa-sliders"></i></div>
-            <div class="ios-item-info">
-              <div class="ios-item-title">Preferences</div>
-              <div class="ios-item-sub">Water goal, audio, haptics</div>
-            </div>
-            <i class="fa-solid fa-chevron-right ios-item-arrow"></i>
-          </div>
-
-          <div class="ios-list-item" data-accordion="setting-card-storage">
-            <div class="ios-item-icon rose"><i class="fa-solid fa-database"></i></div>
-            <div class="ios-item-info">
-              <div class="ios-item-title">Data & Storage</div>
-              <div class="ios-item-sub">Clear cache, reset data</div>
-            </div>
-            <i class="fa-solid fa-chevron-right ios-item-arrow"></i>
-          </div>
-
-          <div class="ios-list-item" data-accordion="setting-card-about">
-            <div class="ios-item-icon cyan"><i class="fa-solid fa-circle-info"></i></div>
-            <div class="ios-item-info">
-              <div class="ios-item-title">About</div>
-              <div class="ios-item-sub">Version 1.0.0</div>
-            </div>
-            <i class="fa-solid fa-chevron-right ios-item-arrow"></i>
           </div>
         </div>
 
-        <!-- Expandable Detail Cards (Retains 100% of Existing Forms & Inputs) -->
-        <fieldset class="appearance">
-          <legend>Appearance</legend>
-          <label><input type="radio" name="appearance" value="light">Light</label>
-          <label><input type="radio" name="appearance" value="dark">Dark</label>
-          <label><input type="radio" name="appearance" value="system" checked>System</label>
-        </fieldset>
-        <div class="settings-detail-sections" style="margin-top: 16px;">
-          <!-- Card: iPhone Install -->
-          <div class="glass-card setting-expand-card" id="setting-card-install">
-            <h3 style="font-family: var(--font-heading); font-size: 16px; font-weight: 700; margin-bottom: 6px;">
-              <i class="fa-solid fa-mobile-screen-button" style="color: var(--accent); margin-right: 6px;"></i> Install on iPhone 16 Pro
-            </h3>
-            <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px;">
-              Runs full-screen like a native app with zero Developer Mode or certificates required.
-            </p>
-            <button class="btn-primary" id="btn-show-install-guide">
-              Show iPhone Install Steps
-            </button>
-          </div>
+        <h1 class="warm-hero-heading">Make it <strong>yours.</strong></h1>
 
-          <!-- Card: Siri & Webhook API Key -->
-          <div class="glass-card setting-expand-card" id="setting-card-siri">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <h3 style="font-family: var(--font-heading); font-size: 16px; font-weight: 700; color: var(--accent);">
-                <i class="fa-solid fa-key" style="color: var(--accent); margin-right: 6px;"></i> Siri Shortcuts & Webhook API Key
-              </h3>
-              <span class="ring-percentage-pill" style="font-size: 10px; background: rgba(0, 210, 255, 0.2); color: var(--accent);">Active</span>
-            </div>
-            <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.5;">
-              Webhook URLs automatically include this key in the link.
-            </p>
-            <div class="form-group" style="margin-bottom: 10px;">
-              <label class="form-label" for="setting-webhook-api-key">API Token / Secret Key</label>
-              <div style="display: flex; gap: 8px;">
-                <input type="text" class="form-input" id="setting-webhook-api-key" readonly style="font-family: monospace; font-size: 11px; letter-spacing: 0.5px;" value="Loading...">
-                <button class="btn-secondary" id="btn-copy-token" style="width: auto; padding: 0 16px; white-space: nowrap; font-weight: 600;">
-                  <i class="fa-solid fa-copy" style="margin-right: 6px;"></i> Copy
-                </button>
+        <!-- Account Profile Card -->
+        <button type="button" class="settings-account-card" id="settings-account-row">
+          <div class="settings-account-avatar" id="settings-account-initials">DK</div>
+          <div class="settings-account-info">
+            <div class="settings-account-name" id="settings-account-name">Dhyey</div>
+            <div class="settings-account-sub" id="settings-account-sub">Manage your account</div>
+          </div>
+          <i class="fa-solid fa-chevron-right settings-row-chevron"></i>
+        </button>
+
+        <!-- Appearance Segmented Control -->
+        <div class="settings-sec-block">
+          <h3 class="settings-sec-title">Appearance</h3>
+          <fieldset class="appearance settings-appearance-seg">
+            <legend class="hidden">Appearance</legend>
+            <label class="appearance-seg-item">
+              <input type="radio" name="appearance" value="light">
+              <i class="fa-regular fa-sun" aria-hidden="true"></i>
+              <span>Light</span>
+            </label>
+            <label class="appearance-seg-item">
+              <input type="radio" name="appearance" value="dark">
+              <i class="fa-regular fa-moon" aria-hidden="true"></i>
+              <span>Dark</span>
+            </label>
+            <label class="appearance-seg-item">
+              <input type="radio" name="appearance" value="system" checked>
+              <i class="fa-regular fa-clone" aria-hidden="true"></i>
+              <span>System</span>
+            </label>
+          </fieldset>
+        </div>
+
+        <!-- Preferences Group -->
+        <div class="settings-sec-block">
+          <h3 class="settings-sec-title">Preferences</h3>
+          <div class="settings-row-group">
+            <button type="button" class="settings-row" data-settings-drawer="setting-card-prefs">
+              <div class="settings-row-icon tone-mint"><i class="fa-solid fa-droplet"></i></div>
+              <div class="settings-row-body">
+                <div class="settings-row-title">Daily water goal</div>
+                <div class="settings-row-sub" id="settings-water-goal-sub">2,000 ml</div>
               </div>
+              <i class="fa-solid fa-chevron-right settings-row-chevron"></i>
+            </button>
+
+            <div class="settings-row settings-row-static">
+              <div class="settings-row-icon tone-cream"><i class="fa-solid fa-mobile-screen"></i></div>
+              <div class="settings-row-body">
+                <div class="settings-row-title">Haptic feedback</div>
+              </div>
+              <label class="note-toggle-switch notif-push-switch" title="Haptic feedback">
+                <input type="checkbox" id="pref-haptic-switch" checked aria-label="Haptic feedback">
+                <span class="note-switch-slider"></span>
+              </label>
             </div>
-            <button class="btn-secondary" id="btn-regenerate-token" style="padding: 8px 12px; font-size: 12px; opacity: 0.85;">
-              <i class="fa-solid fa-arrows-rotate" style="margin-right: 6px;"></i> Refresh / Re-fetch Key
+
+            <div class="settings-row settings-row-static">
+              <div class="settings-row-icon tone-blush"><i class="fa-solid fa-volume-high"></i></div>
+              <div class="settings-row-body">
+                <div class="settings-row-title">Audio cues</div>
+              </div>
+              <label class="note-toggle-switch notif-push-switch" title="Audio cues">
+                <input type="checkbox" id="pref-audio-switch" checked aria-label="Audio cues">
+                <span class="note-switch-slider"></span>
+              </label>
+            </div>
+
+            <button type="button" class="settings-row" id="btn-settings-notifications">
+              <div class="settings-row-icon tone-lav"><i class="fa-regular fa-bell"></i></div>
+              <div class="settings-row-body">
+                <div class="settings-row-title">Notifications</div>
+              </div>
+              <i class="fa-solid fa-chevron-right settings-row-chevron"></i>
             </button>
           </div>
 
-          <!-- Card: Cloud Backend API -->
-          <div class="glass-card setting-expand-card" id="setting-card-cloud">
-            <h3 style="font-family: var(--font-heading); font-size: 16px; font-weight: 700; margin-bottom: 12px;">
-              <i class="fa-solid fa-cloud" style="color: var(--accent); margin-right: 6px;"></i> Cloud Backend API (Vercel)
-            </h3>
-            <div class="form-group">
-              <label class="form-label" for="setting-backend-url">Backend Base URL</label>
-              <input type="url" class="form-input" id="setting-backend-url" placeholder="https://your-app.vercel.app" autocomplete="off">
-            </div>
-            <button class="btn-secondary" id="btn-test-backend-ping" style="padding: 10px; font-size: 13px;">
-              <i class="fa-solid fa-bolt" style="margin-right: 6px;"></i> Test Connection & Latency
-            </button>
-            <div id="backend-ping-result" style="font-size: 12px; margin-top: 8px; font-weight: 600;"></div>
-          </div>
-
-          <!-- Card: Preferences -->
-          <div class="glass-card setting-expand-card" id="setting-card-prefs">
-            <h3 style="font-family: var(--font-heading); font-size: 16px; font-weight: 700; margin-bottom: 12px;">
-              <i class="fa-solid fa-sliders" style="color: var(--accent); margin-right: 6px;"></i> Preferences
-            </h3>
+          <!-- Inline Expandable Drawer: Water Goal & Preferences -->
+          <div class="settings-drawer hidden" id="setting-card-prefs">
             <div class="form-group">
               <label class="form-label" for="setting-daily-water-goal">Daily Water Goal (ml)</label>
               <input type="number" class="form-input" id="setting-daily-water-goal" value="2000" min="500" max="5000" step="100">
             </div>
-            <div class="form-group">
+            <div class="form-group hidden">
               <label class="form-label" for="setting-audio-toggle">Haptic & Audio Effects</label>
               <select class="form-select" id="setting-audio-toggle">
                 <option value="enabled">Enabled (Tactile audio click)</option>
                 <option value="disabled">Muted / Silent</option>
               </select>
             </div>
-            <button class="btn-primary" id="btn-save-settings" style="padding: 12px; font-size: 14px;">
-              Save Preferences
+            <button type="button" class="btn-primary settings-save-btn" id="btn-save-settings">Save goal</button>
+          </div>
+        </div>
+
+        <!-- Integrations Group -->
+        <div class="settings-sec-block">
+          <h3 class="settings-sec-title">Integrations</h3>
+          <div class="settings-row-group">
+            <button type="button" class="settings-row" id="btn-settings-siri">
+              <div class="settings-row-icon tone-lav"><i class="fa-solid fa-microphone"></i></div>
+              <div class="settings-row-body">
+                <div class="settings-row-title">Siri Shortcuts</div>
+                <div class="settings-row-sub">Connected</div>
+              </div>
+              <i class="fa-solid fa-chevron-right settings-row-chevron"></i>
+            </button>
+
+            <button type="button" class="settings-row" data-settings-drawer="setting-card-cloud">
+              <div class="settings-row-icon tone-mint"><i class="fa-solid fa-cloud"></i></div>
+              <div class="settings-row-body">
+                <div class="settings-row-title">Cloud sync</div>
+                <div class="settings-row-sub" id="settings-cloud-status">Synced</div>
+                <span class="hidden" id="settings-display-backend-url">https://luphonix-web.vercel.app</span>
+              </div>
+              <i class="fa-solid fa-chevron-right settings-row-chevron"></i>
+            </button>
+
+            <button type="button" class="settings-row" id="btn-show-install-guide">
+              <div class="settings-row-icon tone-cream"><i class="fa-solid fa-download"></i></div>
+              <div class="settings-row-body">
+                <div class="settings-row-title">Installation guide</div>
+                <div class="settings-row-sub">Add SYNVY to your Home Screen</div>
+              </div>
+              <i class="fa-solid fa-chevron-right settings-row-chevron"></i>
             </button>
           </div>
 
-          <!-- Card: Data Reset -->
-          <div class="glass-card setting-expand-card" id="setting-card-storage" style="border-color: rgba(244, 63, 94, 0.2);">
-            <h3 style="font-family: var(--font-heading); font-size: 15px; font-weight: 700; color: var(--accent-rose); margin-bottom: 8px;">
-              <i class="fa-solid fa-triangle-exclamation" style="color: var(--accent-rose); margin-right: 6px;"></i> Danger Zone
-            </h3>
-            <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px;">
-              Clears local cache and resets task and water sample logs.
-            </p>
-            <button class="btn-secondary" id="btn-reset-data" style="color: var(--accent-rose); border-color: rgba(244, 63, 94, 0.3);">
-              Reset All Local Data
+          <!-- Inline Expandable Drawer: Cloud Backend -->
+          <div class="settings-drawer hidden" id="setting-card-cloud">
+            <div class="form-group">
+              <label class="form-label" for="setting-backend-url">Backend Base URL</label>
+              <input type="url" class="form-input" id="setting-backend-url" placeholder="https://your-app.vercel.app" autocomplete="off">
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button type="button" class="btn-secondary" id="btn-test-backend-ping" style="flex:1;">
+                <i class="fa-solid fa-bolt" style="margin-right: 6px;"></i> Test Connection
+              </button>
+              <button type="button" class="btn-secondary" id="btn-settings-cloud-sync-now" style="flex:1;">
+                <i class="fa-solid fa-arrows-rotate" style="margin-right: 6px;"></i> Sync Now
+              </button>
+            </div>
+            <div id="backend-ping-result" style="font-size: 12px; margin-top: 8px; font-weight: 600;"></div>
+          </div>
+        </div>
+
+        <!-- Data & Privacy Group -->
+        <div class="settings-sec-block">
+          <h3 class="settings-sec-title">Data &amp; privacy</h3>
+          <div class="settings-row-group">
+            <button type="button" class="settings-row" data-settings-drawer="setting-card-storage">
+              <div class="settings-row-icon tone-mint"><i class="fa-solid fa-database"></i></div>
+              <div class="settings-row-body">
+                <div class="settings-row-title">Data &amp; storage</div>
+                <div class="settings-row-sub">Manage your data and storage</div>
+              </div>
+              <i class="fa-solid fa-chevron-right settings-row-chevron"></i>
+            </button>
+
+            <button type="button" class="settings-row" data-settings-drawer="setting-card-siri">
+              <div class="settings-row-icon tone-blush"><i class="fa-solid fa-shield-halved"></i></div>
+              <div class="settings-row-body">
+                <div class="settings-row-title">Privacy</div>
+                <div class="settings-row-sub">Control your data and permissions</div>
+              </div>
+              <i class="fa-solid fa-chevron-right settings-row-chevron"></i>
+            </button>
+
+            <button type="button" class="settings-row" data-settings-drawer="setting-card-about">
+              <div class="settings-row-icon tone-lav"><i class="fa-solid fa-circle-info"></i></div>
+              <div class="settings-row-body">
+                <div class="settings-row-title">About SYNVY</div>
+                <div class="settings-row-sub">App info, legal and resets</div>
+              </div>
+              <i class="fa-solid fa-chevron-right settings-row-chevron"></i>
             </button>
           </div>
 
-          <!-- Card: About -->
-          <div class="glass-card setting-expand-card" id="setting-card-about">
-            <h3 style="font-family: var(--font-heading); font-size: 16px; font-weight: 700; margin-bottom: 8px;">
-              <i class="fa-solid fa-circle-info" style="color: var(--accent); margin-right: 6px;"></i> Synvy Assistant
-            </h3>
-            <p style="font-size: 13px; color: var(--text-muted); line-height: 1.6;">
-              Version 1.0.0 (Production Release)<br>
-              Engineered with Obsidian &amp; Blue Glassmorphism for iOS 18 &amp; Web.
+          <!-- Inline Expandable Drawer: Data & Storage -->
+          <div class="settings-drawer hidden" id="setting-card-storage">
+            <p style="font-size: 12.5px; color: var(--muted); margin-bottom: 10px;">
+              Export your local records as JSON or clear local cache and reset sample logs.
+            </p>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button type="button" class="btn-secondary" id="btn-export-local-json" style="flex:1;">
+                <i class="fa-solid fa-file-export" style="margin-right: 6px;"></i> Export Data
+              </button>
+              <button type="button" class="btn-secondary" id="btn-reset-data" style="flex:1; color: #C25E53; border-color: rgba(194, 94, 83, 0.35);">
+                Reset Local Data
+              </button>
+            </div>
+          </div>
+
+          <!-- Inline Expandable Drawer: Privacy & Webhook API Key -->
+          <div class="settings-drawer hidden" id="setting-card-siri">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <span style="font-size: 13.5px; font-weight: 600; color: var(--fg);">Siri &amp; Webhook API Key</span>
+              <span class="ring-percentage-pill" style="font-size: 10.5px;">Active</span>
+            </div>
+            <p style="font-size: 12px; color: var(--muted); margin-bottom: 10px; line-height: 1.45;">
+              Your data stays synced privately to your account. Webhook URLs include your personal API key.
+            </p>
+            <div class="form-group" style="margin-bottom: 8px;">
+              <label class="form-label" for="setting-webhook-api-key">API Token / Secret Key</label>
+              <div style="display: flex; gap: 8px;">
+                <input type="text" class="form-input" id="setting-webhook-api-key" readonly style="font-family: monospace; font-size: 11px;" value="Loading...">
+                <button type="button" class="btn-secondary" id="btn-copy-token" style="width: auto; padding: 0 14px; white-space: nowrap;">Copy</button>
+              </div>
+            </div>
+            <button type="button" class="btn-secondary" id="btn-regenerate-token" style="padding: 8px 12px; font-size: 12px;">
+              <i class="fa-solid fa-arrows-rotate" style="margin-right: 6px;"></i> Refresh Key
+            </button>
+          </div>
+
+          <!-- Inline Expandable Drawer: About SYNVY -->
+          <div class="settings-drawer hidden" id="setting-card-about">
+            <p style="font-size: 13px; font-weight: 600; color: var(--fg); margin-bottom: 4px;">SYNVY Assistant · v1.0.0</p>
+            <p style="font-size: 12.5px; color: var(--muted); line-height: 1.5;">
+              Personal productivity, hydration tracking, reminders, notes, and Siri voice automation for iOS &amp; Web.
             </p>
           </div>
+
+          <div class="hidden" id="setting-card-install"></div>
         </div>
       </section>
 
       <!-- ================= VIEW 8: NOTIFICATION CENTER ================= -->
       <section class="view-section" id="view-notifications">
-        <div class="view-header-bar">
-          <div class="view-title-wrap">
-            <button aria-label="Back to Dashboard" class="view-back-btn" data-back="dashboard" title="Back to Dashboard"><i class="fa-solid fa-arrow-left"></i></button>
-            <h2 class="view-screen-title">Notifications</h2>
-          </div>
-          <button aria-label="Notification status" class="header-icon-btn" id="btn-notif-toggle" title="Notification status"><i class="fa-solid fa-bell"></i></button>
-        </div>
-
-        <div class="notif-card">
-          <div class="notif-card-head">
-            <i class="fa-solid fa-bell"></i>
-            <span>iPhone Push Notifications</span>
-            <span class="notif-chip" id="notif-permission-chip">Permission Required</span>
-          </div>
-          <p>When someone assigns you a task, your iPhone wakes up and notifies you whether your phone screen is off or on.</p>
-          <div class="notif-actions">
-            <button class="btn-primary" id="btn-enable-push"><i class="fa-solid fa-shield-halved"></i> Enable Phone Push</button>
-            <button class="btn-dark" id="btn-send-test-push"><i class="fa-solid fa-star"></i> Send Test Push</button>
+        <div class="warm-top-bar">
+          <button aria-label="Back to Dashboard" class="warm-icon-btn view-back-btn" data-back="dashboard" title="Back to Dashboard"><i class="fa-solid fa-arrow-left"></i></button>
+          <span class="warm-top-title">Notifications</span>
+          <div class="notes-more-wrap">
+            <button aria-label="Notification options" class="warm-icon-btn" id="btn-notif-toggle" title="Notification options"><i class="fa-solid fa-ellipsis"></i></button>
+            <div class="task-context-menu notif-more-menu hidden" id="notif-more-menu">
+              <button type="button" class="task-ctx-item" id="btn-enable-push"><i class="fa-regular fa-bell"></i> Request push permission</button>
+              <button type="button" class="task-ctx-item" id="btn-notif-menu-markread"><i class="fa-regular fa-circle-check"></i> Mark all read</button>
+              <button type="button" class="task-ctx-item danger" id="btn-notif-clear-all"><i class="fa-regular fa-trash-can"></i> Clear notifications</button>
+            </div>
           </div>
         </div>
 
-        <div class="notif-list-head">
-          <span>Recent Alerts (<span id="notif-count">0</span>)</span>
-          <button class="notif-markread" id="btn-mark-all-read">Mark all as read</button>
+        <h1 class="warm-hero-heading">Stay in the <strong>loop.</strong></h1>
+
+        <!-- Push Notifications Warm Card -->
+        <div class="notif-push-card">
+          <div class="notif-push-top">
+            <div class="notif-push-icon-badge" aria-hidden="true">
+              <i class="fa-regular fa-bell"></i>
+            </div>
+            <div class="notif-push-text">
+              <div class="notif-push-title-row">
+                <span class="notif-push-title">Push notifications</span>
+                <span class="notif-chip hidden" id="notif-permission-chip">Permission Required</span>
+              </div>
+              <div class="notif-push-sub" id="notif-push-sub">Reminders and activity</div>
+            </div>
+            <label class="note-toggle-switch notif-push-switch" title="Toggle push notifications">
+              <input type="checkbox" id="notif-push-toggle" aria-label="Toggle push notifications">
+              <span class="note-switch-slider"></span>
+            </label>
+          </div>
+          <div class="notif-push-divider"></div>
+          <button type="button" class="notif-test-row" id="btn-send-test-push">
+            <span>Send test notification</span>
+            <i class="fa-solid fa-chevron-right"></i>
+          </button>
         </div>
-        <div id="notif-list"></div>
+
+        <!-- Filter & Mark All Read Bar -->
+        <div class="notif-controls-row">
+          <div class="notif-filter-pills" id="notif-filter-pills">
+            <button type="button" class="notif-filter-pill active" data-notif-filter="all">All</button>
+            <button type="button" class="notif-filter-pill" data-notif-filter="unread">Unread</button>
+          </div>
+          <span class="hidden" id="notif-count">0</span>
+          <button type="button" class="notif-markread" id="btn-mark-all-read">Mark all read</button>
+        </div>
+
+        <!-- Grouped Notifications Feed -->
+        <div id="notif-list" class="notif-grouped-list"></div>
       </section>
 
       <!-- Bottom Spacer to guarantee zero content blockage by the floating navbar -->
@@ -1252,23 +1358,38 @@
 
   <!-- ================= MODALS ================= -->
 
-  <!-- Modal 1: Add Task -->
-  <div class="modal-overlay" id="modal-task">
-    <div class="modal-sheet">
-      <div class="modal-handle"></div>
-      <h3 class="modal-title">New Task</h3>
-      <form id="form-add-task">
+  <!-- Modal 1: Add / Edit Task (Warm Editorial Full Sheet) -->
+  <div class="modal-overlay warm-task-modal-overlay" id="modal-task">
+    <div class="modal-sheet warm-task-modal-sheet">
+      <div class="warm-top-bar task-modal-topbar">
+        <button type="button" class="warm-icon-btn modal-close-btn" id="btn-task-modal-back" aria-label="Back"><i class="fa-solid fa-arrow-left"></i></button>
+        <h3 class="modal-title warm-top-title" id="task-modal-top-title">New task</h3>
+        <span style="width:38px;" aria-hidden="true"></span>
+      </div>
+
+      <h2 class="task-modal-hero" id="task-modal-hero">Create a <strong>task</strong></h2>
+
+      <form id="form-add-task" class="task-modal-form">
         <div class="form-group">
-          <label class="form-label" for="task-title-input">Task Title *</label>
-          <input type="text" class="form-input" id="task-title-input" placeholder="e.g. Finish project UI design" required autofocus>
+          <label class="form-label task-field-label" for="task-title-input">Task title *</label>
+          <input type="text" class="form-input task-warm-input" id="task-title-input" placeholder="Prepare project presentation" required autofocus>
         </div>
+
         <div class="form-group">
-          <label class="form-label" for="task-description-input">Description (Optional)</label>
-          <textarea class="form-input form-textarea" id="task-description-input" placeholder="e.g. Include mobile responsive states and dark mode tokens" rows="3"></textarea>
+          <label class="form-label task-field-label" for="task-description-input">Description</label>
+          <textarea class="form-input form-textarea task-warm-textarea" id="task-description-input" placeholder="Compile key updates and finalize the slides." rows="3"></textarea>
         </div>
+
         <div class="form-group">
-          <label class="form-label" for="task-category-select">Category</label>
-          <select class="form-select" id="task-category-select">
+          <label class="form-label task-field-label">Category</label>
+          <div class="task-pill-strip" id="task-cat-pills">
+            <button type="button" class="task-form-pill active" data-cat-val="work"><i class="fa-solid fa-briefcase"></i> Work</button>
+            <button type="button" class="task-form-pill" data-cat-val="personal"><i class="fa-regular fa-user"></i> Personal</button>
+            <button type="button" class="task-form-pill" data-cat-val="study"><i class="fa-solid fa-graduation-cap"></i> Study</button>
+            <button type="button" class="task-form-pill" data-cat-val="health"><i class="fa-regular fa-heart"></i> Health</button>
+            <button type="button" class="task-form-pill" data-cat-val="other"><i class="fa-solid fa-ellipsis"></i> Other</button>
+          </div>
+          <select class="form-select hidden" id="task-category-select">
             <option value="work">Work</option>
             <option value="personal">Personal</option>
             <option value="study">Study</option>
@@ -1276,28 +1397,60 @@
             <option value="other">Other</option>
           </select>
         </div>
+
         <div class="form-group">
-          <label class="form-label" for="task-priority-select">Priority</label>
-          <select class="form-select" id="task-priority-select">
+          <label class="form-label task-field-label">Priority</label>
+          <div class="task-prio-grid" id="task-prio-pills">
+            <button type="button" class="task-prio-pill" data-prio-val="low"><i class="fa-regular fa-circle"></i> Low</button>
+            <button type="button" class="task-prio-pill active prio-medium" data-prio-val="medium"><i class="fa-solid fa-signal"></i> Medium</button>
+            <button type="button" class="task-prio-pill" data-prio-val="high"><i class="fa-solid fa-signal"></i> High</button>
+          </div>
+          <select class="form-select hidden" id="task-priority-select">
             <option value="medium">Medium Priority</option>
             <option value="high">High Priority</option>
             <option value="low">Low Priority</option>
           </select>
         </div>
+
         <div class="form-group">
-          <label class="form-label" for="task-assign-select">
-            <span><i class="fa-solid fa-user-plus" style="color: var(--accent-cyan); margin-right: 6px;"></i>Assign To Friend (Optional)</span>
-          </label>
-          <select class="form-select" id="task-assign-select">
-            <option value="">Myself (Personal Task)</option>
-            <!-- Dynamically populated with friends -->
-          </select>
-          <span style="font-size: 11px; color: var(--text-muted); margin-top: 5px; display: block;">
-            Both you and your friend can see, collaborate, and mark this task complete.
-          </span>
+          <label class="form-label task-field-label">Due date</label>
+          <div class="task-selector-row" id="btn-task-due-row">
+            <div class="task-selector-left">
+              <i class="fa-regular fa-calendar task-selector-icon"></i>
+              <span id="task-due-display">Today</span>
+            </div>
+            <button type="button" class="task-due-edit-btn" id="btn-task-due-edit">Edit</button>
+          </div>
+          <div class="task-due-picker-panel hidden" id="task-due-picker-panel">
+            <div class="task-due-quick-chips">
+              <button type="button" class="task-due-chip active" data-due-preset="today">Today</button>
+              <button type="button" class="task-due-chip" data-due-preset="tomorrow">Tomorrow</button>
+              <button type="button" class="task-due-chip" data-due-preset="nextweek">Next Week</button>
+            </div>
+            <input type="date" class="form-input task-warm-input" id="task-due-date-input">
+          </div>
         </div>
-        <button type="submit" class="btn-primary" id="btn-save-task">Create Task</button>
-        <button type="button" class="btn-secondary modal-close-btn">Cancel</button>
+
+        <div class="form-group task-assign-group">
+          <label class="form-label task-field-label">Assign to friend <span class="task-label-opt">(optional)</span></label>
+          <div class="task-assign-picker-wrap">
+            <button type="button" class="task-selector-row task-assign-trigger" id="btn-task-assign-picker">
+              <div class="task-selector-left">
+                <span class="task-assign-avatar" id="task-assign-avatar"><i class="fa-regular fa-user"></i></span>
+                <span id="task-assign-display">Myself (Personal task)</span>
+              </div>
+              <i class="fa-solid fa-chevron-right task-selector-chevron"></i>
+            </button>
+            <div class="task-assign-dropdown hidden" id="task-assign-dropdown"></div>
+          </div>
+          <select class="form-select hidden" id="task-assign-select">
+            <option value="">Myself (Personal Task)</option>
+          </select>
+        </div>
+
+        <div class="task-modal-footer-cta">
+          <button type="submit" class="btn-primary task-warm-submit-btn" id="btn-save-task">Create task</button>
+        </div>
       </form>
     </div>
   </div>
