@@ -107,6 +107,7 @@
     dailyWaterGoal: 2000,
     backendUrl: (window.location.origin && window.location.origin !== 'null' && !window.location.origin.startsWith('file:') && !window.location.origin.includes(':5500')) ? window.location.origin : 'https://luphonix-web.vercel.app',
     audioEnabled: true,
+    hapticsEnabled: true,
     activeStreak: 3
   };
 
@@ -181,10 +182,92 @@
     }
   }
 
-  // --- Web Audio Micro-Synthesizer (Zero asset dependencies!) ---
+  // --- Premium Haptics (iOS Switch Taptic Engine + Android Vibration) & iOS Micro-Acoustics ---
   let audioCtx = null;
+  let lastHapticAt = 0;
+  let iosHapticLabelEl = null;
+
+  function ensureIosHapticControl() {
+    if (iosHapticLabelEl || !document.body) return iosHapticLabelEl;
+    try {
+      const lbl = document.createElement('label');
+      lbl.htmlFor = 'synvy-ios-taptic';
+      lbl.setAttribute('aria-hidden', 'true');
+      lbl.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;';
+      const chk = document.createElement('input');
+      chk.type = 'checkbox';
+      chk.id = 'synvy-ios-taptic';
+      chk.setAttribute('switch', '');
+      lbl.appendChild(chk);
+      document.body.appendChild(lbl);
+      iosHapticLabelEl = lbl;
+    } catch (_) {}
+    return iosHapticLabelEl;
+  }
+
+  function triggerHaptic(style = 'light') {
+    if (state.prefs && state.prefs.hapticsEnabled === false) return;
+    const nowMs = Date.now();
+    if (nowMs - lastHapticAt < 45) return;
+    lastHapticAt = nowMs;
+
+    try {
+      if (typeof navigator.vibrate === 'function') {
+        if (style === 'success') navigator.vibrate([8, 32, 12]);
+        else if (style === 'medium') navigator.vibrate(14);
+        else navigator.vibrate(7);
+        return;
+      }
+
+      // iOS 17.4+ Safari / standalone PWA Taptic feedback on user gesture
+      const isActive = !navigator.userActivation || navigator.userActivation.isActive;
+      if (isActive && /iPad|iPhone|iPod/.test(navigator.userAgent)) {
+        const lbl = ensureIosHapticControl();
+        if (lbl) lbl.click();
+      }
+    } catch (_) {
+      // Haptics unavailable on host platform
+    }
+  }
+
+  function playSoftFilteredTone(ctx, freqStart, freqEnd, durationSec, peakGain, delaySec = 0) {
+    const start = ctx.currentTime + delaySec;
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freqStart, start);
+    if (freqEnd !== freqStart) {
+      osc.frequency.exponentialRampToValueAtTime(freqEnd, start + durationSec * 0.72);
+    }
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(2400, start);
+    filter.Q.setValueAtTime(0.7, start);
+
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(peakGain, start + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + durationSec);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(start);
+    osc.stop(start + durationSec + 0.01);
+  }
+
   function playSound(type) {
-    if (!state.prefs.audioEnabled) return;
+    // No sound on standard button/tab clicks — crisp haptic only
+    if (type === 'click') {
+      triggerHaptic('light');
+      return;
+    }
+
+    triggerHaptic(type === 'success' ? 'success' : 'medium');
+    if (!state.prefs || state.prefs.audioEnabled === false) return;
+
     try {
       if (!audioCtx) {
         audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -193,44 +276,28 @@
         audioCtx.resume();
       }
 
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-
-      const now = audioCtx.currentTime;
-
       if (type === 'water') {
-        // High soft water chime
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(587.33, now); // D5
-        osc.frequency.exponentialRampToValueAtTime(880, now + 0.15); // A5
-        gain.gain.setValueAtTime(0.18, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-        osc.start(now);
-        osc.stop(now + 0.25);
+        // Gentle iOS droplet resonance (muted sine harmonic lift)
+        playSoftFilteredTone(audioCtx, 784, 1174.66, 0.11, 0.045, 0);
+        playSoftFilteredTone(audioCtx, 1174.66, 1174.66, 0.09, 0.022, 0.04);
       } else if (type === 'check') {
-        // Satisfying task checkmark pop
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(440, now); // A4
-        osc.frequency.exponentialRampToValueAtTime(659.25, now + 0.12); // E5
-        gain.gain.setValueAtTime(0.15, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-        osc.start(now);
-        osc.stop(now + 0.18);
-      } else if (type === 'click') {
-        // Subtle tap
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(300, now);
-        gain.gain.setValueAtTime(0.06, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
-        osc.start(now);
-        osc.stop(now + 0.05);
+        // iOS Reminders crisp organic pop (warm muffled marimba tap)
+        playSoftFilteredTone(audioCtx, 659.25, 880, 0.075, 0.048, 0);
+      } else if (type === 'success') {
+        // Apple Pay / completion soft two-tone crystal chime
+        playSoftFilteredTone(audioCtx, 659.25, 659.25, 0.14, 0.042, 0);
+        playSoftFilteredTone(audioCtx, 987.77, 987.77, 0.18, 0.045, 0.065);
       }
     } catch (err) {
       // Audio not permitted or suspended, ignore gracefully
     }
   }
+
+  // Global subtle haptic feedback across interactive UI surfaces without click noise
+  document.addEventListener('pointerdown', (e) => {
+    const target = e.target.closest('button, [role="button"], .nav-item, .qa-grid-tile, .home-action-item, .task-item, .rem-row-item, .note-bento-card');
+    if (target) triggerHaptic('light');
+  }, { passive: true });
 
   // --- Toast Notifications ---
   function showToast(message, type = 'info') {
