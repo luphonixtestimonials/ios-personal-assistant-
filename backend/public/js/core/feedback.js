@@ -1,0 +1,286 @@
+/**
+ * Synvy — Haptics, Audio Cues, Toasts, Modals & Confirm Dialogs
+ */
+import { state } from './state.js';
+import { resetTaskModalForm } from '../features/tasks.js';
+import { recordAlert } from '../features/notifications-settings.js';
+
+// --- Premium Haptics (iOS Switch Taptic Engine + Android Vibration) & iOS Micro-Acoustics ---
+export let audioCtx = null;
+export let lastHapticAt = 0;
+export let iosHapticLabelEl = null;
+
+export function ensureIosHapticControl() {
+  if (iosHapticLabelEl || !document.body) return iosHapticLabelEl;
+  try {
+    const lbl = document.createElement('label');
+    lbl.htmlFor = 'synvy-ios-taptic';
+    lbl.setAttribute('aria-hidden', 'true');
+    lbl.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;';
+    const chk = document.createElement('input');
+    chk.type = 'checkbox';
+    chk.id = 'synvy-ios-taptic';
+    chk.setAttribute('switch', '');
+    lbl.appendChild(chk);
+    document.body.appendChild(lbl);
+    iosHapticLabelEl = lbl;
+  } catch (_) {}
+  return iosHapticLabelEl;
+}
+
+export function triggerHaptic(style = 'light') {
+  if (state.prefs && state.prefs.hapticsEnabled === false) return;
+  const nowMs = Date.now();
+  if (nowMs - lastHapticAt < 45) return;
+  lastHapticAt = nowMs;
+
+  try {
+    if (typeof navigator.vibrate === 'function') {
+      if (style === 'success') navigator.vibrate([8, 32, 12]);
+      else if (style === 'medium') navigator.vibrate(14);
+      else navigator.vibrate(7);
+      return;
+    }
+
+    // iOS 17.4+ Safari / standalone PWA Taptic feedback on user gesture
+    const isActive = !navigator.userActivation || navigator.userActivation.isActive;
+    if (isActive && /iPad|iPhone|iPod/.test(navigator.userAgent)) {
+      const lbl = ensureIosHapticControl();
+      if (lbl) lbl.click();
+    }
+  } catch (_) {
+    // Haptics unavailable on host platform
+  }
+}
+
+export function playSoftFilteredTone(ctx, freqStart, freqEnd, durationSec, peakGain, delaySec = 0) {
+  const start = ctx.currentTime + delaySec;
+  const osc = ctx.createOscillator();
+  const filter = ctx.createBiquadFilter();
+  const gain = ctx.createGain();
+
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(freqStart, start);
+  if (freqEnd !== freqStart) {
+    osc.frequency.exponentialRampToValueAtTime(freqEnd, start + durationSec * 0.72);
+  }
+
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(2400, start);
+  filter.Q.setValueAtTime(0.7, start);
+
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.linearRampToValueAtTime(peakGain, start + 0.006);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + durationSec);
+
+  osc.connect(filter);
+  filter.connect(gain);
+  gain.connect(ctx.destination);
+
+  osc.start(start);
+  osc.stop(start + durationSec + 0.01);
+}
+
+export function playSound(type) {
+  // No sound on standard button/tab clicks — crisp haptic only
+  if (type === 'click') {
+    triggerHaptic('light');
+    return;
+  }
+
+  triggerHaptic(type === 'success' ? 'success' : 'medium');
+  if (!state.prefs || state.prefs.audioEnabled === false) return;
+
+  try {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+
+    if (type === 'water') {
+      // Gentle iOS droplet resonance (muted sine harmonic lift)
+      playSoftFilteredTone(audioCtx, 784, 1174.66, 0.11, 0.045, 0);
+      playSoftFilteredTone(audioCtx, 1174.66, 1174.66, 0.09, 0.022, 0.04);
+    } else if (type === 'check') {
+      // iOS Reminders crisp organic pop (warm muffled marimba tap)
+      playSoftFilteredTone(audioCtx, 659.25, 880, 0.075, 0.048, 0);
+    } else if (type === 'success') {
+      // Apple Pay / completion soft two-tone crystal chime
+      playSoftFilteredTone(audioCtx, 659.25, 659.25, 0.14, 0.042, 0);
+      playSoftFilteredTone(audioCtx, 987.77, 987.77, 0.18, 0.045, 0.065);
+    }
+  } catch (err) {
+    // Audio not permitted or suspended, ignore gracefully
+  }
+}
+
+// Global subtle haptic feedback across interactive UI surfaces without click noise
+document.addEventListener('pointerdown', (e) => {
+  const target = e.target.closest('button, [role="button"], .nav-item, .qa-grid-tile, .home-action-item, .task-item, .rem-row-item, .note-bento-card');
+  if (target) triggerHaptic('light');
+}, { passive: true });
+
+// --- Toast Notifications ---
+export function showToast(message, type = 'info') {
+  const container = document.getElementById('toast-container');
+  if (!container) return;
+
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  const icon = type === 'success' ? '✅' : type === 'water' ? '💧' : 'ℹ️';
+  toast.innerHTML = `<span>${icon}</span> <span>${message}</span>`;
+  container.appendChild(toast);
+  recordAlert('Synvy', message, type);
+
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateY(-10px)';
+    toast.style.transition = 'all 0.3s ease';
+    setTimeout(() => toast.remove(), 300);
+  }, 2800);
+}
+
+// --- Dynamic Greeting ---
+export function updateGreeting() {
+  const timeEl = document.getElementById('greeting-time');
+  const titleEl = document.getElementById('greeting-title');
+  if (!timeEl || !titleEl) return;
+
+  const hour = new Date().getHours();
+  let timeText = 'Good Morning';
+  if (hour >= 12 && hour < 17) timeText = 'Good Afternoon';
+  else if (hour >= 17 && hour < 22) timeText = 'Good Evening';
+  else if (hour >= 22 || hour < 5) timeText = 'Good Night';
+
+  const userName = (state.user && state.user.name) ? state.user.name.split(' ')[0] : 'Dhyey';
+  timeEl.textContent = 'Your day';
+  titleEl.textContent = userName;
+
+  const dateEl = document.getElementById('hero-date');
+  if (dateEl) {
+    const now = new Date();
+    const mon = now.toLocaleDateString('en-US', { month: 'short' });
+    const wk = now.toLocaleDateString('en-US', { weekday: 'short' });
+    dateEl.textContent = `${wk}, ${mon} ${now.getDate()}`;
+  }
+}
+
+
+// --- Modal Controllers ---
+export function openModal(id) {
+  const modal = document.getElementById(id);
+  if (modal) {
+    modal.classList.add('active');
+    document.body.classList.add('modal-open');
+    const input = modal.querySelector('input');
+    if (input) setTimeout(() => input.focus(), 150);
+  }
+}
+
+export function closeModal(id) {
+  const modal = document.getElementById(id);
+  if (modal) modal.classList.remove('active');
+  if (id === 'modal-task') resetTaskModalForm();
+  if (!document.querySelector('.modal-overlay.active')) {
+    document.body.classList.remove('modal-open');
+  }
+}
+
+export function closeAllModals() {
+  document.querySelectorAll('.modal-overlay').forEach((m) => m.classList.remove('active'));
+  document.body.classList.remove('modal-open');
+  resetTaskModalForm();
+}
+
+
+// --- Dynamic Island & Safe Area Detection ---
+export function initSafeAreaInsets() {
+  try {
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || 
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isStandalone = window.navigator.standalone === true || 
+      window.matchMedia('(display-mode: standalone)').matches;
+
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;top:0;left:0;height:env(safe-area-inset-top, 0px);visibility:hidden;pointer-events:none;z-index:-9999;';
+    document.body.appendChild(probe);
+    const measuredTop = probe.offsetHeight || 0;
+    document.body.removeChild(probe);
+
+    if (measuredTop > 0) {
+      document.documentElement.style.setProperty('--safe-top', `${measuredTop}px`);
+    } else if (isIOS) {
+      const isDynamicIsland = Math.max(window.screen.height, window.screen.width) >= 852;
+      const fallbackTop = isDynamicIsland ? 54 : (isStandalone ? 48 : 0);
+      if (fallbackTop > 0) {
+        document.documentElement.style.setProperty('--safe-top', `${fallbackTop}px`);
+      }
+    }
+  } catch (_) {}
+}
+
+export let confirmModalCallback = null;
+export let friendRequestData = { incoming: [], sent: [] };
+export let selectFriendContext = { taskId: null, mode: 'modal-task', selectedVal: '' };
+export let pendingRepeatChoice = 'daily';
+
+export function openConfirmDialog({ title, desc, confirmLabel = 'Delete', onConfirm }) {
+  const modal = document.getElementById('modal-confirm');
+  if (!modal) {
+    if (typeof onConfirm === 'function') onConfirm();
+    return;
+  }
+  const titleEl = document.getElementById('confirm-modal-title');
+  const descEl = document.getElementById('confirm-modal-desc');
+  const acceptBtn = document.getElementById('btn-confirm-accept');
+  if (titleEl) titleEl.textContent = title || 'Delete item?';
+  if (descEl) descEl.textContent = desc || "This item will be permanently deleted. This action can't be undone.";
+  if (acceptBtn) acceptBtn.textContent = confirmLabel;
+  confirmModalCallback = typeof onConfirm === 'function' ? onConfirm : null;
+  modal.classList.add('active');
+  playSound('click');
+}
+
+export function closeConfirmDialog() {
+  const modal = document.getElementById('modal-confirm');
+  if (modal) modal.classList.remove('active');
+  confirmModalCallback = null;
+}
+
+
+export function initFeedbackEvents() {
+  // Modal Close Buttons
+  // Modal Close Buttons
+  document.querySelectorAll('.modal-close-btn').forEach((btn) => {
+    btn.addEventListener('click', closeAllModals);
+  });
+
+  document.querySelectorAll('.modal-overlay').forEach((overlay) => {
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) closeAllModals();
+    });
+  });
+
+
+  // Confirm Dialog Handlers
+  // 1. Confirm Dialog Handlers
+  const btnCancel = document.getElementById('btn-confirm-cancel');
+  const btnAccept = document.getElementById('btn-confirm-accept');
+  const confirmOverlay = document.getElementById('modal-confirm');
+  if (btnCancel) btnCancel.addEventListener('click', closeConfirmDialog);
+  if (confirmOverlay) {
+    confirmOverlay.addEventListener('click', (e) => {
+      if (e.target === confirmOverlay) closeConfirmDialog();
+    });
+  }
+  if (btnAccept) {
+    btnAccept.addEventListener('click', () => {
+      const cb = confirmModalCallback;
+      closeConfirmDialog();
+      if (cb) cb();
+    });
+  }
+
+}

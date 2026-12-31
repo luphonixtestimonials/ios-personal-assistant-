@@ -1,8 +1,28 @@
-const CACHE_NAME = 'synvy-pwa-v15';
+const CACHE_NAME = 'synvy-pwa-v16';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
   '/style.css',
+  '/styles/01-base-and-legacy.css',
+  '/styles/02-navigation-and-modals.css',
+  '/styles/03-home-and-hub.css',
+  '/styles/04-hydration-tasks-reminders.css',
+  '/styles/05-siri-and-notes.css',
+  '/styles/06-notifications-settings-friends-tasksmodal.css',
+  '/styles/07-design-kit-and-radial-dial.css',
+  '/js/main.js',
+  '/js/core/state.js',
+  '/js/core/feedback.js',
+  '/js/core/sync.js',
+  '/js/core/auth.js',
+  '/js/core/navigation.js',
+  '/js/features/hydration.js',
+  '/js/features/tasks.js',
+  '/js/features/reminders.js',
+  '/js/features/notes.js',
+  '/js/features/friends.js',
+  '/js/features/siri.js',
+  '/js/features/notifications-settings.js',
   '/app.js',
   '/appearance.js',
   '/ribbon.svg',
@@ -50,7 +70,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Network-first for HTML, CSS and JS logic so UI and sync updates apply immediately
-  if (url.pathname === '/app.js' || url.pathname === '/style.css' || url.pathname === '/appearance.js' || url.pathname === '/' || url.pathname === '/index.html') {
+  if (url.pathname.endsWith('.js') || url.pathname.endsWith('.css') || url.pathname === '/' || url.pathname === '/index.html') {
     event.respondWith(
       fetch(event.request)
         .then((networkResponse) => {
