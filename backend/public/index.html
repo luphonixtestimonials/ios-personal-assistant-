@@ -287,7 +287,12 @@
           </div>
         </div>
 
-        <h2 class="tasks-hero-title">Your <strong>tasks</strong></h2>
+        <div class="warm-hero-header-row">
+          <h2 class="tasks-hero-title">Your <strong>tasks</strong></h2>
+          <button type="button" class="tasks-terracotta-fab hero-upside-fab" id="btn-tasks-fab" aria-label="Create New Task" title="New Task">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+        </div>
 
         <!-- Search Pill -->
         <div class="search-input-wrapper tasks-search-wrap">
@@ -326,13 +331,6 @@
           <div class="tasks-weekly-track" aria-hidden="true">
             <div class="tasks-weekly-fill" id="tasks-weekly-bar-fill" style="width: 0%;"></div>
           </div>
-        </div>
-
-        <!-- Terracotta Floating Add Button -->
-        <div class="tasks-fab-row">
-          <button type="button" class="tasks-terracotta-fab" id="btn-tasks-fab" aria-label="Create New Task" title="New Task">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          </button>
         </div>
       </section>
 
@@ -431,7 +429,12 @@
           </div>
         </div>
 
-        <h2 class="rem-hero-title">Stay on <strong>schedule.</strong></h2>
+        <div class="warm-hero-header-row">
+          <h2 class="rem-hero-title">Stay on <strong>schedule.</strong></h2>
+          <button type="button" class="tasks-terracotta-fab hero-upside-fab" id="btn-rem-add-fab" aria-label="New Reminder" title="New Reminder">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+        </div>
 
         <!-- Segmented Filter Pills -->
         <div class="tasks-seg-row rem-seg-row" id="reminders-filter-bar">
@@ -475,13 +478,10 @@
           <!-- Dynamically populated -->
         </div>
 
-        <!-- Bottom Action Bar (+ Add reminder pill & Terracotta + button) -->
+        <!-- Bottom Action Bar (+ Add reminder pill) -->
         <div class="rem-bottom-bar">
           <button type="button" class="rem-add-pill" id="btn-rem-add-pill">
             <span aria-hidden="true">+</span> Add reminder
-          </button>
-          <button type="button" class="tasks-terracotta-fab" id="btn-rem-add-fab" aria-label="New Reminder" title="New Reminder">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           </button>
         </div>
       </section>
@@ -750,7 +750,12 @@
             </div>
           </div>
 
-          <h2 class="notes-hero-title">Your <strong>notes</strong></h2>
+          <div class="warm-hero-header-row">
+            <h2 class="notes-hero-title">Your <strong>notes</strong></h2>
+            <button type="button" class="tasks-terracotta-fab hero-upside-fab" id="btn-notes-new" title="Create New Note" aria-label="New Note">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+          </div>
 
           <!-- Search Pill & Recent Sort Dropdown -->
           <div class="notes-search-sort-row">
@@ -802,13 +807,6 @@
             <p class="notes-empty-desc">Capture your first brilliant thought or study note.</p>
             <button type="button" class="btn-primary" id="btn-empty-create-note" style="margin-top: 12px; width: auto; padding: 10px 24px;">
               <i class="fa-solid fa-plus" style="margin-right: 6px;"></i> Create Note
-            </button>
-          </div>
-
-          <!-- Warm Terracotta Add Note FAB -->
-          <div class="tasks-fab-row">
-            <button type="button" class="tasks-terracotta-fab" id="btn-notes-new" title="Create New Note" aria-label="New Note">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             </button>
           </div>
         </div>
@@ -966,6 +964,15 @@
           </div>
           <i class="fa-solid fa-chevron-right settings-row-chevron"></i>
         </button>
+
+        <!-- Offline Alert Banner (Shown dynamically when offline) -->
+        <div class="settings-offline-banner hidden" id="settings-offline-banner">
+          <i class="fa-solid fa-wifi"></i>
+          <div>
+            <div class="offline-title">You&apos;re offline</div>
+            <div class="offline-sub">Changes will sync when you reconnect.</div>
+          </div>
+        </div>
 
         <!-- Appearance Segmented Control -->
         <div class="settings-sec-block">
@@ -1238,6 +1245,227 @@
         <div id="notif-list" class="notif-grouped-list"></div>
       </section>
 
+      <!-- ================= VIEW 9: FRIENDS & DELEGATION ================= -->
+      <section class="view-section" id="view-friends">
+        <div class="warm-top-bar">
+          <button aria-label="Back to Dashboard" class="warm-icon-btn view-back-btn" data-back="dashboard" title="Back to Dashboard"><i class="fa-solid fa-arrow-left"></i></button>
+          <span class="warm-top-title">Friends</span>
+          <button aria-label="Add friend" class="warm-icon-btn" id="btn-friends-add-open" title="Add Friend"><i class="fa-solid fa-user-plus"></i></button>
+        </div>
+
+        <h1 class="warm-hero-heading">Better <strong>together.</strong></h1>
+
+        <!-- Search Pill -->
+        <div class="notes-search-box friends-search-wrap">
+          <i class="fa-solid fa-magnifying-glass search-leading-icon" aria-hidden="true"></i>
+          <input type="search" class="form-input search-input" id="friends-search-input" placeholder="Find a friend..." autocomplete="off">
+        </div>
+
+        <!-- Segmented Switch: Friends | Requests -->
+        <div class="friends-seg-strip" id="friends-tab-strip">
+          <button type="button" class="friends-seg-tab active" data-friends-tab="friends">Friends</button>
+          <button type="button" class="friends-seg-tab" data-friends-tab="requests">Requests &middot; <span id="friends-requests-count">0</span></button>
+        </div>
+
+        <!-- Tab 1: Friends & Task Delegation -->
+        <div id="friends-tab-panel">
+          <div class="friends-sec-head">
+            <h3 class="friends-sec-title">Your friends</h3>
+            <span class="friends-sec-count" id="friends-page-count-label">0 friends</span>
+          </div>
+
+          <div id="friends-list-container" class="friends-rows-list"></div>
+
+          <div class="friends-sec-head" style="margin-top: 22px;">
+            <h3 class="friends-sec-title">Task delegation</h3>
+            <button type="button" class="friends-view-all-btn" id="btn-friends-view-all">View all</button>
+          </div>
+
+          <div class="friends-delegation-grid">
+            <div class="friends-del-card del-lav" id="friends-card-assigned-by">
+              <div class="friends-del-top">
+                <span class="friends-del-num" id="friends-assigned-by-count">0</span>
+                <i class="fa-solid fa-user-check friends-del-icon" aria-hidden="true"></i>
+              </div>
+              <div class="friends-del-label">Assigned by you</div>
+            </div>
+
+            <div class="friends-del-card del-mint" id="friends-card-assigned-to">
+              <div class="friends-del-top">
+                <span class="friends-del-num" id="friends-assigned-to-count">0</span>
+                <i class="fa-solid fa-user-plus friends-del-icon" aria-hidden="true"></i>
+              </div>
+              <div class="friends-del-label">Assigned to you</div>
+            </div>
+          </div>
+
+          <div id="friends-delegated-list" class="friends-delegated-list"></div>
+        </div>
+
+        <!-- Tab 2: Requests (Friend Requests + Assigned Tasks) -->
+        <div id="friends-requests-panel" class="hidden">
+          <div class="friends-req-subtabs" id="friends-req-subtabs">
+            <button type="button" class="friends-req-subpill active" data-req-subtab="incoming">Incoming &middot; <span id="friends-req-in-count">0</span></button>
+            <button type="button" class="friends-req-subpill" data-req-subtab="sent">Sent &middot; <span id="friends-req-sent-count">0</span></button>
+          </div>
+          <div id="friends-incoming-box">
+            <div id="friends-incoming-list" class="friends-req-cards"></div>
+            <div class="friends-sec-head" style="margin-top: 14px;">
+              <h3 class="friends-sec-title">Assigned to you</h3>
+              <span class="friends-sec-count" id="friends-incoming-label">0 pending</span>
+            </div>
+            <div id="friends-requests-list" class="friends-delegated-list"></div>
+          </div>
+          <div id="friends-sent-box" class="hidden">
+            <div id="friends-sent-list" class="friends-req-cards"></div>
+          </div>
+          <button type="button" class="friends-add-inline-btn" id="btn-friends-requests-add">
+            <i class="fa-solid fa-user-plus"></i> Find &amp; add friends
+          </button>
+        </div>
+      </section>
+
+      <!-- ================= VIEW 10: TASK DETAILS ================= -->
+      <section class="view-section" id="view-task-detail">
+        <div class="warm-top-bar">
+          <button type="button" aria-label="Back to Tasks" class="warm-icon-btn" id="btn-td-back"><i class="fa-solid fa-arrow-left"></i></button>
+          <span class="warm-top-title">Task details</span>
+          <div class="notes-more-wrap">
+            <button type="button" aria-label="Task options" class="warm-icon-btn" id="btn-td-more"><i class="fa-solid fa-ellipsis"></i></button>
+            <div class="task-context-menu td-more-menu hidden" id="td-more-menu">
+              <button type="button" class="task-ctx-item" id="btn-td-menu-duplicate"><i class="fa-regular fa-copy"></i> Duplicate task</button>
+              <button type="button" class="task-ctx-item danger" id="btn-td-menu-delete"><i class="fa-solid fa-trash-can"></i> Delete task</button>
+            </div>
+          </div>
+        </div>
+
+        <h1 class="td-hero-title" id="td-title">Task title</h1>
+        <div class="td-status-wrap">
+          <span class="friends-status-pill tone-cream" id="td-status-pill">In progress</span>
+        </div>
+
+        <div class="td-meta-list">
+          <button type="button" class="td-meta-row" id="td-due-row">
+            <div class="td-meta-left"><i class="fa-regular fa-calendar"></i> <span>Due date</span></div>
+            <div class="td-meta-right"><span id="td-due-val">Today</span> <i class="fa-solid fa-chevron-right"></i></div>
+          </button>
+          <button type="button" class="td-meta-row" id="td-cat-row">
+            <div class="td-meta-left"><i class="fa-solid fa-briefcase" id="td-cat-icon"></i> <span>Category</span></div>
+            <div class="td-meta-right"><span id="td-cat-val">Work</span> <i class="fa-solid fa-chevron-right"></i></div>
+          </button>
+          <button type="button" class="td-meta-row" id="td-prio-row">
+            <div class="td-meta-left"><i class="fa-solid fa-signal"></i> <span>Priority</span></div>
+            <div class="td-meta-right"><span class="td-prio-badge prio-medium" id="td-prio-pill">Medium</span> <i class="fa-solid fa-chevron-right"></i></div>
+          </button>
+          <button type="button" class="td-meta-row" id="td-assign-row">
+            <div class="td-meta-left"><i class="fa-regular fa-user"></i> <span>Assigned to</span></div>
+            <div class="td-meta-right">
+              <span class="task-assign-avatar td-avatar" id="td-assign-avatar"><i class="fa-regular fa-user"></i></span>
+              <span id="td-assign-val">Myself</span>
+              <i class="fa-solid fa-chevron-right"></i>
+            </div>
+          </button>
+        </div>
+
+        <div class="td-desc-section">
+          <label class="task-field-label">Description</label>
+          <div class="td-desc-box" id="td-desc-box">No description added.</div>
+        </div>
+
+        <div class="td-footer-actions">
+          <button type="button" class="btn-primary task-warm-submit-btn" id="btn-td-toggle-complete">Mark complete</button>
+          <button type="button" class="btn-secondary td-edit-btn" id="btn-td-edit">Edit task</button>
+        </div>
+      </section>
+
+      <!-- ================= VIEW 11: SHARED TASK DELEGATION DETAIL ================= -->
+      <section class="view-section" id="view-delegation-detail">
+        <div class="warm-top-bar">
+          <button type="button" aria-label="Back to Friends" class="warm-icon-btn" id="btn-dd-back"><i class="fa-solid fa-arrow-left"></i></button>
+          <span class="warm-top-title">Delegation</span>
+          <span style="width:38px;" aria-hidden="true"></span>
+        </div>
+
+        <h1 class="warm-hero-heading">Shared <strong>task.</strong></h1>
+
+        <div class="dd-summary-card">
+          <span class="dd-task-icon-tile"><i class="fa-regular fa-square-check"></i></span>
+          <div class="dd-summary-body">
+            <div class="dd-summary-title" id="dd-task-title">Review client feedback</div>
+            <div class="dd-summary-meta" id="dd-task-meta">Today &middot; Work</div>
+          </div>
+          <span class="friends-status-pill tone-cream" id="dd-status-pill">In progress</span>
+        </div>
+
+        <div class="dd-people-list">
+          <div class="dd-person-row">
+            <span class="dd-role-label">Assigned by</span>
+            <span class="friend-warm-avatar tone-cream dd-avatar" id="dd-by-avatar">DK</span>
+            <div class="dd-person-info">
+              <div class="friend-warm-name" id="dd-by-name">Dhyey</div>
+              <div class="friend-warm-sub" id="dd-by-sub">@dhyey</div>
+            </div>
+          </div>
+          <div class="dd-person-row">
+            <span class="dd-role-label">Assigned to</span>
+            <span class="friend-warm-avatar tone-mint dd-avatar" id="dd-to-avatar">AC</span>
+            <div class="dd-person-info">
+              <div class="friend-warm-name" id="dd-to-name">Alex Chen</div>
+              <div class="friend-warm-sub" id="dd-to-sub">@alex</div>
+            </div>
+          </div>
+          <div class="dd-person-row dd-due-row">
+            <span class="dd-role-label"><i class="fa-regular fa-calendar"></i> Due date</span>
+            <span class="dd-due-val" id="dd-due-val">Tomorrow</span>
+          </div>
+        </div>
+
+        <h3 class="friends-sec-title" style="margin: 18px 0 10px;">Timeline</h3>
+        <div class="dd-timeline" id="dd-timeline"></div>
+
+        <div class="td-footer-actions" style="margin-top: 20px;">
+          <button type="button" class="btn-primary task-warm-submit-btn" id="btn-dd-view-task">View task &rarr;</button>
+        </div>
+      </section>
+
+      <!-- ================= VIEW 12: EDIT PROFILE ================= -->
+      <section class="view-section" id="view-profile">
+        <div class="warm-top-bar">
+          <button type="button" aria-label="Back to Settings" class="warm-icon-btn" id="btn-profile-back"><i class="fa-solid fa-arrow-left"></i></button>
+          <span class="warm-top-title">Edit Profile</span>
+          <span style="width:38px;" aria-hidden="true"></span>
+        </div>
+
+        <h1 class="warm-hero-heading">Your <strong>profile.</strong></h1>
+
+        <div class="profile-avatar-hero">
+          <div class="profile-avatar-circle" id="profile-avatar-preview">DK</div>
+          <span class="profile-avatar-hint" id="profile-handle-label">@dhyey</span>
+        </div>
+
+        <form id="form-edit-profile" class="task-modal-form">
+          <div class="form-group">
+            <label class="form-label task-field-label" for="profile-name-input">Name</label>
+            <input type="text" class="form-input task-warm-input" id="profile-name-input" placeholder="Dhyey" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label task-field-label" for="profile-username-input">Username</label>
+            <input type="text" class="form-input task-warm-input" id="profile-username-input" placeholder="dhyey">
+          </div>
+          <div class="form-group">
+            <label class="form-label task-field-label" for="profile-email-input">Email</label>
+            <input type="email" class="form-input task-warm-input" id="profile-email-input" readonly>
+          </div>
+          <div class="form-group">
+            <label class="form-label task-field-label" for="profile-bio-input">About <span class="task-label-opt">(optional)</span></label>
+            <textarea class="form-input form-textarea task-warm-textarea" id="profile-bio-input" placeholder="Productivity, focus, and calm work." rows="2"></textarea>
+          </div>
+          <div class="task-modal-footer-cta">
+            <button type="submit" class="btn-primary task-warm-submit-btn" id="btn-save-profile">Save changes</button>
+          </div>
+        </form>
+      </section>
+
       <!-- Bottom Spacer to guarantee zero content blockage by the floating navbar -->
       <div class="bottom-nav-spacer" aria-hidden="true"></div>
     </main>
@@ -1343,7 +1571,7 @@
           <span class="orbit-label">Settings</span>
         </button>
 
-        <button type="button" class="circular-orbit-item qa-grid-tile tile-apricot" data-action="friends" title="Friends">
+        <button type="button" class="circular-orbit-item qa-grid-tile tile-apricot" data-view="friends" title="Friends">
           <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           <span class="orbit-label">Friends</span>
         </button>
@@ -1352,6 +1580,37 @@
           <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
           <span class="orbit-label">New task</span>
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hold & Drag Radial Dial Menu (Huly-style Ring + Tactile Hub) -->
+  <div class="radial-dial-overlay" id="radial-dial-overlay" aria-hidden="true">
+    <div class="radial-dial-stage" id="radial-dial-stage" role="menu" aria-label="Radial Quick Navigation Dial">
+      <svg class="radial-dial-svg" id="radial-dial-svg" viewBox="0 0 320 320" width="320" height="320" aria-hidden="true">
+        <defs>
+          <filter id="radial-ring-shadow" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#0b0a12" flood-opacity="0.32" />
+          </filter>
+        </defs>
+        <g id="radial-dial-sectors" filter="url(#radial-ring-shadow)"></g>
+      </svg>
+
+      <!-- Tactile Center Hub -->
+      <div class="radial-dial-hub" id="radial-dial-hub">
+        <div class="radial-dial-hub-inner">
+          <div class="radial-dial-hub-icon" id="radial-dial-hub-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="15" x2="17" y2="15"/></svg>
+          </div>
+          <div class="radial-dial-hub-label" id="radial-dial-hub-label">Menu</div>
+          <div class="radial-dial-hub-sub" id="radial-dial-hub-sub">Drag to select</div>
+        </div>
+      </div>
+
+      <!-- Bottom Brand Notch (Thumb Entry / Cancel Zone) -->
+      <div class="radial-dial-notch" id="radial-dial-notch" aria-hidden="true">
+        <img src="/icons/apple-touch-icon.png?v=3" alt="" class="radial-notch-logo">
+        <span class="radial-notch-text">synvy</span>
       </div>
     </div>
   </div>
@@ -1450,53 +1709,208 @@
 
         <div class="task-modal-footer-cta">
           <button type="submit" class="btn-primary task-warm-submit-btn" id="btn-save-task">Create task</button>
+          <button type="button" class="btn-secondary task-warm-delete-btn hidden" id="btn-delete-task-modal">Delete task</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Modal 2: Add / Edit Reminder -->
-  <div class="modal-overlay" id="modal-reminder">
-    <div class="modal-sheet">
-      <div class="modal-handle"></div>
-      <h3 class="modal-title" id="reminder-modal-title">New Reminder</h3>
-      <form id="form-add-reminder">
+  <!-- Modal 2: Add / Edit Reminder (Warm Full Sheet) -->
+  <div class="modal-overlay warm-task-modal-overlay" id="modal-reminder">
+    <div class="modal-sheet warm-task-modal-sheet">
+      <div class="warm-top-bar task-modal-topbar">
+        <button type="button" class="warm-icon-btn modal-close-btn" aria-label="Back"><i class="fa-solid fa-arrow-left"></i></button>
+        <h3 class="modal-title warm-top-title" id="reminder-modal-title">New reminder</h3>
+        <span style="width:38px;" aria-hidden="true"></span>
+      </div>
+
+      <h2 class="task-modal-hero" id="rem-modal-hero">Set a <strong>reminder.</strong></h2>
+
+      <form id="form-add-reminder" class="task-modal-form">
         <div class="form-group">
-          <label class="form-label" for="reminder-title-input">Reminder Title *</label>
-          <input type="text" class="form-input" id="reminder-title-input" placeholder="e.g. Plan Tomorrow Priorities" required>
+          <label class="form-label task-field-label" for="reminder-title-input">Title *</label>
+          <input type="text" class="form-input task-warm-input" id="reminder-title-input" placeholder="Drink water" required>
         </div>
+
         <div class="form-group">
-          <label class="form-label" for="reminder-time-input">Time</label>
-          <input type="time" class="form-input" id="reminder-time-input" required>
+          <label class="form-label task-field-label" for="reminder-date-input">Date</label>
+          <div class="task-selector-row" id="btn-rem-date-row">
+            <div class="task-selector-left">
+              <i class="fa-regular fa-calendar task-selector-icon"></i>
+              <span id="rem-date-display">Today</span>
+            </div>
+            <span class="task-due-edit-btn">Edit</span>
+          </div>
+          <input type="date" class="form-input task-warm-input hidden" id="reminder-date-input" style="margin-top:8px;">
         </div>
+
         <div class="form-group">
-          <label class="form-label" for="reminder-recurring-select">Recurrence</label>
-          <select class="form-select" id="reminder-recurring-select">
+          <label class="form-label task-field-label" for="reminder-time-input">Time</label>
+          <div class="task-selector-row" id="btn-rem-time-row">
+            <div class="task-selector-left">
+              <i class="fa-regular fa-clock task-selector-icon"></i>
+              <span id="rem-time-display">9:00 AM</span>
+            </div>
+            <span class="task-due-edit-btn">Edit</span>
+          </div>
+          <input type="time" class="form-input task-warm-input hidden" id="reminder-time-input" value="09:00" required style="margin-top:8px;">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label task-field-label">Repeat</label>
+          <button type="button" class="task-selector-row" id="btn-rem-repeat-open">
+            <div class="task-selector-left">
+              <i class="fa-solid fa-arrows-rotate task-selector-icon"></i>
+              <span id="rem-repeat-display">Daily</span>
+            </div>
+            <i class="fa-solid fa-chevron-right task-selector-chevron"></i>
+          </button>
+          <select class="form-select hidden" id="reminder-recurring-select">
             <option value="daily">Daily</option>
             <option value="weekly">Weekly</option>
-            <option value="once">Once</option>
+            <option value="weekdays">Weekdays</option>
+            <option value="monthly">Monthly</option>
+            <option value="once">Never</option>
           </select>
         </div>
-        <button type="submit" class="btn-primary" id="btn-save-reminder">Create Reminder</button>
-        <button type="button" class="btn-secondary hidden" id="btn-delete-reminder-modal" style="color: var(--red); margin-top: 8px;">Delete Reminder</button>
-        <button type="button" class="btn-secondary modal-close-btn">Cancel</button>
+
+        <div class="form-group">
+          <label class="form-label task-field-label">Notifications</label>
+          <div class="task-selector-row">
+            <div class="task-selector-left">
+              <i class="fa-regular fa-bell task-selector-icon"></i>
+              <span>Send a notification</span>
+            </div>
+            <label class="note-toggle-switch notif-push-switch">
+              <input type="checkbox" id="reminder-notify-toggle" checked aria-label="Send a notification">
+              <span class="note-switch-slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="task-modal-footer-cta">
+          <button type="submit" class="btn-primary task-warm-submit-btn" id="btn-save-reminder">Create reminder</button>
+          <button type="button" class="btn-secondary task-warm-delete-btn hidden" id="btn-delete-reminder-modal">Delete reminder</button>
+        </div>
       </form>
     </div>
   </div>
 
-  <!-- Modal 3: Custom Water Intake -->
-  <div class="modal-overlay" id="modal-water">
-    <div class="modal-sheet">
+  <!-- Modal 2b: Repeat Reminder Picker Sheet -->
+  <div class="modal-overlay" id="modal-repeat-picker">
+    <div class="modal-sheet warm-modal-sheet">
       <div class="modal-handle"></div>
-      <h3 class="modal-title">Custom Water Intake</h3>
+      <h3 class="warm-sheet-title">Repeat reminder</h3>
+      <div class="warm-radio-list" id="repeat-picker-list">
+        <button type="button" class="warm-radio-row" data-repeat-val="once"><span>Never</span><span class="warm-radio-dot"></span></button>
+        <button type="button" class="warm-radio-row active" data-repeat-val="daily"><span>Daily</span><span class="warm-radio-dot"></span></button>
+        <button type="button" class="warm-radio-row" data-repeat-val="weekdays"><span>Weekdays</span><span class="warm-radio-dot"></span></button>
+        <button type="button" class="warm-radio-row" data-repeat-val="weekly"><span>Weekly</span><span class="warm-radio-dot"></span></button>
+        <button type="button" class="warm-radio-row" data-repeat-val="monthly"><span>Monthly</span><span class="warm-radio-dot"></span></button>
+      </div>
+      <button type="button" class="btn-primary task-warm-submit-btn" id="btn-repeat-done" style="margin-top:12px;">Done</button>
+    </div>
+  </div>
+
+  <!-- Modal 3: Log Water Stepper Bottom Sheet -->
+  <div class="modal-overlay" id="modal-water">
+    <div class="modal-sheet warm-modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="warm-sheet-head">
+        <h3 class="warm-sheet-title">Log water</h3>
+        <button type="button" class="warm-sheet-close modal-close-btn" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+      </div>
       <form id="form-custom-water">
-        <div class="form-group">
-          <label class="form-label" for="custom-water-amount">Amount (ml) *</label>
-          <input type="number" class="form-input" id="custom-water-amount" min="50" max="2500" step="50" value="350" required>
+        <div class="water-stepper-row">
+          <button type="button" class="water-stepper-btn" id="btn-water-minus" aria-label="Decrease 50 ml">&minus;</button>
+          <div class="water-stepper-val"><span id="water-stepper-display">250</span> <small>ml</small></div>
+          <button type="button" class="water-stepper-btn" id="btn-water-plus" aria-label="Increase 50 ml">+</button>
         </div>
-        <button type="submit" class="btn-primary" id="btn-save-custom-water">Log Water</button>
-        <button type="button" class="btn-secondary modal-close-btn">Cancel</button>
+        <input type="number" class="hidden" id="custom-water-amount" min="50" max="2500" step="50" value="250" required>
+        <div class="water-chip-presets" id="water-stepper-chips">
+          <button type="button" class="water-preset-chip" data-step-ml="150">150 ml</button>
+          <button type="button" class="water-preset-chip active" data-step-ml="250">250 ml</button>
+          <button type="button" class="water-preset-chip" data-step-ml="500">500 ml</button>
+          <button type="button" class="water-preset-chip" data-step-ml="750">750 ml</button>
+        </div>
+        <div class="water-time-pill"><i class="fa-regular fa-calendar"></i> <span>Today, now</span></div>
+        <button type="submit" class="btn-primary task-warm-submit-btn" id="btn-save-custom-water">Log water</button>
+        <button type="button" class="btn-secondary warm-sheet-cancel modal-close-btn">Cancel</button>
       </form>
+    </div>
+  </div>
+
+  <!-- Modal 3b: Home Quick Add Sheet -->
+  <div class="modal-overlay" id="modal-quick-add">
+    <div class="modal-sheet warm-modal-sheet">
+      <div class="modal-handle"></div>
+      <h3 class="warm-sheet-title" style="margin-bottom:12px;">Quick add</h3>
+      <div class="qa-sheet-list">
+        <button type="button" class="qa-sheet-row tone-lav" data-qa-action="task"><span class="qa-row-icon"><i class="fa-solid fa-plus"></i></span><span>New task</span><i class="fa-solid fa-chevron-right"></i></button>
+        <button type="button" class="qa-sheet-row tone-cream" data-qa-action="reminder"><span class="qa-row-icon"><i class="fa-regular fa-bell"></i></span><span>New reminder</span><i class="fa-solid fa-chevron-right"></i></button>
+        <button type="button" class="qa-sheet-row tone-blush" data-qa-action="note"><span class="qa-row-icon"><i class="fa-regular fa-note-sticky"></i></span><span>New note</span><i class="fa-solid fa-chevron-right"></i></button>
+        <button type="button" class="qa-sheet-row tone-mint" data-qa-action="water"><span class="qa-row-icon"><i class="fa-solid fa-droplet"></i></span><span>Log water</span><i class="fa-solid fa-chevron-right"></i></button>
+      </div>
+      <button type="button" class="btn-secondary warm-sheet-cancel modal-close-btn" style="margin-top:12px;">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Modal 3c: Select Friend Sheet -->
+  <div class="modal-overlay" id="modal-select-friend">
+    <div class="modal-sheet warm-modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="warm-sheet-head">
+        <span class="warm-sheet-kicker">SELECT FRIEND</span>
+        <button type="button" class="warm-sheet-close modal-close-btn" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="notes-search-box" style="margin-bottom:12px;">
+        <i class="fa-solid fa-magnifying-glass search-leading-icon" aria-hidden="true"></i>
+        <input type="search" class="form-input search-input" id="select-friend-search" placeholder="Search friends..." autocomplete="off">
+      </div>
+      <div class="warm-radio-list" id="select-friend-list" style="max-height:240px;overflow-y:auto;"></div>
+      <button type="button" class="btn-primary task-warm-submit-btn" id="btn-select-friend-confirm" style="margin-top:12px;">Assign task</button>
+    </div>
+  </div>
+
+  <!-- Modal 3d: Notes Action Menu Bottom Sheet -->
+  <div class="modal-overlay" id="modal-note-actions">
+    <div class="modal-sheet warm-modal-sheet">
+      <div class="modal-handle"></div>
+      <h3 class="warm-sheet-title" id="note-action-sheet-title" style="margin-bottom:12px;">Note actions</h3>
+      <div class="warm-sheet-actions-list">
+        <button type="button" class="warm-sheet-action-row" data-note-sheet-act="edit"><i class="fa-solid fa-pen"></i><span>Edit</span><i class="fa-solid fa-chevron-right"></i></button>
+        <button type="button" class="warm-sheet-action-row" data-note-sheet-act="pin"><i class="fa-solid fa-thumbtack"></i><span id="note-sheet-pin-label">Pin note</span><i class="fa-solid fa-chevron-right"></i></button>
+        <button type="button" class="warm-sheet-action-row" data-note-sheet-act="share"><i class="fa-solid fa-share-nodes"></i><span>Share</span><i class="fa-solid fa-chevron-right"></i></button>
+        <button type="button" class="warm-sheet-action-row" data-note-sheet-act="duplicate"><i class="fa-regular fa-copy"></i><span>Duplicate</span><i class="fa-solid fa-chevron-right"></i></button>
+        <button type="button" class="warm-sheet-action-row danger" data-note-sheet-act="delete"><i class="fa-regular fa-trash-can"></i><span>Delete</span><i class="fa-solid fa-chevron-right"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3e: Connect Siri Bottom Sheet -->
+  <div class="modal-overlay" id="modal-siri-setup">
+    <div class="modal-sheet warm-modal-sheet">
+      <div class="modal-handle"></div>
+      <h3 class="warm-sheet-title" style="margin-bottom:14px;">Connect Siri</h3>
+      <div class="siri-connect-steps">
+        <div class="siri-step-row"><span class="siri-step-num tone-lav">1</span><div><div class="siri-step-title">Add Shortcut</div><div class="siri-step-sub">Create a new shortcut in the Apple Shortcuts app.</div></div></div>
+        <div class="siri-step-row"><span class="siri-step-num tone-cream">2</span><div><div class="siri-step-title">Choose action</div><div class="siri-step-sub">Tap any SYNVY shortcut to copy its webhook URL.</div></div></div>
+        <div class="siri-step-row"><span class="siri-step-num tone-mint">3</span><div><div class="siri-step-title">Add to Siri</div><div class="siri-step-sub">Paste in &ldquo;Get Contents of URL&rdquo; and use your voice.</div></div></div>
+      </div>
+      <button type="button" class="btn-primary task-warm-submit-btn" id="btn-siri-setup-open-builder" style="margin-top:14px;">Add shortcut</button>
+      <button type="button" class="btn-secondary warm-sheet-cancel modal-close-btn">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Modal 3f: Reusable Confirmation Dialog (Delete / Reset) -->
+  <div class="modal-overlay warm-confirm-overlay" id="modal-confirm">
+    <div class="warm-confirm-dialog">
+      <h3 class="warm-confirm-title" id="confirm-modal-title">Delete item?</h3>
+      <p class="warm-confirm-desc" id="confirm-modal-desc">This item will be permanently deleted. This action can&apos;t be undone.</p>
+      <div class="warm-confirm-actions">
+        <button type="button" class="warm-confirm-cancel" id="btn-confirm-cancel">Cancel</button>
+        <button type="button" class="warm-confirm-delete" id="btn-confirm-accept">Delete</button>
+      </div>
     </div>
   </div>
 
@@ -1641,114 +2055,82 @@
 
   <!-- Modal 6: User Profile & Session -->
   <div class="modal-overlay" id="modal-account">
-    <div class="modal-sheet auth-modal-sheet">
+    <div class="modal-sheet warm-modal-sheet">
       <div class="modal-handle"></div>
-      <div class="auth-header-wrapper" style="margin-bottom: 14px;">
-        <div class="auth-header-badge" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.2) 0%, rgba(0, 210, 255, 0.2) 100%); border-color: rgba(0, 210, 255, 0.4);">
-          <span id="account-avatar-char" style="font-size: 22px; font-weight: 800; color: var(--accent);">D</span>
-        </div>
-        <h3 class="auth-main-title" id="account-name-val">Dhyey</h3>
-        <p class="auth-subtitle" id="account-email-val">dhyey@synvy.local</p>
-        <div style="font-size: 13px; color: var(--accent-cyan); font-weight: 700; font-family: monospace; margin-top: 4px;" id="account-handle-val">@dhyey</div>
+      <div class="friends-modal-head" style="margin-bottom: 14px;">
+        <div class="friends-modal-badge" style="border-radius:50%;"><span id="account-avatar-char" style="font-size: 19px; font-weight: 700;">D</span></div>
+        <h3 class="warm-sheet-title" id="account-name-val">Dhyey</h3>
+        <p style="font-size: 13px; color: var(--muted); margin: 2px 0;" id="account-email-val">dhyey@synvy.local</p>
+        <div style="font-size: 12.5px; color: var(--accent); font-weight: 600;" id="account-handle-val">@dhyey</div>
       </div>
 
-      <div class="glass-card" style="margin-bottom: 16px; background: rgba(15, 23, 42, 0.6); border-color: rgba(255, 255, 255, 0.08);">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-          <span style="font-size: 12px; color: var(--text-muted); font-weight: 600;">Cloud Synchronization</span>
-          <span class="ring-percentage-pill" style="font-size: 11px; background: rgba(16, 185, 129, 0.15); color: var(--accent); border: 1px solid rgba(16, 185, 129, 0.3);">
-            ● Active (Turso DB)
-          </span>
+      <div class="friends-handle-card" style="margin-bottom: 14px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+          <span style="font-size: 12px; color: var(--muted); font-weight: 500;">Cloud sync</span>
+          <span class="ring-percentage-pill" style="font-size: 11px;">● Active</span>
         </div>
-        <div style="font-size: 11px; color: var(--text-sub); border-top: 1px solid rgba(255,255,255,0.06); padding-top: 8px; display: flex; justify-content: space-between;">
-          <span>Account ID:</span>
-          <span id="account-id-val" style="font-family: monospace; color: var(--muted);">dhyey</span>
+        <div style="font-size: 11px; color: var(--muted); display: flex; justify-content: space-between;">
+          <span>Account ID</span>
+          <span id="account-id-val" style="font-family: monospace;">dhyey</span>
         </div>
       </div>
 
-      <button type="button" class="btn-secondary" id="btn-logout" style="width: 100%; height: 44px; border-radius: 14px; color: #FB7185; border-color: rgba(251, 113, 133, 0.35); background: rgba(251, 113, 133, 0.08); font-weight: 700; font-size: 14px; margin-bottom: 8px; cursor: pointer;">
-        Sign Out of Account
-      </button>
-      <button type="button" class="btn-ghost-cancel modal-close-btn">Close</button>
+      <button type="button" class="btn-primary task-warm-submit-btn" id="btn-open-edit-profile" style="margin-bottom: 8px;">Edit profile</button>
+      <button type="button" class="btn-secondary task-warm-delete-btn" id="btn-logout" style="margin-bottom: 8px;">Sign out</button>
+      <button type="button" class="btn-secondary warm-sheet-cancel modal-close-btn">Close</button>
     </div>
   </div>
 
-  <!-- Modal 7: Friends & Task Collaboration -->
+  <!-- Modal 7: Find Your People / Add Friends Sheet -->
   <div class="modal-overlay" id="modal-friends">
-    <div class="modal-sheet" style="max-height: 85vh; overflow-y: auto;">
+    <div class="modal-sheet warm-modal-sheet" style="max-height: 88vh; overflow-y: auto;">
       <div class="modal-handle"></div>
-      <div class="auth-header-wrapper" style="margin-bottom: 12px;">
-        <div class="auth-header-badge" style="background: linear-gradient(135deg, rgba(0,210,255,0.2), rgba(59,130,246,0.2)); border-color: rgba(0,210,255,0.4);">
-          <i class="fa-solid fa-user-group" style="font-size: 20px; color: var(--accent);"></i>
-        </div>
-        <h3 class="auth-main-title">Friends & Task Delegation</h3>
-        <p class="auth-subtitle">Add friends by their unique username to assign tasks to each other.</p>
+      <div class="warm-sheet-head" style="margin-bottom: 4px;">
+        <span class="warm-sheet-kicker">Add Friend</span>
+        <button type="button" class="warm-sheet-close modal-close-btn" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
       </div>
+      <h2 class="task-modal-hero" style="margin-bottom: 12px; font-size: 26px;">Find your <strong>people.</strong></h2>
 
       <!-- Current User Unique Username Card -->
-      <div class="glass-card" style="margin-bottom: 16px; background: rgba(14, 165, 233, 0.08); border-color: rgba(14, 165, 233, 0.28); padding: 12px 14px;">
-        <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-cyan); font-weight: 700; margin-bottom: 4px;">
-          Your Unique Username Handle
-        </div>
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <span style="font-size: 18px; font-weight: 800; color: #FFFFFF; font-family: monospace;" id="my-unique-handle">@dhyey</span>
-            <span class="badge" style="background: rgba(16, 185, 129, 0.2); color: var(--accent); font-size: 10px; padding: 2px 8px; border-radius: 999px;">Active</span>
-          </div>
-          <button type="button" class="btn-secondary" id="btn-copy-my-handle" style="padding: 6px 12px; font-size: 12px; height: 32px; border-radius: 8px; display: flex; align-items: center; gap: 6px; cursor: pointer;" title="Copy unique handle">
-            <i class="fa-regular fa-copy"></i>
-            <span>Copy</span>
+      <div class="friends-handle-card">
+        <div class="friends-handle-kicker">Your unique username</div>
+        <div class="friends-handle-row">
+          <span class="friends-handle-value" id="my-unique-handle">@dhyey</span>
+          <button type="button" class="friends-copy-btn" id="btn-copy-my-handle" title="Copy unique handle">
+            <i class="fa-regular fa-copy"></i> Copy
           </button>
-        </div>
-        <div style="font-size: 11px; color: var(--text-muted); margin-top: 6px;">
-          Share this handle with friends so they can add you and assign tasks to you.
         </div>
       </div>
 
-      <!-- Add Friend Form -->
-      <form id="form-add-friend" style="margin-bottom: 16px;">
-        <div class="form-group" style="margin-bottom: 10px;">
-          <label class="form-label" for="friend-username-input">Add Friend by Unique Username</label>
-          <div class="input-icon-wrapper">
-            <span class="input-leading-icon" style="color: var(--accent-cyan);"><i class="fa-solid fa-at"></i></span>
-            <input type="text" class="form-input with-icon" id="friend-username-input" placeholder="e.g. alex or keval" required autocomplete="off">
-          </div>
+      <!-- Search Directory / Add Form -->
+      <form id="form-add-friend" style="margin-bottom: 12px;">
+        <div class="notes-search-box" style="margin-bottom: 8px;">
+          <i class="fa-solid fa-magnifying-glass search-leading-icon" aria-hidden="true"></i>
+          <input type="text" class="form-input search-input" id="friend-username-input" placeholder="Search by name, email or @username..." required autocomplete="off">
         </div>
-        <button type="submit" class="btn-primary" id="btn-submit-add-friend" style="height: 42px; font-size: 14px;">
-          <i class="fa-solid fa-user-plus" style="margin-right: 6px;"></i> Add Friend
+        <button type="submit" class="btn-primary settings-save-btn" id="btn-submit-add-friend">
+          <i class="fa-solid fa-user-plus" style="margin-right: 6px;"></i> Add friend
         </button>
       </form>
 
-      <!-- Quick Demo Add Suggestions -->
-      <div style="margin-bottom: 16px;">
-        <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase; font-weight: 600;">
-          Quick Test Friends (Click to add):
-        </div>
-        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-          <button type="button" class="quick-add-friend-chip" data-username="alex" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: var(--fg); padding: 6px 12px; border-radius: 999px; font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 6px;">
-            <i class="fa-solid fa-user" style="font-size: 10px; color: var(--accent);"></i> @alex
-          </button>
-          <button type="button" class="quick-add-friend-chip" data-username="keval" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: var(--fg); padding: 6px 12px; border-radius: 999px; font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 6px;">
-            <i class="fa-solid fa-user" style="font-size: 10px; color: var(--accent);"></i> @keval
-          </button>
-          <button type="button" class="quick-add-friend-chip" data-username="sarah" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: var(--fg); padding: 6px 12px; border-radius: 999px; font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 6px;">
-            <i class="fa-solid fa-user" style="font-size: 10px; color: #F472B6;"></i> @sarah
-          </button>
+      <!-- Live Directory Search Results + Suggestions -->
+      <div id="friends-search-results" class="friends-search-results" style="margin-bottom: 12px;"></div>
+
+      <div style="margin-bottom: 14px;">
+        <div style="font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 500;">Suggested collaborators</div>
+        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+          <button type="button" class="quick-add-friend-chip friends-suggest-chip" data-username="alex">@alex</button>
+          <button type="button" class="quick-add-friend-chip friends-suggest-chip" data-username="keval">@keval</button>
+          <button type="button" class="quick-add-friend-chip friends-suggest-chip" data-username="sarah">@sarah</button>
         </div>
       </div>
 
-      <!-- Connected Friends List -->
-      <div class="section-header" style="margin: 0 0 8px 0;">
-        <h4 style="font-size: 13px; font-weight: 700; color: var(--fg); margin: 0;">
-          Connected Friends (<span id="friends-count">0</span>)
-        </h4>
+      <div class="friends-sec-head" style="margin-bottom: 8px;">
+        <h4 style="font-size: 13.5px; font-weight: 600; color: var(--fg); margin: 0;">Connected (<span id="friends-count">0</span>)</h4>
       </div>
-      <div id="friends-list-container" style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px;">
-        <div style="font-size: 12px; color: var(--text-muted); text-align: center; padding: 16px 0;">
-          No friends added yet. Add someone above using their @username!
-        </div>
-      </div>
+      <div id="friends-manage-list" style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px;"></div>
 
-      <button type="button" class="btn-ghost-cancel modal-close-btn">Close</button>
+      <button type="button" class="btn-secondary warm-sheet-cancel modal-close-btn">Done</button>
     </div>
   </div>
 

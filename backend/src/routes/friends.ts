@@ -167,25 +167,150 @@ friendsApp.delete('/:friendId', async (c) => {
   }
 });
 
-// GET /api/friends/search?q=... - Search registered users by handle or name
+// GET /api/friends/requests - List pending incoming and sent friend requests
+friendsApp.get('/requests', async (c) => {
+  const userId = c.get('userId');
+  try {
+    const [incomingRes, sentRes] = await Promise.all([
+      db.execute({
+        sql: `SELECT f.id AS request_id, f.created_at, u.id AS user_id, u.name, u.username, u.email
+              FROM friends f
+              JOIN users u ON f.user_id = u.id
+              WHERE f.friend_id = ? AND f.status = 'pending'
+              ORDER BY f.created_at DESC`,
+        args: [userId],
+      }),
+      db.execute({
+        sql: `SELECT f.id AS request_id, f.created_at, u.id AS user_id, u.name, u.username, u.email
+              FROM friends f
+              JOIN users u ON f.friend_id = u.id
+              WHERE f.user_id = ? AND f.status = 'pending'
+              ORDER BY f.created_at DESC`,
+        args: [userId],
+      }),
+    ]);
+
+    const formatRow = (r: any) => ({
+      request_id: r.request_id,
+      id: r.user_id,
+      name: r.name,
+      username: r.username || String(r.email).split('@')[0],
+      email: r.email,
+      created_at: r.created_at,
+    });
+
+    return c.json({
+      success: true,
+      incoming: incomingRes.rows.map(formatRow),
+      sent: sentRes.rows.map(formatRow),
+    });
+  } catch (err: any) {
+    console.error('Error fetching friend requests:', err);
+    return c.json({ success: false, error: 'Failed to load friend requests' }, 500);
+  }
+});
+
+// POST /api/friends/requests - Send a pending friend request
+friendsApp.post('/requests', async (c) => {
+  const userId = c.get('userId');
+  const body = await c.req.json().catch(() => ({}));
+  const rawTarget = String(body.username || body.email || '').trim().replace(/^@/, '');
+  if (!rawTarget) {
+    return c.json({ success: false, error: 'Username or email is required' }, 400);
+  }
+
+  try {
+    const findResult = await db.execute({
+      sql: `SELECT id, name, username, email FROM users WHERE LOWER(username) = LOWER(?) OR LOWER(email) = LOWER(?) LIMIT 1`,
+      args: [rawTarget, rawTarget],
+    });
+    if (findResult.rows.length === 0) {
+      return c.json({ success: false, error: `User "@${rawTarget}" not found.` }, 404);
+    }
+    const target = findResult.rows[0];
+    const targetId = String(target.id);
+    if (targetId === userId) {
+      return c.json({ success: false, error: 'Cannot send a request to yourself.' }, 400);
+    }
+
+    const requestId = randomUUID();
+    const now = new Date().toISOString();
+    await db.execute({
+      sql: `INSERT OR IGNORE INTO friends (id, user_id, friend_id, status, created_at) VALUES (?, ?, ?, 'pending', ?)`,
+      args: [requestId, userId, targetId, now],
+    });
+
+    return c.json({
+      success: true,
+      message: `Friend request sent to @${target.username || rawTarget}`,
+      data: { request_id: requestId, id: targetId, name: target.name, username: target.username, email: target.email },
+    }, 201);
+  } catch (err) {
+    return c.json({ success: false, error: 'Failed to send friend request' }, 500);
+  }
+});
+
+// POST /api/friends/requests/:requestId/accept - Accept incoming request
+friendsApp.post('/requests/:requestId/accept', async (c) => {
+  const userId = c.get('userId');
+  const requestId = c.req.param('requestId');
+  try {
+    const reqRes = await db.execute({
+      sql: `SELECT * FROM friends WHERE id = ? AND friend_id = ? AND status = 'pending' LIMIT 1`,
+      args: [requestId, userId],
+    });
+    if (reqRes.rows.length === 0) {
+      return c.json({ success: false, error: 'Request not found' }, 404);
+    }
+    const fromUserId = String(reqRes.rows[0].user_id);
+    const now = new Date().toISOString();
+    await db.batch([
+      { sql: `UPDATE friends SET status = 'accepted' WHERE id = ?`, args: [requestId] },
+      { sql: `INSERT OR REPLACE INTO friends (id, user_id, friend_id, status, created_at) VALUES (?, ?, ?, 'accepted', ?)`, args: [randomUUID(), userId, fromUserId, now] },
+    ]);
+    return c.json({ success: true, message: 'Friend request accepted' });
+  } catch {
+    return c.json({ success: false, error: 'Failed to accept request' }, 500);
+  }
+});
+
+// POST /api/friends/requests/:requestId/decline - Decline or cancel request
+friendsApp.post('/requests/:requestId/decline', async (c) => {
+  const userId = c.get('userId');
+  const requestId = c.req.param('requestId');
+  try {
+    await db.execute({
+      sql: `DELETE FROM friends WHERE id = ? AND (friend_id = ? OR user_id = ?) AND status = 'pending'`,
+      args: [requestId, userId, userId],
+    });
+    return c.json({ success: true, message: 'Friend request removed' });
+  } catch {
+    return c.json({ success: false, error: 'Failed to remove request' }, 500);
+  }
+});
+
+// GET /api/friends/search?q=... - Search registered users by handle, name or email
 friendsApp.get('/search', async (c) => {
   const userId = c.get('userId');
   const query = c.req.query('q')?.trim() || '';
-
-  if (!query) {
-    return c.json({ success: true, users: [] });
-  }
-
   const cleanQuery = query.startsWith('@') ? query.substring(1) : query;
-  const term = `%${cleanQuery.toLowerCase()}%`;
 
   try {
-    const result = await db.execute({
-      sql: `SELECT id, name, username, email FROM users
-            WHERE id != ? AND (LOWER(username) LIKE ? OR LOWER(name) LIKE ?)
-            LIMIT 10`,
-      args: [userId, term, term],
-    });
+    let result;
+    if (!cleanQuery) {
+      result = await db.execute({
+        sql: `SELECT id, name, username, email FROM users WHERE id != ? ORDER BY created_at DESC LIMIT 8`,
+        args: [userId],
+      });
+    } else {
+      const term = `%${cleanQuery.toLowerCase()}%`;
+      result = await db.execute({
+        sql: `SELECT id, name, username, email FROM users
+              WHERE id != ? AND (LOWER(username) LIKE ? OR LOWER(name) LIKE ? OR LOWER(email) LIKE ?)
+              LIMIT 10`,
+        args: [userId, term, term, term],
+      });
+    }
 
     const users = result.rows.map((r) => ({
       id: r.id,

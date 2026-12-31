@@ -548,6 +548,85 @@ describe('Synvy Backend API Test Suite', async () => {
     });
     assert.strictEqual(getRes.status, 404);
   });
+
+  it('31. PUT /api/auth/profile should update user name and bio', async () => {
+    const res = await app.request('/api/auth/profile', {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${authToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        name: 'Alex Updated',
+        bio: 'Productivity, focus, and calm work.',
+      }),
+    });
+
+    assert.strictEqual(res.status, 200);
+    const body = await res.json();
+    assert.strictEqual(body.success, true);
+    assert.strictEqual(body.user.name, 'Alex Updated');
+    assert.strictEqual(body.user.bio, 'Productivity, focus, and calm work.');
+  });
+
+  it('32. Friend requests workflow: send, list, accept and search', async () => {
+    const secondEmail = `friend_${Date.now()}@synvy.app`;
+    const reg2 = await app.request('/api/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Maya Patel',
+        email: secondEmail,
+        password: 'Password123!',
+      }),
+    });
+    assert.strictEqual(reg2.status, 201);
+    const reg2Body = await reg2.json();
+    const secondToken = reg2Body.data.token;
+    const secondUsername = reg2Body.data.user.username;
+
+    // Search user
+    const searchRes = await app.request(`/api/friends/search?q=${encodeURIComponent(secondUsername)}`, {
+      headers: { Authorization: `Bearer ${authToken}` },
+    });
+    assert.strictEqual(searchRes.status, 200);
+    const searchBody = await searchRes.json();
+    assert.ok(searchBody.users.some((u: any) => u.username === secondUsername));
+
+    // Send pending friend request
+    const sendRes = await app.request('/api/friends/requests', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${authToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ username: secondUsername }),
+    });
+    assert.strictEqual(sendRes.status, 201);
+    const sendBody = await sendRes.json();
+    const reqId = sendBody.data.request_id;
+
+    // Second user sees incoming request and accepts it
+    const listRes = await app.request('/api/friends/requests', {
+      headers: { Authorization: `Bearer ${secondToken}` },
+    });
+    assert.strictEqual(listRes.status, 200);
+    const listBody = await listRes.json();
+    assert.ok(listBody.incoming.some((r: any) => r.request_id === reqId));
+
+    const acceptRes = await app.request(`/api/friends/requests/${reqId}/accept`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${secondToken}` },
+    });
+    assert.strictEqual(acceptRes.status, 200);
+
+    // First user now sees second user in connected friends
+    const friendsRes = await app.request('/api/friends', {
+      headers: { Authorization: `Bearer ${authToken}` },
+    });
+    const friendsBody = await friendsRes.json();
+    assert.ok(friendsBody.data.some((f: any) => f.username === secondUsername));
+  });
 });
 
 

@@ -30,6 +30,7 @@ export async function runMigrations() {
 
   // 1. Safe idempotent column additions for existing databases before creating indexes
   try { await db.execute('ALTER TABLE users ADD COLUMN username TEXT;'); } catch {}
+  try { await db.execute("ALTER TABLE users ADD COLUMN bio TEXT DEFAULT '';"); } catch {}
   try { await db.execute('ALTER TABLE tasks ADD COLUMN assigned_to_user_id TEXT;'); } catch {}
   try { await db.execute('ALTER TABLE tasks ADD COLUMN assigned_by_user_id TEXT;'); } catch {}
   try { await db.execute('ALTER TABLE push_subscriptions ADD COLUMN apns_token TEXT;'); } catch {}

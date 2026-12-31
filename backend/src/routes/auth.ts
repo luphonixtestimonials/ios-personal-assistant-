@@ -199,7 +199,7 @@ authApp.post('/login', async (c) => {
   // Allow login with either email OR unique username
   const cleanIdentifier = email.startsWith('@') ? email.substring(1) : email;
   const result = await db.execute({
-    sql: 'SELECT id, name, username, email, password_hash, timezone, created_at FROM users WHERE LOWER(email) = LOWER(?) OR LOWER(username) = LOWER(?)',
+    sql: 'SELECT id, name, username, email, bio, password_hash, timezone, created_at FROM users WHERE LOWER(email) = LOWER(?) OR LOWER(username) = LOWER(?)',
     args: [cleanIdentifier, cleanIdentifier],
   });
 
@@ -234,6 +234,7 @@ authApp.post('/login', async (c) => {
         name: row.name,
         username: row.username || String(row.email).split('@')[0],
         email: row.email,
+        bio: row.bio || '',
         timezone: row.timezone,
         created_at: row.created_at,
       },
@@ -246,7 +247,7 @@ authApp.get('/me', authMiddleware, async (c) => {
   const userId = c.get('userId');
 
   const userResult = await db.execute({
-    sql: 'SELECT id, name, username, email, timezone, created_at FROM users WHERE id = ?',
+    sql: 'SELECT id, name, username, email, bio, timezone, created_at FROM users WHERE id = ?',
     args: [userId],
   });
 
@@ -285,11 +286,11 @@ authApp.get('/me', authMiddleware, async (c) => {
   });
 });
 
-// PUT /api/auth/profile - Update name or unique username
+// PUT /api/auth/profile - Update name, bio/about, or unique username
 authApp.put('/profile', authMiddleware, async (c) => {
   const userId = c.get('userId');
   const body = await parseBodySafe(c);
-  const { name, username } = body;
+  const { name, username, bio, about } = body;
 
   const updates: string[] = [];
   const args: any[] = [];
@@ -297,6 +298,12 @@ authApp.put('/profile', authMiddleware, async (c) => {
   if (name && typeof name === 'string' && name.trim()) {
     updates.push('name = ?');
     args.push(name.trim());
+  }
+
+  const bioVal = typeof bio === 'string' ? bio : (typeof about === 'string' ? about : undefined);
+  if (bioVal !== undefined) {
+    updates.push('bio = ?');
+    args.push(bioVal.trim().slice(0, 300));
   }
 
   if (username && typeof username === 'string' && username.trim()) {
@@ -330,7 +337,7 @@ authApp.put('/profile', authMiddleware, async (c) => {
   });
 
   const refreshed = await db.execute({
-    sql: 'SELECT id, name, username, email, timezone, created_at FROM users WHERE id = ?',
+    sql: 'SELECT id, name, username, email, bio, timezone, created_at FROM users WHERE id = ?',
     args: [userId],
   });
 

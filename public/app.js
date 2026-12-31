@@ -16,6 +16,7 @@
   const STORAGE_KEY_AUTH_USER = 'synvy_auth_user_v1';
   const STORAGE_KEY_FRIENDS = 'synvy_friends_v1';
   const STORAGE_KEY_NOTES = 'synvy_notes_v1';
+  const STORAGE_KEY_DELETED_TASKS = 'synvy_deleted_tasks_v1';
 
   // Default sample notes matching mockup screenshot
   const DEFAULT_NOTES = [
@@ -131,6 +132,7 @@
     user: loadStorage(STORAGE_KEY_AUTH_USER, null),
     friends: loadStorage(STORAGE_KEY_FRIENDS, DEFAULT_FRIENDS),
     notes: loadStorage(STORAGE_KEY_NOTES, DEFAULT_NOTES),
+    deletedTaskIds: loadStorage(STORAGE_KEY_DELETED_TASKS, []),
     currentFilter: 'all',
     currentRemFilter: 'all',
     currentReqFilter: 'all',
@@ -542,7 +544,11 @@
     } else if (state.currentFilter === 'today') {
       filtered = filtered.filter((t) => !t.is_completed);
     } else if (state.currentFilter === 'assigned') {
-      filtered = filtered.filter((t) => Boolean(t.assigned_to_user_id || t.assigned_by_user_id || t.assigned_to_username || t.assigned_by_username));
+      const myName = (state.user && state.user.username) ? state.user.username.toLowerCase() : 'dhyey';
+      filtered = filtered.filter((t) =>
+        Boolean(t.assigned_to_user_id || t.assigned_to_username ||
+          (t.assigned_by_username && t.assigned_by_username.toLowerCase() !== myName))
+      );
     } else if (state.currentFilter !== 'all') {
       filtered = filtered.filter((t) => t.category.toLowerCase() === state.currentFilter.toLowerCase());
     }
@@ -572,12 +578,22 @@
     // Full Tasks View
     if (fullContainer) {
       if (filtered.length === 0) {
-        fullContainer.innerHTML = `
-          <div class="empty-state">
-            <div class="empty-state-icon">✨</div>
-            <p>No tasks found. Tap + to add one!</p>
-          </div>
-        `;
+        const isSearching = state.searchQuery.trim().length > 0;
+        fullContainer.innerHTML = isSearching
+          ? `
+            <div class="warm-empty-state">
+              <span class="warm-empty-badge"><i class="fa-solid fa-magnifying-glass"></i></span>
+              <h4 class="warm-empty-title">No matching tasks</h4>
+              <p class="warm-empty-desc">Try a different search or filter.</p>
+              <button type="button" class="warm-empty-cta outline" id="btn-clear-task-search">Clear search</button>
+            </div>`
+          : `
+            <div class="warm-empty-state">
+              <span class="warm-empty-badge tone-lav"><i class="fa-regular fa-square-check"></i></span>
+              <h4 class="warm-empty-title">No tasks yet</h4>
+              <p class="warm-empty-desc">Create a task to get started.</p>
+              <button type="button" class="warm-empty-cta tone-lav" id="btn-empty-new-task">+ New task</button>
+            </div>`;
       } else {
         fullContainer.innerHTML = filtered.map((t) => renderTaskHTML(t)).join('');
       }
@@ -655,20 +671,50 @@
   }
 
   function closeTaskContextMenus() {
-    document.querySelectorAll('.task-context-menu').forEach((m) => m.remove());
+    document.querySelectorAll('.dynamic-ctx-menu').forEach((m) => m.remove());
+    document.querySelectorAll('.task-context-menu:not(.dynamic-ctx-menu)').forEach((m) => m.classList.add('hidden'));
+  }
+
+  function mountFloatingContextMenu(menu, triggerBtn, ownerId) {
+    const existing = document.querySelector(`.dynamic-ctx-menu[data-owner-id="${CSS.escape(String(ownerId))}"]`);
+    closeTaskContextMenus();
+    if (existing) return false;
+
+    menu.classList.add('dynamic-ctx-menu');
+    menu.dataset.ownerId = String(ownerId);
+    menu.style.position = 'fixed';
+    menu.style.zIndex = '9850';
+    menu.style.visibility = 'hidden';
+    document.body.appendChild(menu);
+
+    const tr = triggerBtn.getBoundingClientRect();
+    const mw = menu.offsetWidth || 168;
+    const mh = menu.offsetHeight || 110;
+    const left = Math.max(12, Math.min(window.innerWidth - mw - 12, tr.right - mw));
+    const spaceBelow = window.innerHeight - tr.bottom - 94;
+    const top = spaceBelow >= mh ? (tr.bottom + 6) : Math.max(12, tr.top - mh - 6);
+
+    menu.style.left = `${Math.round(left)}px`;
+    menu.style.top = `${Math.round(top)}px`;
+    menu.style.right = 'auto';
+    menu.style.visibility = 'visible';
+
+    const dismissMenu = (e) => {
+      if (!menu.contains(e.target) && !triggerBtn.contains(e.target)) {
+        menu.remove();
+        document.removeEventListener('click', dismissMenu);
+      }
+    };
+    setTimeout(() => document.addEventListener('click', dismissMenu), 10);
+    return true;
   }
 
   function openTaskContextMenu(taskId, triggerBtn) {
-    const existing = triggerBtn.parentElement.querySelector('.task-context-menu');
-    const wasSameOpen = Boolean(existing && existing.dataset.taskId === taskId);
-    closeTaskContextMenus();
-    if (wasSameOpen) return;
-
     const task = state.tasks.find((t) => t.id === taskId);
     if (!task) return;
 
     const menu = document.createElement('div');
-    menu.className = 'task-context-menu';
+    menu.className = 'task-context-menu dynamic-ctx-menu';
     menu.dataset.taskId = taskId;
     menu.innerHTML = `
       <button type="button" class="task-ctx-item" data-task-action="edit">
@@ -692,15 +738,7 @@
       });
     });
 
-    triggerBtn.parentElement.appendChild(menu);
-
-    const dismissMenu = (e) => {
-      if (!menu.contains(e.target) && !triggerBtn.contains(e.target)) {
-        menu.remove();
-        document.removeEventListener('click', dismissMenu);
-      }
-    };
-    setTimeout(() => document.addEventListener('click', dismissMenu), 10);
+    mountFloatingContextMenu(menu, triggerBtn, `task_${taskId}`);
   }
 
   function toLocalYmd(dateObj) {
@@ -836,6 +874,8 @@
     if (heading) heading.textContent = 'New task';
     if (hero) hero.innerHTML = 'Create a <strong>task</strong>';
     if (submitBtn) submitBtn.textContent = 'Create task';
+    const delBtn = document.getElementById('btn-delete-task-modal');
+    if (delBtn) delBtn.classList.add('hidden');
     if (titleInput) titleInput.value = '';
     if (descInput) descInput.value = '';
     syncTaskCategoryPills('work');
@@ -868,6 +908,8 @@
     if (heading) heading.textContent = 'Edit task';
     if (hero) hero.innerHTML = 'Edit <strong>task</strong>';
     if (submitBtn) submitBtn.textContent = 'Save changes';
+    const delBtn = document.getElementById('btn-delete-task-modal');
+    if (delBtn) delBtn.classList.remove('hidden');
     if (titleInput) titleInput.value = task.title || '';
     if (descInput) descInput.value = task.description || '';
     syncTaskCategoryPills(task.category || 'work');
@@ -915,12 +957,16 @@
   }
 
   async function deleteTaskFromCloud(id) {
-    if (SAMPLE_TASK_IDS.has(id)) return;
+    if (SAMPLE_TASK_IDS.has(id)) {
+      state.deletedTaskIds = (state.deletedTaskIds || []).filter((x) => x !== id);
+      saveStorage(STORAGE_KEY_DELETED_TASKS, state.deletedTaskIds);
+      return;
+    }
     const base = getBackendBaseUrl();
     try {
       let key = await ensureApiKey();
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 4000);
+      const timer = setTimeout(() => controller.abort(), 5000);
       let res = await fetch(`${base}/api/tasks/${encodeURIComponent(id)}`, {
         method: 'DELETE',
         headers: {
@@ -933,13 +979,18 @@
 
       if (res && res.status === 401) {
         key = await ensureApiKey(true);
-        await fetch(`${base}/api/tasks/${encodeURIComponent(id)}`, {
+        res = await fetch(`${base}/api/tasks/${encodeURIComponent(id)}`, {
           method: 'DELETE',
           headers: {
             'Authorization': `Bearer ${key}`,
             'Accept': 'application/json'
           }
-        }).catch(() => {});
+        }).catch(() => null);
+      }
+
+      if (res && (res.ok || res.status === 404)) {
+        state.deletedTaskIds = (state.deletedTaskIds || []).filter((x) => x !== id);
+        saveStorage(STORAGE_KEY_DELETED_TASKS, state.deletedTaskIds);
       }
     } catch (e) {
       console.warn('Offline delete fallback:', e);
@@ -947,10 +998,18 @@
   }
 
   function deleteTask(id) {
+    closeTaskContextMenus();
+    if (!Array.isArray(state.deletedTaskIds)) state.deletedTaskIds = [];
+    if (!state.deletedTaskIds.includes(id)) {
+      state.deletedTaskIds.push(id);
+      saveStorage(STORAGE_KEY_DELETED_TASKS, state.deletedTaskIds);
+    }
     state.tasks = state.tasks.filter((t) => t.id !== id);
     saveStorage(STORAGE_KEY_TASKS, state.tasks);
+    playSound('click');
     renderTasks();
-    showToast('Task removed', 'info');
+    renderFriendsList();
+    showToast('Task deleted', 'info');
 
     deleteTaskFromCloud(id);
   }
@@ -1095,33 +1154,76 @@
     });
   }
 
+  function syncReminderModalUI() {
+    const dateInput = document.getElementById('reminder-date-input');
+    const dateDisplay = document.getElementById('rem-date-display');
+    const timeInput = document.getElementById('reminder-time-input');
+    const timeDisplay = document.getElementById('rem-time-display');
+    const recSelect = document.getElementById('reminder-recurring-select');
+    const recDisplay = document.getElementById('rem-repeat-display');
+
+    if (dateInput && dateDisplay) {
+      const ymd = dateInput.value || toLocalYmd(new Date());
+      const todayYmd = toLocalYmd(new Date());
+      if (ymd === todayYmd) dateDisplay.textContent = 'Today';
+      else {
+        const [yy, mm, dd] = ymd.split('-').map(Number);
+        dateDisplay.textContent = new Date(yy, mm - 1, dd).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+      }
+    }
+    if (timeInput && timeDisplay) {
+      timeDisplay.textContent = formatReminderTime(timeInput.value || '09:00');
+    }
+    if (recSelect && recDisplay) {
+      const val = (recSelect.value || 'daily').toLowerCase();
+      const labels = { once: 'Never', daily: 'Daily', weekdays: 'Weekdays', weekly: 'Weekly', monthly: 'Monthly' };
+      recDisplay.textContent = labels[val] || 'Daily';
+      document.querySelectorAll('#repeat-picker-list .warm-radio-row').forEach((r) => {
+        r.classList.toggle('active', r.dataset.repeatVal === val);
+      });
+    }
+  }
+
   function openReminderModal(remId = null) {
     const modalTitle = document.getElementById('reminder-modal-title');
+    const hero = document.getElementById('rem-modal-hero');
     const titleInput = document.getElementById('reminder-title-input');
+    const dateInput = document.getElementById('reminder-date-input');
     const timeInput = document.getElementById('reminder-time-input');
     const recSelect = document.getElementById('reminder-recurring-select');
+    const notifyToggle = document.getElementById('reminder-notify-toggle');
     const saveBtn = document.getElementById('btn-save-reminder');
     const delBtn = document.getElementById('btn-delete-reminder-modal');
 
     state.editingReminderId = remId;
+    if (dateInput) dateInput.classList.add('hidden');
+    if (timeInput) timeInput.classList.add('hidden');
+
     if (remId) {
       const rem = state.reminders.find((r) => r.id === remId);
       if (rem) {
-        if (modalTitle) modalTitle.textContent = 'Edit Reminder';
+        if (modalTitle) modalTitle.textContent = 'Edit reminder';
+        if (hero) hero.innerHTML = 'Edit your <strong>reminder.</strong>';
         if (titleInput) titleInput.value = rem.title || '';
+        if (dateInput) dateInput.value = rem.date || toLocalYmd(new Date());
         if (timeInput) timeInput.value = rem.time || '09:00';
-        if (recSelect) recSelect.value = ['daily', 'weekly', 'once'].includes((rem.recurrence || '').toLowerCase()) ? rem.recurrence.toLowerCase() : 'daily';
-        if (saveBtn) saveBtn.textContent = 'Save Changes';
+        if (recSelect) recSelect.value = ['daily', 'weekly', 'weekdays', 'monthly', 'once'].includes((rem.recurrence || '').toLowerCase()) ? rem.recurrence.toLowerCase() : 'daily';
+        if (notifyToggle) notifyToggle.checked = rem.is_enabled !== false;
+        if (saveBtn) saveBtn.textContent = 'Save changes';
         if (delBtn) delBtn.classList.remove('hidden');
       }
     } else {
-      if (modalTitle) modalTitle.textContent = 'New Reminder';
+      if (modalTitle) modalTitle.textContent = 'New reminder';
+      if (hero) hero.innerHTML = 'Set a <strong>reminder.</strong>';
       if (titleInput) titleInput.value = '';
+      if (dateInput) dateInput.value = toLocalYmd(new Date());
       if (timeInput) timeInput.value = '09:00';
       if (recSelect) recSelect.value = 'daily';
-      if (saveBtn) saveBtn.textContent = 'Create Reminder';
+      if (notifyToggle) notifyToggle.checked = true;
+      if (saveBtn) saveBtn.textContent = 'Create reminder';
       if (delBtn) delBtn.classList.add('hidden');
     }
+    syncReminderModalUI();
     openModal('modal-reminder');
   }
 
@@ -1158,9 +1260,11 @@
 
     if (filtered.length === 0) {
       container.innerHTML = `
-        <div class="empty-state">
-          <div class="empty-state-icon">🔔</div>
-          <p>No reminders found. Tap + Add reminder to set one!</p>
+        <div class="warm-empty-state">
+          <span class="warm-empty-badge tone-cream"><i class="fa-regular fa-bell"></i></span>
+          <h4 class="warm-empty-title">No reminders yet</h4>
+          <p class="warm-empty-desc">Create a reminder to stay on track.</p>
+          <button type="button" class="warm-empty-cta tone-cream" id="btn-empty-new-reminder">+ Create reminder</button>
         </div>
       `;
       return;
@@ -1205,32 +1309,68 @@
       .join('');
   }
 
-  function addReminder(title, time, recurrence) {
+  async function syncReminderToCloud(rem, isDelete = false) {
+    if (!rem || /^r[1-4]$/.test(rem.id)) return;
+    const base = getBackendBaseUrl();
+    try {
+      const key = await ensureApiKey();
+      if (isDelete) {
+        await fetch(`${base}/api/reminders/${encodeURIComponent(rem.id)}`, {
+          method: 'DELETE',
+          headers: { 'Authorization': `Bearer ${key}` }
+        }).catch(() => {});
+        return;
+      }
+      const datePart = rem.date || toLocalYmd(new Date());
+      const timePart = rem.time || '09:00';
+      const iso = new Date(`${datePart}T${timePart}:00`).toISOString();
+      await fetch(`${base}/api/reminders`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
+        body: JSON.stringify({
+          id: /^[0-9a-f-]{36}$/i.test(rem.id) ? rem.id : undefined,
+          title: rem.title,
+          scheduled_at: iso,
+          recurrence_rule: rem.recurrence || 'daily',
+          category: 'personal',
+          is_enabled: Boolean(rem.is_enabled)
+        })
+      }).catch(() => {});
+    } catch {}
+  }
+
+  function addReminder(title, time, recurrence, dateStr = null, isEnabled = true) {
     if (state.editingReminderId) {
       const rem = state.reminders.find((r) => r.id === state.editingReminderId);
       if (rem) {
         rem.title = title.trim();
         rem.time = time;
         rem.recurrence = recurrence;
+        if (dateStr) rem.date = dateStr;
+        rem.is_enabled = Boolean(isEnabled);
         saveStorage(STORAGE_KEY_REMINDERS, state.reminders);
         state.editingReminderId = null;
         renderReminders();
         showToast('Reminder updated!', 'success');
+        syncReminderToCloud(rem, false);
         return;
       }
     }
+    const newId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('r_' + Date.now());
     const newReminder = {
-      id: 'r_' + Date.now(),
+      id: newId,
       title: title.trim(),
       time,
+      date: dateStr || toLocalYmd(new Date()),
       recurrence,
-      is_enabled: true
+      is_enabled: Boolean(isEnabled)
     };
     state.reminders.push(newReminder);
     saveStorage(STORAGE_KEY_REMINDERS, state.reminders);
     state.editingReminderId = null;
     renderReminders();
     showToast('Reminder scheduled!', 'success');
+    syncReminderToCloud(newReminder, false);
   }
 
   // --- Cloud Sync Helpers ---
@@ -1565,27 +1705,38 @@
       if (res && res.ok) {
         const body = await res.json().catch(() => null);
         if (body && Array.isArray(body.data)) {
-          const cloudTasks = body.data.map(t => ({
-            ...t,
-            is_completed: Boolean(t.is_completed),
-            _isSynced: true,
-            _needsCloudSync: false
-          }));
+          const deletedSet = new Set(Array.isArray(state.deletedTaskIds) ? state.deletedTaskIds : []);
+          const cloudTasks = body.data
+            .filter((t) => !deletedSet.has(t.id))
+            .map(t => ({
+              ...t,
+              is_completed: Boolean(t.is_completed),
+              _isSynced: true,
+              _needsCloudSync: false
+            }));
 
           // When cloud returns real data, dismiss sample placeholder tasks!
           // Only keep genuine local tasks (created offline) that are marked as needing cloud push
           const cloudIds = new Set(cloudTasks.map(t => t.id));
           const unsyncedLocal = (state.tasks || []).filter(
-            t => !SAMPLE_TASK_IDS.has(t.id) && !cloudIds.has(t.id) && t._needsCloudSync === true
+            t => !SAMPLE_TASK_IDS.has(t.id) && !deletedSet.has(t.id) && !cloudIds.has(t.id) && t._needsCloudSync === true
           );
 
           state.tasks = [...cloudTasks, ...unsyncedLocal];
           saveStorage(STORAGE_KEY_TASKS, state.tasks);
           renderTasks();
+          renderFriendsList();
           updateConnectionStatus(true);
           if (showToastFeedback) {
             showToast(`Synced ${state.tasks.length} tasks with Siri Cloud! ☁️`, 'success');
           }
+        }
+      }
+
+      // Retry any pending cloud task deletions so deleted items stay deleted
+      if (Array.isArray(state.deletedTaskIds) && state.deletedTaskIds.length > 0) {
+        for (const delId of [...state.deletedTaskIds]) {
+          deleteTaskFromCloud(delId).catch(() => {});
         }
       }
 
@@ -2448,12 +2599,8 @@
     const note = state.notes.find((n) => n.id === noteId);
     if (!note) return;
 
-    document.querySelectorAll('.notes-context-menu').forEach((m) => m.remove());
-
     const menu = document.createElement('div');
-    menu.className = 'task-context-menu notes-context-menu';
-    menu.style.top = '34px';
-    menu.style.right = '8px';
+    menu.className = 'task-context-menu dynamic-ctx-menu notes-context-menu';
 
     menu.innerHTML = `
       <button type="button" class="task-ctx-item" data-action="edit"><i class="fa-solid fa-pen"></i> Edit</button>
@@ -2465,7 +2612,7 @@
     menu.querySelectorAll('.task-ctx-item').forEach((item) => {
       item.addEventListener('click', (e) => {
         e.stopPropagation();
-        menu.remove();
+        closeTaskContextMenus();
         const action = item.dataset.action;
         if (action === 'edit') openNoteEditor(noteId);
         else if (action === 'pin') togglePinNote(noteId);
@@ -2474,15 +2621,7 @@
       });
     });
 
-    triggerBtn.parentElement.appendChild(menu);
-
-    const dismissMenu = (e) => {
-      if (!menu.contains(e.target)) {
-        menu.remove();
-        document.removeEventListener('click', dismissMenu);
-      }
-    };
-    setTimeout(() => document.addEventListener('click', dismissMenu), 10);
+    mountFloatingContextMenu(menu, triggerBtn, `note_${noteId}`);
   }
 
   async function syncNoteToCloud(note, isEditing) {
@@ -3428,6 +3567,12 @@
 
     if (viewName === 'notifications') renderNotifications();
 
+    if (viewName === 'friends') {
+      renderFriendsList();
+      fetchFriendsFromCloud();
+      fetchFriendRequestsFromCloud();
+    }
+
     if (viewName === 'hydration' || viewName === 'dashboard') {
       fetchWaterFromCloud();
     }
@@ -3502,54 +3647,182 @@
     }
   }
 
+  let friendsSearchQuery = '';
+  let friendsActiveTab = 'friends';
+
+  function getFriendInitials(friend) {
+    const raw = (friend.name || friend.username || 'F').trim();
+    const parts = raw.split(/\s+/);
+    if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    return raw.slice(0, 2).toUpperCase();
+  }
+
   function renderFriendsList() {
     const container = document.getElementById('friends-list-container');
+    const manageList = document.getElementById('friends-manage-list');
     const countEl = document.getElementById('friends-count');
+    const pageCountLabel = document.getElementById('friends-page-count-label');
     const myHandleEl = document.getElementById('my-unique-handle');
     const myUsername = (state.user && state.user.username) ? state.user.username : 'dhyey';
+    const myUserId = (state.user && state.user.id) ? state.user.id : 'dhyey';
 
-    if (myHandleEl) {
-      myHandleEl.textContent = `@${myUsername}`;
-    }
-    if (countEl) {
-      countEl.textContent = state.friends ? state.friends.length : 0;
-    }
-    if (!container) return;
+    if (myHandleEl) myHandleEl.textContent = `@${myUsername}`;
+    const totalFriends = state.friends ? state.friends.length : 0;
+    if (countEl) countEl.textContent = totalFriends;
+    if (pageCountLabel) pageCountLabel.textContent = `${totalFriends} ${totalFriends === 1 ? 'friend' : 'friends'}`;
 
-    if (!state.friends || state.friends.length === 0) {
-      container.innerHTML = `
-        <div style="font-size: 13px; color: var(--text-muted); text-align: center; padding: 20px 0;">
-          <div style="font-size: 24px; margin-bottom: 6px;">👥</div>
-          No friends connected yet.<br>Add a friend above using their unique username to share & assign tasks!
-        </div>
-      `;
-      return;
+    const q = (friendsSearchQuery || '').trim().toLowerCase();
+    const filteredFriends = (state.friends || []).filter((f) => {
+      if (!q) return true;
+      return (f.name || '').toLowerCase().includes(q) || (f.username || '').toLowerCase().includes(q);
+    });
+
+    const tones = ['cream', 'mint', 'lav', 'blush'];
+
+      if (container) {
+      if (filteredFriends.length === 0) {
+        container.innerHTML = `
+          <div class="warm-empty-state" style="padding:24px 12px;">
+            <span class="warm-empty-badge tone-mint"><i class="fa-solid fa-user-group"></i></span>
+            <h4 class="warm-empty-title">${q ? 'No matching friends' : 'No friends yet'}</h4>
+            <p class="warm-empty-desc">${q ? 'Try another name or @username.' : 'Add friends to collaborate, share tasks, and stay in sync.'}</p>
+            <button type="button" class="warm-empty-cta tone-mint" id="btn-empty-add-friend">+ Add friend</button>
+          </div>`;
+      } else {
+        container.innerHTML = filteredFriends.map((f, idx) => {
+          const activeCount = (state.tasks || []).filter((t) =>
+            !t.is_completed && (
+              (t.assigned_to_user_id && t.assigned_to_user_id === f.id) ||
+              (t.assigned_to_username && t.assigned_to_username.toLowerCase() === (f.username || '').toLowerCase())
+            )
+          ).length;
+          const activeLabel = activeCount === 0
+            ? 'No active tasks'
+            : `${activeCount} active ${activeCount === 1 ? 'task' : 'tasks'}`;
+          const tone = tones[idx % tones.length];
+          return `
+            <div class="friend-warm-row" data-friend-id="${escapeHTML(f.id)}">
+              <div class="friend-warm-avatar tone-${tone}">${escapeHTML(getFriendInitials(f))}</div>
+              <div class="friend-warm-info">
+                <div class="friend-warm-name">${escapeHTML(f.name || f.username)}</div>
+                <div class="friend-warm-sub">${escapeHTML(activeLabel)}</div>
+              </div>
+              <button type="button" class="friend-assign-pill${idx === 0 ? ' is-primary' : ''}" data-quick-assign-friend="${escapeHTML(f.id)}" data-friend-username="${escapeHTML(f.username)}">
+                Assign
+              </button>
+            </div>`;
+        }).join('');
+      }
     }
 
-    container.innerHTML = state.friends.map((f) => {
-      const initial = (f.name || f.username || 'F').charAt(0).toUpperCase();
-      return `
-        <div class="friend-item-card" data-friend-id="${f.id}">
-          <div style="display: flex; align-items: center; gap: 10px;">
-            <div style="width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, rgba(0, 210, 255, 0.2), rgba(59, 130, 246, 0.25)); border: 1px solid rgba(0, 210, 255, 0.35); display: flex; align-items: center; justify-content: center; font-weight: 700; color: #00D2FF; font-size: 14px;">
-              ${initial}
-            </div>
-            <div>
-              <div style="font-size: 14px; font-weight: 700; color: #F8FAFC;">${escapeHTML(f.name || f.username)}</div>
-              <div style="font-size: 12px; color: var(--accent-cyan); font-family: monospace;">@${escapeHTML(f.username)}</div>
-            </div>
-          </div>
-          <div style="display: flex; align-items: center; gap: 6px;">
-            <button type="button" class="btn-secondary" data-quick-assign-friend="${f.id}" data-friend-username="${f.username}" style="padding: 5px 10px; font-size: 11px; height: 28px; border-radius: 8px; cursor: pointer;" title="Assign task to ${f.username}">
-              <i class="fa-solid fa-plus"></i> Task
-            </button>
-            <button type="button" class="task-delete-btn" data-remove-friend="${f.id}" title="Remove friend" style="color: #FB7185; cursor: pointer;">
-              <i class="fa-solid fa-trash-can" style="font-size: 12px;"></i>
-            </button>
-          </div>
-        </div>
-      `;
-    }).join('');
+    if (manageList) {
+      if (!state.friends || state.friends.length === 0) {
+        manageList.innerHTML = `<div style="font-size: 12px; color: var(--muted); text-align: center; padding: 10px 0;">No connected friends yet.</div>`;
+      } else {
+        manageList.innerHTML = state.friends.map((f, idx) => {
+          const tone = tones[idx % tones.length];
+          return `
+            <div class="friend-manage-row" data-friend-id="${escapeHTML(f.id)}">
+              <div class="friend-warm-avatar tone-${tone}" style="width:34px;height:34px;font-size:12px;">${escapeHTML(getFriendInitials(f))}</div>
+              <div class="friend-warm-info">
+                <div class="friend-warm-name" style="font-size:13.5px;">${escapeHTML(f.name || f.username)}</div>
+                <div class="friend-warm-sub">@${escapeHTML(f.username)}</div>
+              </div>
+              <button type="button" class="task-delete-btn" data-remove-friend="${escapeHTML(f.id)}" title="Remove friend" aria-label="Remove friend">
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </div>`;
+        }).join('');
+      }
+    }
+
+    // Delegation counters & delegated tasks list
+    const assignedByYou = (state.tasks || []).filter((t) =>
+      t.assigned_to_user_id || t.assigned_to_username
+    );
+    const assignedToYou = (state.tasks || []).filter((t) =>
+      (t.assigned_to_user_id && t.assigned_to_user_id === myUserId) ||
+      (t.assigned_to_username && t.assigned_to_username.toLowerCase() === myUsername.toLowerCase())
+    );
+
+    const byCountEl = document.getElementById('friends-assigned-by-count');
+    const toCountEl = document.getElementById('friends-assigned-to-count');
+    const reqCountEl = document.getElementById('friends-requests-count');
+    const incLabelEl = document.getElementById('friends-incoming-label');
+
+    if (byCountEl) byCountEl.textContent = assignedByYou.length;
+    if (toCountEl) toCountEl.textContent = assignedToYou.length;
+    if (reqCountEl) reqCountEl.textContent = assignedToYou.filter((t) => !t.is_completed).length;
+    if (incLabelEl) {
+      const pend = assignedToYou.filter((t) => !t.is_completed).length;
+      incLabelEl.textContent = `${pend} pending`;
+    }
+
+    const delListEl = document.getElementById('friends-delegated-list');
+    if (delListEl) {
+      const delItems = assignedByYou.filter((t) => {
+        if (!q) return true;
+        return (t.title || '').toLowerCase().includes(q) || (t.assigned_to_username || '').toLowerCase().includes(q);
+      }).slice(0, 4);
+
+      if (!delItems.length) {
+        delListEl.innerHTML = `<div class="friends-del-empty">No delegated tasks yet — tap <strong>Assign</strong> next to any friend.</div>`;
+      } else {
+        delListEl.innerHTML = delItems.map((t) => {
+          const matchedFriend = (state.friends || []).find((f) =>
+            f.id === t.assigned_to_user_id || (f.username || '').toLowerCase() === (t.assigned_to_username || '').toLowerCase()
+          );
+          const friendLabel = matchedFriend ? (matchedFriend.name || matchedFriend.username) : (t.assigned_to_username ? `@${t.assigned_to_username}` : 'Collaborator');
+          const dueLabel = formatTaskDueLabel(t);
+          const isDone = Boolean(t.is_completed);
+          const isHigh = !isDone && (t.priority || '').toLowerCase() === 'high';
+          const statusText = isDone ? 'Done' : isHigh ? 'In progress' : 'Pending';
+          const statusTone = isDone ? 'mint' : isHigh ? 'cream' : 'lav';
+
+          return `
+            <div class="friends-del-task-row${isDone ? ' is-done' : ''}" data-del-task-id="${escapeHTML(t.id)}">
+              <button type="button" class="friends-del-check${isDone ? ' checked' : ''}" data-del-toggle="${escapeHTML(t.id)}" aria-label="Toggle task completion">
+                ${isDone ? '<i class="fa-solid fa-check"></i>' : ''}
+              </button>
+              <div class="friends-del-task-body">
+                <div class="friends-del-task-title">${escapeHTML(t.title)}</div>
+                <div class="friends-del-task-meta">
+                  <i class="fa-regular fa-calendar"></i>
+                  <span>${escapeHTML(friendLabel)} &middot; ${escapeHTML(dueLabel)}</span>
+                </div>
+              </div>
+              <span class="friends-status-pill tone-${statusTone}">${statusText}</span>
+            </div>`;
+        }).join('');
+      }
+    }
+
+    const reqListEl = document.getElementById('friends-requests-list');
+    if (reqListEl) {
+      if (!assignedToYou.length) {
+        reqListEl.innerHTML = `<div class="friends-del-empty">No incoming delegated tasks right now.</div>`;
+      } else {
+        reqListEl.innerHTML = assignedToYou.map((t) => {
+          const fromLabel = t.assigned_by_username ? `@${t.assigned_by_username}` : 'Teammate';
+          const dueLabel = formatTaskDueLabel(t);
+          const isDone = Boolean(t.is_completed);
+          return `
+            <div class="friends-del-task-row${isDone ? ' is-done' : ''}" data-del-task-id="${escapeHTML(t.id)}">
+              <button type="button" class="friends-del-check${isDone ? ' checked' : ''}" data-del-toggle="${escapeHTML(t.id)}" aria-label="Toggle task completion">
+                ${isDone ? '<i class="fa-solid fa-check"></i>' : ''}
+              </button>
+              <div class="friends-del-task-body">
+                <div class="friends-del-task-title">${escapeHTML(t.title)}</div>
+                <div class="friends-del-task-meta">
+                  <i class="fa-regular fa-user"></i>
+                  <span>From ${escapeHTML(fromLabel)} &middot; ${escapeHTML(dueLabel)}</span>
+                </div>
+              </div>
+              <span class="friends-status-pill tone-${isDone ? 'mint' : 'lav'}">${isDone ? 'Done' : 'Pending'}</span>
+            </div>`;
+        }).join('');
+      }
+    }
   }
 
   function populateAssignDropdown() {
@@ -3676,11 +3949,271 @@
       }
     }
 
-    // Compact Central Synvy Emblem - Opens Circular Radial Navigation Menu
+    // Compact Central Synvy Emblem - Tap opens Quick Access sheet; Hold & Drag opens Radial Dial
     const centerEmblem = document.getElementById('nav-btn-center-emblem');
+    const radialOverlay = document.getElementById('radial-dial-overlay');
+    const radialStage = document.getElementById('radial-dial-stage');
+    const radialSectorsG = document.getElementById('radial-dial-sectors');
+    const radialHubIcon = document.getElementById('radial-dial-hub-icon');
+    const radialHubLabel = document.getElementById('radial-dial-hub-label');
+    const radialHubSub = document.getElementById('radial-dial-hub-sub');
+
+    const RADIAL_DIAL_ITEMS = [
+      { id: 'dashboard', label: 'Home', view: 'dashboard', icon: '<path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>' },
+      { id: 'tasks', label: 'Tasks', view: 'tasks', icon: '<rect x="3" y="3" width="18" height="18" rx="4"/><polyline points="8.5 12 11 14.5 15.5 9.5"/>' },
+      { id: 'hydration', label: 'Water', view: 'hydration', icon: '<path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>' },
+      { id: 'reminders', label: 'Reminders', view: 'reminders', icon: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>' },
+      { id: 'quick-add', label: 'New task', action: 'quick-add', icon: '<circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/>' },
+      { id: 'siri', label: 'Siri', view: 'siri', icon: '<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/>' },
+      { id: 'notes', label: 'Notes', view: 'notes', icon: '<rect x="4" y="3" width="16" height="18" rx="3"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="12" y2="16"/>' },
+      { id: 'friends', label: 'Friends', view: 'friends', icon: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>' },
+      { id: 'settings', label: 'Settings', view: 'settings', icon: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>' }
+    ];
+
+    const RADIAL_START_DEG = 126; // Clockwise from bottom-left across top (270deg) to bottom-right (54deg)
+    const RADIAL_TOTAL_SPAN = 288;
+    const RADIAL_GAP_DEG = 3.2;
+    let radialSectorData = [];
+    let radialHoldTimer = null;
+    let radialDialActive = false;
+    let radialStartX = 0;
+    let radialStartY = 0;
+    let radialDialCx = 0;
+    let radialDialCy = 0;
+    let activeRadialIndex = -1;
+    let suppressNextMenuClick = false;
+
+    function buildRoundedSectorPath(cx, cy, rIn, rOut, startDeg, endDeg, cornerR) {
+      const toRad = (d) => (d * Math.PI) / 180;
+      const dAngleOut = (cornerR / rOut) * (180 / Math.PI);
+      const dAngleIn = (cornerR / rIn) * (180 / Math.PI);
+      const a1 = toRad(startDeg);
+      const a2 = toRad(endDeg);
+      const ao1 = toRad(startDeg + dAngleOut);
+      const ao2 = toRad(endDeg - dAngleOut);
+      const ai1 = toRad(startDeg + dAngleIn);
+      const ai2 = toRad(endDeg - dAngleIn);
+
+      const p1 = [cx + (rIn + cornerR) * Math.cos(a1), cy + (rIn + cornerR) * Math.sin(a1)];
+      const p2 = [cx + (rOut - cornerR) * Math.cos(a1), cy + (rOut - cornerR) * Math.sin(a1)];
+      const p3 = [cx + rOut * Math.cos(ao1), cy + rOut * Math.sin(ao1)];
+      const p4 = [cx + rOut * Math.cos(ao2), cy + rOut * Math.sin(ao2)];
+      const p5 = [cx + (rOut - cornerR) * Math.cos(a2), cy + (rOut - cornerR) * Math.sin(a2)];
+      const p6 = [cx + (rIn + cornerR) * Math.cos(a2), cy + (rIn + cornerR) * Math.sin(a2)];
+      const p7 = [cx + rIn * Math.cos(ai2), cy + rIn * Math.sin(ai2)];
+      const p8 = [cx + rIn * Math.cos(ai1), cy + rIn * Math.sin(ai1)];
+
+      return [
+        `M ${p1[0].toFixed(2)} ${p1[1].toFixed(2)}`,
+        `L ${p2[0].toFixed(2)} ${p2[1].toFixed(2)}`,
+        `Q ${(cx + rOut * Math.cos(a1)).toFixed(2)} ${(cy + rOut * Math.sin(a1)).toFixed(2)} ${p3[0].toFixed(2)} ${p3[1].toFixed(2)}`,
+        `A ${rOut} ${rOut} 0 0 1 ${p4[0].toFixed(2)} ${p4[1].toFixed(2)}`,
+        `Q ${(cx + rOut * Math.cos(a2)).toFixed(2)} ${(cy + rOut * Math.sin(a2)).toFixed(2)} ${p5[0].toFixed(2)} ${p5[1].toFixed(2)}`,
+        `L ${p6[0].toFixed(2)} ${p6[1].toFixed(2)}`,
+        `Q ${(cx + rIn * Math.cos(a2)).toFixed(2)} ${(cy + rIn * Math.sin(a2)).toFixed(2)} ${p7[0].toFixed(2)} ${p7[1].toFixed(2)}`,
+        `A ${rIn} ${rIn} 0 0 0 ${p8[0].toFixed(2)} ${p8[1].toFixed(2)}`,
+        `Q ${(cx + rIn * Math.cos(a1)).toFixed(2)} ${(cy + rIn * Math.sin(a1)).toFixed(2)} ${p1[0].toFixed(2)} ${p1[1].toFixed(2)}`,
+        'Z'
+      ].join(' ');
+    }
+
+    function renderRadialDialSectors() {
+      if (!radialSectorsG) return;
+      const svgNS = 'http://www.w3.org/2000/svg';
+      radialSectorsG.innerHTML = '';
+      radialSectorData = [];
+      const count = RADIAL_DIAL_ITEMS.length;
+      const slotSpan = RADIAL_TOTAL_SPAN / count;
+      const cx = 160;
+      const cy = 160;
+      const rIn = 74;
+      const rOut = 142;
+      const iconR = (rIn + rOut) / 2;
+
+      RADIAL_DIAL_ITEMS.forEach((item, idx) => {
+        const sDeg = RADIAL_START_DEG + idx * slotSpan + RADIAL_GAP_DEG / 2;
+        const eDeg = RADIAL_START_DEG + (idx + 1) * slotSpan - RADIAL_GAP_DEG / 2;
+        const midDeg = (sDeg + eDeg) / 2;
+        const midRad = (midDeg * Math.PI) / 180;
+
+        const g = document.createElementNS(svgNS, 'g');
+        g.setAttribute('class', 'radial-sector');
+        g.dataset.radialIndex = String(idx);
+        if (item.view) g.dataset.view = item.view;
+        if (item.action) g.dataset.action = item.action;
+
+        const path = document.createElementNS(svgNS, 'path');
+        path.setAttribute('class', 'radial-sector-bg');
+        path.setAttribute('d', buildRoundedSectorPath(cx, cy, rIn, rOut, sDeg, eDeg, 7));
+
+        const ix = cx + iconR * Math.cos(midRad);
+        const iy = cy + iconR * Math.sin(midRad);
+        const iconSvg = document.createElementNS(svgNS, 'svg');
+        iconSvg.setAttribute('class', 'radial-sector-icon');
+        iconSvg.setAttribute('x', (ix - 10.5).toFixed(2));
+        iconSvg.setAttribute('y', (iy - 10.5).toFixed(2));
+        iconSvg.setAttribute('width', '21');
+        iconSvg.setAttribute('height', '21');
+        iconSvg.setAttribute('viewBox', '0 0 24 24');
+        iconSvg.setAttribute('fill', 'none');
+        iconSvg.setAttribute('stroke', 'currentColor');
+        iconSvg.setAttribute('stroke-width', '1.85');
+        iconSvg.setAttribute('stroke-linecap', 'round');
+        iconSvg.setAttribute('stroke-linejoin', 'round');
+        iconSvg.innerHTML = item.icon;
+
+        g.appendChild(path);
+        g.appendChild(iconSvg);
+        radialSectorsG.appendChild(g);
+
+        radialSectorData.push({
+          ...item,
+          idx,
+          sDeg: RADIAL_START_DEG + idx * slotSpan,
+          eDeg: RADIAL_START_DEG + (idx + 1) * slotSpan,
+          tx: Math.cos(midRad) * 10,
+          ty: Math.sin(midRad) * 10,
+          el: g
+        });
+      });
+    }
+
+    function updateRadialHubReadout(idx) {
+      if (!radialHubLabel || !radialHubSub || !radialHubIcon) return;
+      if (idx >= 0 && radialSectorData[idx]) {
+        const item = radialSectorData[idx];
+        radialHubIcon.innerHTML = `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${item.icon}</svg>`;
+        radialHubLabel.textContent = item.label;
+        radialHubSub.textContent = 'Release to open';
+      } else {
+        radialHubIcon.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="15" x2="17" y2="15"/></svg>';
+        radialHubLabel.textContent = 'Menu';
+        radialHubSub.textContent = 'Drag to select';
+      }
+    }
+
+    function setActiveRadialSector(newIdx) {
+      if (newIdx === activeRadialIndex) return;
+      activeRadialIndex = newIdx;
+      radialSectorData.forEach((sec, i) => {
+        const isOn = i === newIdx;
+        sec.el.classList.toggle('is-active', isOn);
+        sec.el.style.transform = isOn ? `translate(${sec.tx.toFixed(1)}px, ${sec.ty.toFixed(1)}px) scale(1.03)` : '';
+      });
+      if (newIdx >= 0) triggerHaptic('selection');
+      updateRadialHubReadout(newIdx);
+    }
+
+    function openRadialDial() {
+      if (!radialOverlay || !radialStage || !centerEmblem) return;
+      if (radialSectorData.length === 0) renderRadialDialSectors();
+      if (circularNavOverlay && circularNavOverlay.classList.contains('open')) closeCircularNav();
+
+      const btnRect = centerEmblem.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      radialDialCx = Math.min(vw - 172, Math.max(172, btnRect.left + btnRect.width / 2));
+      radialDialCy = Math.min(vh - 178, Math.max(174, btnRect.top - 104));
+
+      radialStage.style.left = `${radialDialCx}px`;
+      radialStage.style.top = `${radialDialCy}px`;
+
+      radialSectorData.forEach((sec) => {
+        sec.el.classList.toggle('is-current-view', Boolean(sec.view && sec.view === state.activeView));
+      });
+
+      radialDialActive = true;
+      setActiveRadialSector(-1);
+      radialOverlay.classList.add('open');
+      radialOverlay.setAttribute('aria-hidden', 'false');
+      triggerHaptic('medium');
+    }
+
+    function closeRadialDial() {
+      radialDialActive = false;
+      setActiveRadialSector(-1);
+      if (radialOverlay) {
+        radialOverlay.classList.remove('open');
+        radialOverlay.setAttribute('aria-hidden', 'true');
+      }
+    }
+
+    function hitTestRadialPointer(clientX, clientY) {
+      const dx = clientX - radialDialCx;
+      const dy = clientY - radialDialCy;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 38) return -1;
+
+      // Convert atan2 (-180..180) into continuous [RADIAL_START_DEG, RADIAL_START_DEG + 360)
+      let deg = (Math.atan2(dy, dx) * 180) / Math.PI;
+      if (deg < 0) deg += 360;
+      if (deg < RADIAL_START_DEG) deg += 360;
+
+      for (const sec of radialSectorData) {
+        if (deg >= sec.sDeg && deg <= sec.eDeg) return sec.idx;
+      }
+      return -1;
+    }
+
     if (centerEmblem) {
+      centerEmblem.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      centerEmblem.addEventListener('pointerdown', (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+        radialStartX = e.clientX;
+        radialStartY = e.clientY;
+        clearTimeout(radialHoldTimer);
+        radialHoldTimer = setTimeout(() => {
+          openRadialDial();
+          const initialHit = hitTestRadialPointer(radialStartX, radialStartY);
+          if (initialHit >= 0) setActiveRadialSector(initialHit);
+        }, 210);
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!radialHoldTimer && !radialDialActive) return;
+        const moved = Math.hypot(e.clientX - radialStartX, e.clientY - radialStartY);
+        if (!radialDialActive && radialHoldTimer && moved >= 12) {
+          clearTimeout(radialHoldTimer);
+          radialHoldTimer = null;
+          openRadialDial();
+        }
+        if (radialDialActive) {
+          setActiveRadialSector(hitTestRadialPointer(e.clientX, e.clientY));
+        }
+      }, { passive: true });
+
+      const finishRadialGesture = (shouldExecute) => {
+        if (radialHoldTimer) {
+          clearTimeout(radialHoldTimer);
+          radialHoldTimer = null;
+        }
+        if (!radialDialActive) return;
+        const chosen = activeRadialIndex >= 0 ? radialSectorData[activeRadialIndex] : null;
+        suppressNextMenuClick = true;
+        setTimeout(() => { suppressNextMenuClick = false; }, 120);
+        closeRadialDial();
+
+        if (shouldExecute && chosen) {
+          playSound('check');
+          if (chosen.view) {
+            switchView(chosen.view);
+          } else if (chosen.action === 'quick-add') {
+            resetTaskModalForm();
+            openModal('modal-task');
+          }
+        }
+      };
+
+      window.addEventListener('pointerup', () => finishRadialGesture(true));
+      window.addEventListener('pointercancel', () => finishRadialGesture(false));
+
       centerEmblem.addEventListener('click', (e) => {
         e.stopPropagation();
+        if (suppressNextMenuClick) {
+          suppressNextMenuClick = false;
+          return;
+        }
         toggleCircularNav();
       });
     }
@@ -3845,8 +4378,30 @@
       });
     }
 
-    // Task Item Checkmark & Delete delegation
+    // Task Item Checkmark, Task Detail Tap & Delete delegation
     document.addEventListener('click', (e) => {
+      if (e.target.closest('#btn-empty-new-task')) {
+        resetTaskModalForm();
+        openModal('modal-task');
+        return;
+      }
+      if (e.target.closest('#btn-clear-task-search')) {
+        state.searchQuery = '';
+        const si = document.getElementById('tasks-search-input');
+        if (si) si.value = '';
+        renderTasks();
+        return;
+      }
+      if (e.target.closest('#btn-empty-new-reminder')) {
+        openReminderModal(null);
+        return;
+      }
+      if (e.target.closest('#btn-empty-add-friend')) {
+        renderFriendsList();
+        openModal('modal-friends');
+        return;
+      }
+
       const toggleId = e.target.closest('[data-toggle-task]')?.dataset.toggleTask;
       if (toggleId) {
         toggleTask(toggleId);
@@ -3858,6 +4413,24 @@
         e.stopPropagation();
         openTaskContextMenu(menuBtn.dataset.taskMenu, menuBtn);
         return;
+      }
+
+      const taskRowContent = e.target.closest('.task-item .task-content');
+      if (taskRowContent) {
+        const parentItem = taskRowContent.closest('.task-item');
+        if (parentItem && parentItem.dataset.taskId) {
+          openTaskDetail(parentItem.dataset.taskId);
+          return;
+        }
+      }
+
+      const delBody = e.target.closest('.friends-del-task-body');
+      if (delBody) {
+        const delRow = delBody.closest('.friends-del-task-row');
+        if (delRow && delRow.dataset.delTaskId) {
+          openDelegationDetail(delRow.dataset.delTaskId);
+          return;
+        }
       }
 
       const deleteId = e.target.closest('[data-delete-task]')?.dataset.deleteTask;
@@ -3899,10 +4472,7 @@
     const btnHubFriends = document.getElementById('btn-hub-friends');
     if (btnHubFriends) {
       btnHubFriends.addEventListener('click', () => {
-        playSound('check');
-        renderFriendsList();
-        openModal('modal-friends');
-        fetchFriendsFromCloud();
+        switchView('friends');
       });
     }
 
@@ -4048,14 +4618,72 @@
       });
     }
 
-    // Friends Modal & Actions
+    const btnDeleteTaskModal = document.getElementById('btn-delete-task-modal');
+    if (btnDeleteTaskModal) {
+      btnDeleteTaskModal.addEventListener('click', () => {
+        if (!state.editingTaskId) return;
+        const targetId = state.editingTaskId;
+        state.editingTaskId = null;
+        closeAllModals();
+        deleteTask(targetId);
+      });
+    }
+
+    // Friends View & Add Friend Modal Actions
     const btnFriendsModal = document.getElementById('btn-friends-modal');
     if (btnFriendsModal) {
-      btnFriendsModal.addEventListener('click', () => {
-        playSound('check');
+      btnFriendsModal.addEventListener('click', () => switchView('friends'));
+    }
+
+    const btnFriendsAddOpen = document.getElementById('btn-friends-add-open');
+    if (btnFriendsAddOpen) {
+      btnFriendsAddOpen.addEventListener('click', () => {
         renderFriendsList();
         openModal('modal-friends');
         fetchFriendsFromCloud();
+      });
+    }
+
+    const btnFriendsReqAdd = document.getElementById('btn-friends-requests-add');
+    if (btnFriendsReqAdd) {
+      btnFriendsReqAdd.addEventListener('click', () => {
+        renderFriendsList();
+        openModal('modal-friends');
+      });
+    }
+
+    const friendsSearchInput = document.getElementById('friends-search-input');
+    if (friendsSearchInput) {
+      friendsSearchInput.addEventListener('input', (e) => {
+        friendsSearchQuery = e.target.value || '';
+        renderFriendsList();
+      });
+    }
+
+    const friendsTabStrip = document.getElementById('friends-tab-strip');
+    if (friendsTabStrip) {
+      friendsTabStrip.querySelectorAll('.friends-seg-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          friendsTabStrip.querySelectorAll('.friends-seg-tab').forEach((t) => t.classList.remove('active'));
+          tab.classList.add('active');
+          friendsActiveTab = tab.dataset.friendsTab || 'friends';
+          const mainPanel = document.getElementById('friends-tab-panel');
+          const reqPanel = document.getElementById('friends-requests-panel');
+          if (mainPanel) mainPanel.classList.toggle('hidden', friendsActiveTab !== 'friends');
+          if (reqPanel) reqPanel.classList.toggle('hidden', friendsActiveTab !== 'requests');
+        });
+      });
+    }
+
+    const btnFriendsViewAll = document.getElementById('btn-friends-view-all');
+    if (btnFriendsViewAll) {
+      btnFriendsViewAll.addEventListener('click', () => {
+        state.currentFilter = 'assigned';
+        document.querySelectorAll('#tasks-filter-bar .filter-pill').forEach((p) => {
+          p.classList.toggle('active', p.dataset.filter === 'assigned');
+        });
+        renderTasks();
+        switchView('tasks');
       });
     }
 
@@ -4101,13 +4729,26 @@
         return;
       }
 
+      const delToggleBtn = e.target.closest('[data-del-toggle]');
+      if (delToggleBtn) {
+        const taskId = delToggleBtn.dataset.delToggle;
+        if (taskId) {
+          toggleTask(taskId);
+          renderFriendsList();
+        }
+        return;
+      }
+
       const quickAssignBtn = e.target.closest('[data-quick-assign-friend]');
       if (quickAssignBtn) {
         const friendId = quickAssignBtn.dataset.quickAssignFriend;
         closeAllModals();
+        resetTaskModalForm();
         openModal('modal-task');
+        populateAssignDropdown();
         const assignSelect = document.getElementById('task-assign-select');
         if (assignSelect) assignSelect.value = friendId;
+        syncTaskAssignUI();
       }
     });
 
@@ -4187,16 +4828,24 @@
       });
     }
 
-    const formAddReminder = document.getElementById('form-add-reminder');
+      const formAddReminder = document.getElementById('form-add-reminder');
     if (formAddReminder) {
       formAddReminder.addEventListener('submit', (e) => {
         e.preventDefault();
         const titleInput = document.getElementById('reminder-title-input');
+        const dateInput = document.getElementById('reminder-date-input');
         const timeInput = document.getElementById('reminder-time-input');
         const recSelect = document.getElementById('reminder-recurring-select');
+        const notifyToggle = document.getElementById('reminder-notify-toggle');
 
         if (titleInput && titleInput.value.trim().length > 0) {
-          addReminder(titleInput.value, timeInput ? timeInput.value : '09:00', recSelect ? recSelect.value : 'daily');
+          addReminder(
+            titleInput.value,
+            timeInput ? timeInput.value : '09:00',
+            recSelect ? recSelect.value : 'daily',
+            dateInput ? dateInput.value : null,
+            notifyToggle ? notifyToggle.checked : true
+          );
           titleInput.value = '';
           closeAllModals();
         }
@@ -4263,8 +4912,7 @@
         if (inputQuickCapture.value.trim()) {
           formQuickCapture?.requestSubmit();
         } else {
-          resetTaskModalForm();
-          openModal('modal-task');
+          openModal('modal-quick-add');
         }
       });
     }
@@ -4396,7 +5044,7 @@
       btnSiriSetupToggle.addEventListener('click', () => toggleSiriDrawer());
     }
     if (btnSiriSetupPill) {
-      btnSiriSetupPill.addEventListener('click', () => toggleSiriDrawer(true));
+      btnSiriSetupPill.addEventListener('click', () => openModal('modal-siri-setup'));
     }
 
     document.querySelectorAll('.siri-shortcut-row[data-siri-target]').forEach((row) => {
@@ -5199,6 +5847,658 @@
     } catch (_) {}
   }
 
+  let confirmModalCallback = null;
+  let friendRequestData = { incoming: [], sent: [] };
+  let selectFriendContext = { taskId: null, mode: 'modal-task', selectedVal: '' };
+  let pendingRepeatChoice = 'daily';
+
+  function openConfirmDialog({ title, desc, confirmLabel = 'Delete', onConfirm }) {
+    const modal = document.getElementById('modal-confirm');
+    if (!modal) {
+      if (typeof onConfirm === 'function') onConfirm();
+      return;
+    }
+    const titleEl = document.getElementById('confirm-modal-title');
+    const descEl = document.getElementById('confirm-modal-desc');
+    const acceptBtn = document.getElementById('btn-confirm-accept');
+    if (titleEl) titleEl.textContent = title || 'Delete item?';
+    if (descEl) descEl.textContent = desc || "This item will be permanently deleted. This action can't be undone.";
+    if (acceptBtn) acceptBtn.textContent = confirmLabel;
+    confirmModalCallback = typeof onConfirm === 'function' ? onConfirm : null;
+    modal.classList.add('active');
+    playSound('click');
+  }
+
+  function closeConfirmDialog() {
+    const modal = document.getElementById('modal-confirm');
+    if (modal) modal.classList.remove('active');
+    confirmModalCallback = null;
+  }
+
+  function openTaskDetail(taskId) {
+    const task = (state.tasks || []).find((t) => t.id === taskId);
+    if (!task) return;
+    state.viewingTaskId = taskId;
+
+    const titleEl = document.getElementById('td-title');
+    const statusEl = document.getElementById('td-status-pill');
+    const dueEl = document.getElementById('td-due-val');
+    const catIconEl = document.getElementById('td-cat-icon');
+    const catValEl = document.getElementById('td-cat-val');
+    const prioEl = document.getElementById('td-prio-pill');
+    const assignAvEl = document.getElementById('td-assign-avatar');
+    const assignValEl = document.getElementById('td-assign-val');
+    const descEl = document.getElementById('td-desc-box');
+    const toggleBtn = document.getElementById('btn-td-toggle-complete');
+
+    const isDone = Boolean(task.is_completed);
+    const prio = (task.priority || 'medium').toLowerCase();
+    const rawCat = (task.category || 'work').toLowerCase();
+    const catTitle = rawCat.charAt(0).toUpperCase() + rawCat.slice(1);
+    const statusText = isDone ? 'Done' : (prio === 'high' ? 'In progress' : 'Pending');
+    const statusTone = isDone ? 'mint' : (prio === 'high' ? 'cream' : 'lav');
+
+    if (titleEl) titleEl.textContent = task.title || 'Untitled task';
+    if (statusEl) {
+      statusEl.textContent = statusText;
+      statusEl.className = `friends-status-pill tone-${statusTone}`;
+    }
+    if (dueEl) dueEl.textContent = formatTaskDueLabel(task.due_at);
+    if (catIconEl) catIconEl.className = getTaskCategoryIcon(rawCat);
+    if (catValEl) catValEl.textContent = catTitle;
+    if (prioEl) {
+      prioEl.textContent = prio.charAt(0).toUpperCase() + prio.slice(1);
+      prioEl.className = `td-prio-badge prio-${prio}`;
+    }
+
+    const matchedFriend = (state.friends || []).find((f) =>
+      (task.assigned_to_user_id && f.id === task.assigned_to_user_id) ||
+      (task.assigned_to_username && (f.username || '').toLowerCase() === task.assigned_to_username.toLowerCase())
+    );
+    const assigneeName = matchedFriend
+      ? (matchedFriend.name || matchedFriend.username)
+      : (task.assigned_to_username ? `@${task.assigned_to_username}` : 'Myself');
+
+    if (assignValEl) assignValEl.textContent = assigneeName;
+    if (assignAvEl) {
+      if (matchedFriend || task.assigned_to_username) {
+        assignAvEl.textContent = getFriendInitials(matchedFriend || { name: assigneeName, username: task.assigned_to_username || 'F' });
+        assignAvEl.classList.add('has-friend');
+      } else {
+        assignAvEl.innerHTML = '<i class="fa-regular fa-user"></i>';
+        assignAvEl.classList.remove('has-friend');
+      }
+    }
+
+    if (descEl) descEl.textContent = (task.description && task.description.trim()) ? task.description.trim() : 'No description added.';
+    if (toggleBtn) toggleBtn.textContent = isDone ? 'Mark pending' : 'Mark complete';
+
+    switchView('task-detail');
+  }
+
+  function openDelegationDetail(taskId) {
+    const task = (state.tasks || []).find((t) => t.id === taskId);
+    if (!task) return;
+    state.viewingDelegationTaskId = taskId;
+
+    const myName = (state.user && state.user.name) ? state.user.name : 'Dhyey';
+    const myHandle = (state.user && state.user.username) ? `@${state.user.username}` : '@dhyey';
+    const matchedTo = (state.friends || []).find((f) =>
+      (task.assigned_to_user_id && f.id === task.assigned_to_user_id) ||
+      (task.assigned_to_username && (f.username || '').toLowerCase() === task.assigned_to_username.toLowerCase())
+    );
+    const toName = matchedTo ? (matchedTo.name || matchedTo.username) : (task.assigned_to_username || 'Collaborator');
+    const toHandle = matchedTo ? `@${matchedTo.username}` : (task.assigned_to_username ? `@${task.assigned_to_username}` : '');
+    const isDone = Boolean(task.is_completed);
+    const isHigh = !isDone && (task.priority || '').toLowerCase() === 'high';
+
+    const titleEl = document.getElementById('dd-task-title');
+    const metaEl = document.getElementById('dd-task-meta');
+    const statusEl = document.getElementById('dd-status-pill');
+    const byAv = document.getElementById('dd-by-avatar');
+    const byName = document.getElementById('dd-by-name');
+    const bySub = document.getElementById('dd-by-sub');
+    const toAv = document.getElementById('dd-to-avatar');
+    const toNameEl = document.getElementById('dd-to-name');
+    const toSubEl = document.getElementById('dd-to-sub');
+    const dueEl = document.getElementById('dd-due-val');
+    const timelineEl = document.getElementById('dd-timeline');
+
+    const rawCat = (task.category || 'work').toLowerCase();
+    const catTitle = rawCat.charAt(0).toUpperCase() + rawCat.slice(1);
+    const dueLabel = formatTaskDueLabel(task.due_at);
+
+    if (titleEl) titleEl.textContent = task.title;
+    if (metaEl) metaEl.textContent = `${dueLabel} · ${catTitle}`;
+    if (statusEl) {
+      statusEl.textContent = isDone ? 'Done' : isHigh ? 'In progress' : 'Pending';
+      statusEl.className = `friends-status-pill tone-${isDone ? 'mint' : isHigh ? 'cream' : 'lav'}`;
+    }
+    if (byAv) byAv.textContent = getFriendInitials({ name: task.assigned_by_username || myName });
+    if (byName) byName.textContent = task.assigned_by_username && task.assigned_by_username !== (state.user?.username || 'dhyey') ? `@${task.assigned_by_username}` : myName;
+    if (bySub) bySub.textContent = task.assigned_by_username ? `@${task.assigned_by_username}` : myHandle;
+    if (toAv) toAv.textContent = getFriendInitials({ name: toName });
+    if (toNameEl) toNameEl.textContent = toName;
+    if (toSubEl) toSubEl.textContent = toHandle;
+    if (dueEl) dueEl.textContent = dueLabel;
+
+    if (timelineEl) {
+      const createdTime = task.created_at ? new Date(task.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'Today';
+      timelineEl.innerHTML = `
+        <div class="dd-tl-item">
+          <span class="dd-tl-dot tone-lav"><i class="fa-solid fa-check"></i></span>
+          <div>
+            <div class="dd-tl-title">Assigned</div>
+            <div class="dd-tl-sub">To ${escapeHTML(toName)} · ${escapeHTML(createdTime)}</div>
+          </div>
+        </div>
+        <div class="dd-tl-item">
+          <span class="dd-tl-dot tone-mint">${isDone ? '<i class="fa-solid fa-check"></i>' : ''}</span>
+          <div>
+            <div class="dd-tl-title">${isDone ? 'Completed' : 'In progress'}</div>
+            <div class="dd-tl-sub">${isDone ? 'Marked done' : 'Awaiting completion'}</div>
+          </div>
+        </div>`;
+    }
+
+    switchView('delegation-detail');
+  }
+
+  function renderSelectFriendOptions(filterStr = '') {
+    const listEl = document.getElementById('select-friend-list');
+    if (!listEl) return;
+    const q = filterStr.trim().toLowerCase();
+    const friends = (state.friends || []).filter((f) => {
+      if (!q) return true;
+      return (f.name || '').toLowerCase().includes(q) || (f.username || '').toLowerCase().includes(q);
+    });
+
+    const cur = selectFriendContext.selectedVal || '';
+    let html = `
+      <button type="button" class="warm-radio-row${cur === '' ? ' active' : ''}" data-pick-friend="">
+        <span class="select-friend-row-left">
+          <span class="friend-warm-avatar tone-cream" style="width:34px;height:34px;font-size:12px;"><i class="fa-regular fa-user"></i></span>
+          <span><strong>Myself</strong><small style="display:block;color:var(--muted);font-size:11.5px;">Personal task</small></span>
+        </span>
+        <span class="warm-radio-dot"></span>
+      </button>`;
+
+    const tones = ['mint', 'lav', 'cream', 'blush'];
+    html += friends.map((f, idx) => {
+      const count = (state.tasks || []).filter((t) =>
+        !t.is_completed && ((t.assigned_to_user_id && t.assigned_to_user_id === f.id) || (t.assigned_to_username || '').toLowerCase() === (f.username || '').toLowerCase())
+      ).length;
+      const isActive = cur === f.id;
+      return `
+        <button type="button" class="warm-radio-row${isActive ? ' active' : ''}" data-pick-friend="${escapeHTML(f.id)}">
+          <span class="select-friend-row-left">
+            <span class="friend-warm-avatar tone-${tones[idx % tones.length]}" style="width:34px;height:34px;font-size:12px;">${escapeHTML(getFriendInitials(f))}</span>
+            <span><strong>${escapeHTML(f.name || f.username)}</strong><small style="display:block;color:var(--muted);font-size:11.5px;">${count} active ${count === 1 ? 'task' : 'tasks'}</small></span>
+          </span>
+          <span class="warm-radio-dot"></span>
+        </button>`;
+    }).join('');
+
+    listEl.innerHTML = html;
+    listEl.querySelectorAll('[data-pick-friend]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectFriendContext.selectedVal = btn.dataset.pickFriend || '';
+        renderSelectFriendOptions(document.getElementById('select-friend-search')?.value || '');
+        playSound('click');
+      });
+    });
+  }
+
+  function openSelectFriendSheet(taskId, mode = 'task-detail') {
+    const modal = document.getElementById('modal-select-friend');
+    if (!modal) return;
+    let initialVal = '';
+    if (mode === 'task-detail') {
+      const task = (state.tasks || []).find((t) => t.id === taskId);
+      initialVal = task?.assigned_to_user_id || '';
+    } else {
+      initialVal = document.getElementById('task-assign-select')?.value || '';
+    }
+    selectFriendContext = { taskId, mode, selectedVal: initialVal };
+    const searchEl = document.getElementById('select-friend-search');
+    if (searchEl) searchEl.value = '';
+    renderSelectFriendOptions('');
+    modal.classList.add('active');
+    playSound('click');
+  }
+
+  function openProfileView() {
+    const nameEl = document.getElementById('profile-name-input');
+    const userEl = document.getElementById('profile-username-input');
+    const emailEl = document.getElementById('profile-email-input');
+    const bioEl = document.getElementById('profile-bio-input');
+    const avEl = document.getElementById('profile-avatar-preview');
+    const handleEl = document.getElementById('profile-handle-label');
+
+    const name = state.user?.name || 'Dhyey';
+    const username = state.user?.username || 'dhyey';
+    const email = state.user?.email || 'dhyey@synvy.app';
+    const bio = state.user?.bio || state.user?.about || '';
+
+    if (nameEl) nameEl.value = name;
+    if (userEl) userEl.value = username;
+    if (emailEl) emailEl.value = email;
+    if (bioEl) bioEl.value = bio;
+    if (avEl) avEl.textContent = getFriendInitials({ name });
+    if (handleEl) handleEl.textContent = `@${username}`;
+
+    closeAllModals();
+    switchView('profile');
+  }
+
+  async function fetchFriendRequestsFromCloud() {
+    const base = getBackendBaseUrl();
+    try {
+      const key = await ensureApiKey();
+      const res = await fetch(`${base}/api/friends/requests`, {
+        headers: { 'Authorization': `Bearer ${key}`, 'Accept': 'application/json' }
+      }).catch(() => null);
+      if (res && res.ok) {
+        const body = await res.json().catch(() => null);
+        if (body && body.success) {
+          friendRequestData = { incoming: body.incoming || [], sent: body.sent || [] };
+          renderFriendRequestLists();
+        }
+      }
+    } catch {}
+  }
+
+  function renderFriendRequestLists() {
+    const inCountEl = document.getElementById('friends-req-in-count');
+    const sentCountEl = document.getElementById('friends-req-sent-count');
+    const inListEl = document.getElementById('friends-incoming-list');
+    const sentListEl = document.getElementById('friends-sent-list');
+    const inc = friendRequestData.incoming || [];
+    const sent = friendRequestData.sent || [];
+
+    if (inCountEl) inCountEl.textContent = inc.length;
+    if (sentCountEl) sentCountEl.textContent = sent.length;
+
+    if (inListEl) {
+      inListEl.innerHTML = inc.map((r) => `
+        <div class="friend-req-card">
+          <div class="friend-warm-avatar tone-lav">${escapeHTML(getFriendInitials(r))}</div>
+          <div class="friend-warm-info">
+            <div class="friend-warm-name">${escapeHTML(r.name || r.username)}</div>
+            <div class="friend-warm-sub">@${escapeHTML(r.username)}</div>
+          </div>
+          <div class="friend-req-btns">
+            <button type="button" class="friend-assign-pill is-primary" data-req-accept="${escapeHTML(r.request_id)}">Accept</button>
+            <button type="button" class="friend-assign-pill" data-req-decline="${escapeHTML(r.request_id)}">Decline</button>
+          </div>
+        </div>`).join('');
+    }
+
+    if (sentListEl) {
+      sentListEl.innerHTML = sent.length
+        ? sent.map((r) => `
+          <div class="friend-req-card">
+            <div class="friend-warm-avatar tone-cream">${escapeHTML(getFriendInitials(r))}</div>
+            <div class="friend-warm-info">
+              <div class="friend-warm-name">${escapeHTML(r.name || r.username)}</div>
+              <div class="friend-warm-sub">Requested · @${escapeHTML(r.username)}</div>
+            </div>
+            <button type="button" class="friend-assign-pill" data-req-decline="${escapeHTML(r.request_id)}">Cancel</button>
+          </div>`).join('')
+        : `<div class="friends-del-empty">No pending outgoing friend requests.</div>`;
+    }
+  }
+
+  async function searchDirectoryUsers(queryStr) {
+    const resultsEl = document.getElementById('friends-search-results');
+    if (!resultsEl) return;
+    const base = getBackendBaseUrl();
+    try {
+      const key = await ensureApiKey();
+      const res = await fetch(`${base}/api/friends/search?q=${encodeURIComponent(queryStr || '')}`, {
+        headers: { 'Authorization': `Bearer ${key}`, 'Accept': 'application/json' }
+      }).catch(() => null);
+      if (!res || !res.ok) return;
+      const body = await res.json().catch(() => null);
+      const users = (body && Array.isArray(body.users)) ? body.users : [];
+      const connectedIds = new Set((state.friends || []).map((f) => f.id));
+      const tones = ['cream', 'mint', 'lav', 'blush'];
+
+      resultsEl.innerHTML = users.slice(0, 4).map((u, idx) => {
+        const isConnected = connectedIds.has(u.id);
+        return `
+          <div class="friend-warm-row" style="padding:8px 0;">
+            <div class="friend-warm-avatar tone-${tones[idx % tones.length]}" style="width:36px;height:36px;font-size:12px;">${escapeHTML(getFriendInitials(u))}</div>
+            <div class="friend-warm-info">
+              <div class="friend-warm-name" style="font-size:13.5px;">${escapeHTML(u.name || u.username)}</div>
+              <div class="friend-warm-sub">@${escapeHTML(u.username)}</div>
+            </div>
+            ${isConnected
+              ? '<span class="friends-status-pill tone-mint">Added</span>'
+              : `<button type="button" class="friend-assign-pill is-primary" data-dir-add-user="${escapeHTML(u.username)}">Add</button>`}
+          </div>`;
+      }).join('');
+    } catch {}
+  }
+
+  function updateOfflineBanner() {
+    const banner = document.getElementById('settings-offline-banner');
+    const statusEl = document.getElementById('settings-cloud-status');
+    const isOnline = navigator.onLine !== false;
+    if (banner) banner.classList.toggle('hidden', isOnline);
+    if (statusEl && !isOnline) statusEl.textContent = 'Waiting to sync (offline)';
+  }
+
+  function initDesignKitControllers() {
+    // 1. Confirm Dialog Handlers
+    const btnCancel = document.getElementById('btn-confirm-cancel');
+    const btnAccept = document.getElementById('btn-confirm-accept');
+    const confirmOverlay = document.getElementById('modal-confirm');
+    if (btnCancel) btnCancel.addEventListener('click', closeConfirmDialog);
+    if (confirmOverlay) {
+      confirmOverlay.addEventListener('click', (e) => {
+        if (e.target === confirmOverlay) closeConfirmDialog();
+      });
+    }
+    if (btnAccept) {
+      btnAccept.addEventListener('click', () => {
+        const cb = confirmModalCallback;
+        closeConfirmDialog();
+        if (cb) cb();
+      });
+    }
+
+    // 2. Task Detail View Handlers
+    const tdBack = document.getElementById('btn-td-back');
+    if (tdBack) tdBack.addEventListener('click', () => switchView('tasks'));
+
+    const tdToggleBtn = document.getElementById('btn-td-toggle-complete');
+    if (tdToggleBtn) {
+      tdToggleBtn.addEventListener('click', () => {
+        if (!state.viewingTaskId) return;
+        toggleTask(state.viewingTaskId);
+        openTaskDetail(state.viewingTaskId);
+      });
+    }
+
+    const tdEditBtn = document.getElementById('btn-td-edit');
+    if (tdEditBtn) {
+      tdEditBtn.addEventListener('click', () => {
+        if (state.viewingTaskId) openEditTaskModal(state.viewingTaskId);
+      });
+    }
+
+    ['td-due-row', 'td-cat-row', 'td-prio-row'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('click', () => { if (state.viewingTaskId) openEditTaskModal(state.viewingTaskId); });
+    });
+
+    const tdAssignRow = document.getElementById('td-assign-row');
+    if (tdAssignRow) {
+      tdAssignRow.addEventListener('click', () => {
+        if (state.viewingTaskId) openSelectFriendSheet(state.viewingTaskId, 'task-detail');
+      });
+    }
+
+    const tdMoreBtn = document.getElementById('btn-td-more');
+    const tdMoreMenu = document.getElementById('td-more-menu');
+    if (tdMoreBtn && tdMoreMenu) {
+      tdMoreBtn.addEventListener('click', (e) => { e.stopPropagation(); tdMoreMenu.classList.toggle('hidden'); });
+      document.addEventListener('click', (e) => {
+        if (!tdMoreMenu.contains(e.target) && e.target !== tdMoreBtn) tdMoreMenu.classList.add('hidden');
+      });
+    }
+
+    const tdDupBtn = document.getElementById('btn-td-menu-duplicate');
+    if (tdDupBtn) {
+      tdDupBtn.addEventListener('click', () => {
+        if (tdMoreMenu) tdMoreMenu.classList.add('hidden');
+        const t = (state.tasks || []).find((x) => x.id === state.viewingTaskId);
+        if (!t) return;
+        addTask(`${t.title} (Copy)`, t.category, t.priority, t.assigned_to_user_id, t.assigned_to_username, t.description || '', t.due_at || null);
+        switchView('tasks');
+      });
+    }
+
+    const tdDelBtn = document.getElementById('btn-td-menu-delete');
+    if (tdDelBtn) {
+      tdDelBtn.addEventListener('click', () => {
+        if (tdMoreMenu) tdMoreMenu.classList.add('hidden');
+        const id = state.viewingTaskId;
+        if (!id) return;
+        openConfirmDialog({
+          title: 'Delete task?',
+          desc: "This task will be permanently deleted. This action can't be undone.",
+          confirmLabel: 'Delete',
+          onConfirm: () => {
+            deleteTask(id);
+            switchView('tasks');
+          }
+        });
+      });
+    }
+
+    // 3. Delegation Detail View
+    const ddBack = document.getElementById('btn-dd-back');
+    if (ddBack) ddBack.addEventListener('click', () => switchView('friends'));
+    const ddViewTask = document.getElementById('btn-dd-view-task');
+    if (ddViewTask) {
+      ddViewTask.addEventListener('click', () => {
+        if (state.viewingDelegationTaskId) openTaskDetail(state.viewingDelegationTaskId);
+      });
+    }
+
+    // 4. Edit Profile View
+    const btnOpenProfile = document.getElementById('btn-open-edit-profile');
+    if (btnOpenProfile) btnOpenProfile.addEventListener('click', openProfileView);
+    const btnProfileBack = document.getElementById('btn-profile-back');
+    if (btnProfileBack) btnProfileBack.addEventListener('click', () => switchView('settings'));
+
+    const formProfile = document.getElementById('form-edit-profile');
+    if (formProfile) {
+      formProfile.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = document.getElementById('profile-name-input')?.value.trim();
+        const username = document.getElementById('profile-username-input')?.value.trim();
+        const bio = document.getElementById('profile-bio-input')?.value.trim() || '';
+        if (!name) return;
+
+        state.user = { ...(state.user || { id: 'user_siri_default', email: 'dhyey@synvy.app' }), name, username: username || state.user?.username || 'dhyey', bio };
+        saveStorage(STORAGE_KEY_AUTH_USER, state.user);
+        updateAuthUI();
+        updateGreeting();
+
+        const base = getBackendBaseUrl();
+        try {
+          const authBearer = state.token || (await ensureApiKey());
+          const res = await fetch(`${base}/api/auth/profile`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authBearer}` },
+            body: JSON.stringify({ name, username, bio })
+          }).catch(() => null);
+          if (res && res.ok) {
+            const body = await res.json().catch(() => null);
+            if (body && body.user) {
+              state.user = { ...state.user, ...body.user };
+              saveStorage(STORAGE_KEY_AUTH_USER, state.user);
+              updateAuthUI();
+            }
+          }
+        } catch {}
+
+        playSound('success');
+        showToast('Profile saved!', 'success');
+        switchView('settings');
+      });
+    }
+
+    // 5. Select Friend Sheet Handlers
+    const sfSearch = document.getElementById('select-friend-search');
+    if (sfSearch) sfSearch.addEventListener('input', (e) => renderSelectFriendOptions(e.target.value));
+    const sfConfirm = document.getElementById('btn-select-friend-confirm');
+    if (sfConfirm) {
+      sfConfirm.addEventListener('click', () => {
+        const friendId = selectFriendContext.selectedVal || '';
+        const matched = (state.friends || []).find((f) => f.id === friendId);
+        if (selectFriendContext.mode === 'task-detail' && selectFriendContext.taskId) {
+          const task = (state.tasks || []).find((t) => t.id === selectFriendContext.taskId);
+          if (task) {
+            updateTask(task.id, {
+              title: task.title,
+              description: task.description || '',
+              category: task.category || 'work',
+              priority: task.priority || 'medium',
+              due_at: task.due_at || null,
+              assigned_to_user_id: friendId || null,
+              assigned_to_username: matched ? matched.username : null
+            });
+            openTaskDetail(task.id);
+          }
+        } else {
+          const sel = document.getElementById('task-assign-select');
+          if (sel) sel.value = friendId;
+          syncTaskAssignUI();
+        }
+        document.getElementById('modal-select-friend')?.classList.remove('active');
+        playSound('check');
+      });
+    }
+
+    // 6. Reminder Date / Time / Repeat Picker Handlers
+    const btnRemDate = document.getElementById('btn-rem-date-row');
+    const remDateIn = document.getElementById('reminder-date-input');
+    if (btnRemDate && remDateIn) {
+      btnRemDate.addEventListener('click', () => remDateIn.classList.toggle('hidden'));
+      remDateIn.addEventListener('change', syncReminderModalUI);
+    }
+    const btnRemTime = document.getElementById('btn-rem-time-row');
+    const remTimeIn = document.getElementById('reminder-time-input');
+    if (btnRemTime && remTimeIn) {
+      btnRemTime.addEventListener('click', () => remTimeIn.classList.toggle('hidden'));
+      remTimeIn.addEventListener('change', syncReminderModalUI);
+    }
+
+    const btnRepOpen = document.getElementById('btn-rem-repeat-open');
+    const repModal = document.getElementById('modal-repeat-picker');
+    if (btnRepOpen && repModal) {
+      btnRepOpen.addEventListener('click', () => {
+        pendingRepeatChoice = document.getElementById('reminder-recurring-select')?.value || 'daily';
+        repModal.classList.add('active');
+      });
+    }
+    document.querySelectorAll('#repeat-picker-list .warm-radio-row').forEach((row) => {
+      row.addEventListener('click', () => {
+        pendingRepeatChoice = row.dataset.repeatVal || 'daily';
+        document.querySelectorAll('#repeat-picker-list .warm-radio-row').forEach((r) => r.classList.toggle('active', r === row));
+        playSound('click');
+      });
+    });
+    const btnRepDone = document.getElementById('btn-repeat-done');
+    if (btnRepDone && repModal) {
+      btnRepDone.addEventListener('click', () => {
+        const sel = document.getElementById('reminder-recurring-select');
+        if (sel) sel.value = pendingRepeatChoice;
+        syncReminderModalUI();
+        repModal.classList.remove('active');
+      });
+    }
+
+    // 7. Water Stepper Sheet Handlers
+    function setWaterStepper(val) {
+      const clamped = Math.max(50, Math.min(2500, Math.round(val / 50) * 50));
+      const inp = document.getElementById('custom-water-amount');
+      const disp = document.getElementById('water-stepper-display');
+      if (inp) inp.value = String(clamped);
+      if (disp) disp.textContent = String(clamped);
+      document.querySelectorAll('#water-stepper-chips .water-preset-chip').forEach((c) => {
+        c.classList.toggle('active', parseInt(c.dataset.stepMl, 10) === clamped);
+      });
+    }
+    document.getElementById('btn-water-minus')?.addEventListener('click', () => {
+      const cur = parseInt(document.getElementById('custom-water-amount')?.value || '250', 10);
+      setWaterStepper(cur - 50);
+    });
+    document.getElementById('btn-water-plus')?.addEventListener('click', () => {
+      const cur = parseInt(document.getElementById('custom-water-amount')?.value || '250', 10);
+      setWaterStepper(cur + 50);
+    });
+    document.querySelectorAll('#water-stepper-chips .water-preset-chip').forEach((chip) => {
+      chip.addEventListener('click', () => setWaterStepper(parseInt(chip.dataset.stepMl, 10)));
+    });
+
+    // 8. Quick Add Home Sheet
+    document.querySelectorAll('#modal-quick-add [data-qa-action]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const act = btn.dataset.qaAction;
+        closeAllModals();
+        if (act === 'task') { resetTaskModalForm(); openModal('modal-task'); }
+        else if (act === 'reminder') openReminderModal(null);
+        else if (act === 'note') { switchView('notes'); openNoteEditor(null); }
+        else if (act === 'water') openModal('modal-water');
+      });
+    });
+
+    // 9. Connect Siri Sheet
+    document.getElementById('btn-siri-setup-open-builder')?.addEventListener('click', () => {
+      closeAllModals();
+      toggleSiriDrawer(true);
+    });
+
+    // 10. Friend Requests Sub-tabs, Accept/Decline & Directory Search
+    document.querySelectorAll('#friends-req-subtabs .friends-req-subpill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#friends-req-subtabs .friends-req-subpill').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const sub = btn.dataset.reqSubtab;
+        document.getElementById('friends-incoming-box')?.classList.toggle('hidden', sub !== 'incoming');
+        document.getElementById('friends-sent-box')?.classList.toggle('hidden', sub !== 'sent');
+      });
+    });
+
+    const friendSearchInp = document.getElementById('friend-username-input');
+    if (friendSearchInp) {
+      friendSearchInp.addEventListener('input', (e) => searchDirectoryUsers(e.target.value));
+    }
+    document.getElementById('btn-friends-add-open')?.addEventListener('click', () => searchDirectoryUsers(''));
+
+    document.addEventListener('click', async (e) => {
+      const addDir = e.target.closest('[data-dir-add-user]')?.dataset.dirAddUser;
+      if (addDir) {
+        await addFriendByUsername(addDir);
+        searchDirectoryUsers(document.getElementById('friend-username-input')?.value || '');
+        return;
+      }
+      const accId = e.target.closest('[data-req-accept]')?.dataset.reqAccept;
+      if (accId) {
+        const base = getBackendBaseUrl();
+        const key = await ensureApiKey();
+        await fetch(`${base}/api/friends/requests/${encodeURIComponent(accId)}/accept`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${key}` }
+        }).catch(() => {});
+        await Promise.all([fetchFriendsFromCloud(), fetchFriendRequestsFromCloud()]);
+        showToast('Friend request accepted!', 'success');
+        return;
+      }
+      const decId = e.target.closest('[data-req-decline]')?.dataset.reqDecline;
+      if (decId) {
+        const base = getBackendBaseUrl();
+        const key = await ensureApiKey();
+        await fetch(`${base}/api/friends/requests/${encodeURIComponent(decId)}/decline`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${key}` }
+        }).catch(() => {});
+        await fetchFriendRequestsFromCloud();
+        showToast('Request declined', 'info');
+      }
+    });
+
+    // 11. Offline Banner Listeners
+    window.addEventListener('online', updateOfflineBanner);
+    window.addEventListener('offline', updateOfflineBanner);
+    updateOfflineBanner();
+  }
+
   // --- App Initialization ---
   function init() {
     initSafeAreaInsets();
@@ -5212,6 +6512,7 @@
     renderFriendsList();
     populateAssignDropdown();
     initEvents();
+    initDesignKitControllers();
     setupNotesEventListeners();
     initNotifications();
     updateAuthUI();
