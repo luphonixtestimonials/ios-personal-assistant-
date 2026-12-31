@@ -337,7 +337,7 @@ export function initNavigationEvents() {
       sec.el.classList.toggle('is-active', isOn);
       sec.el.style.transform = isOn ? `translate(${sec.tx.toFixed(1)}px, ${sec.ty.toFixed(1)}px) scale(1.03)` : '';
     });
-    if (newIdx >= 0) triggerHaptic('selection');
+    if (newIdx >= 0) playSound('tick');
     updateRadialHubReadout(newIdx);
   }
 

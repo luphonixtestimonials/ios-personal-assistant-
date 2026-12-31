@@ -510,7 +510,7 @@ export function deleteTask(id) {
   }
   state.tasks = state.tasks.filter((t) => t.id !== id);
   saveStorage(STORAGE_KEY_TASKS, state.tasks);
-  playSound('click');
+  playSound('delete');
   renderTasks();
   renderFriendsList();
   showToast('Task deleted', 'info');

@@ -5,10 +5,75 @@ import { state } from './state.js';
 import { resetTaskModalForm } from '../features/tasks.js';
 import { recordAlert } from '../features/notifications-settings.js';
 
-// --- Premium Haptics (iOS Switch Taptic Engine + Android Vibration) & iOS Micro-Acoustics ---
+// --- Premium Haptics (iOS Switch Taptic Engine + Android Vibration) & Apple Micro-Acoustics ---
 export let audioCtx = null;
+let noiseBuffer = null;
 export let lastHapticAt = 0;
+let lastSoundAt = 0;
 export let iosHapticLabelEl = null;
+
+function getAudioContext() {
+  if (!audioCtx) {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    audioCtx = new AudioCtx();
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(() => {});
+  }
+  return audioCtx;
+}
+
+function getImpulseNoiseBuffer(ctx) {
+  if (noiseBuffer && noiseBuffer.sampleRate === ctx.sampleRate) return noiseBuffer;
+  const length = Math.max(1, Math.floor(ctx.sampleRate * 0.022));
+  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < length; i++) {
+    const env = Math.pow(1 - i / length, 3.2);
+    data[i] = (Math.random() * 2 - 1) * env;
+  }
+  noiseBuffer = buffer;
+  return noiseBuffer;
+}
+
+// Apple Tock / KeypressClick / Peek / Delete dry micro-impulse synthesis
+function playAppleImpulse(ctx, { filterType = 'bandpass', filterFreq = 1750, filterQ = 1.8, noiseGain = 0.065, bodyStart = 260, bodyEnd = 95, bodyGain = 0.032, durationSec = 0.015 }) {
+  const now = ctx.currentTime;
+
+  const src = ctx.createBufferSource();
+  src.buffer = getImpulseNoiseBuffer(ctx);
+  const filter = ctx.createBiquadFilter();
+  filter.type = filterType;
+  filter.frequency.setValueAtTime(filterFreq, now);
+  filter.Q.setValueAtTime(filterQ, now);
+
+  const nGain = ctx.createGain();
+  nGain.gain.setValueAtTime(0.0001, now);
+  nGain.gain.linearRampToValueAtTime(noiseGain, now + 0.0012);
+  nGain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+
+  src.connect(filter);
+  filter.connect(nGain);
+  nGain.connect(ctx.destination);
+  src.start(now);
+  src.stop(now + durationSec + 0.006);
+
+  const osc = ctx.createOscillator();
+  const oGain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(bodyStart, now);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(40, bodyEnd), now + durationSec);
+
+  oGain.gain.setValueAtTime(0.0001, now);
+  oGain.gain.linearRampToValueAtTime(bodyGain, now + 0.001);
+  oGain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+
+  osc.connect(oGain);
+  oGain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + durationSec + 0.006);
+}
 
 export function ensureIosHapticControl() {
   if (iosHapticLabelEl || !document.body) return iosHapticLabelEl;
@@ -81,46 +146,102 @@ export function playSoftFilteredTone(ctx, freqStart, freqEnd, durationSec, peakG
   osc.stop(start + durationSec + 0.01);
 }
 
-export function playSound(type) {
-  // No sound on standard button/tab clicks — crisp haptic only
-  if (type === 'click') {
-    triggerHaptic('light');
-    return;
-  }
+export function playSound(type = 'click') {
+  const hapticStyle =
+    type === 'success' ? 'success' :
+    (type === 'delete' || type === 'check' || type === 'water') ? 'medium' :
+    'light';
+  triggerHaptic(hapticStyle);
 
-  triggerHaptic(type === 'success' ? 'success' : 'medium');
   if (!state.prefs || state.prefs.audioEnabled === false) return;
 
-  try {
-    if (!audioCtx) {
-      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    }
-    if (audioCtx.state === 'suspended') {
-      audioCtx.resume();
-    }
+  const nowMs = performance.now();
+  // Prevent generic click from overriding or double-firing right after a semantic action sound
+  if ((type === 'click' || type === 'tick') && nowMs - lastSoundAt < 48) return;
+  lastSoundAt = nowMs;
 
-    if (type === 'water') {
-      // Gentle iOS droplet resonance (muted sine harmonic lift)
-      playSoftFilteredTone(audioCtx, 784, 1174.66, 0.11, 0.045, 0);
-      playSoftFilteredTone(audioCtx, 1174.66, 1174.66, 0.09, 0.022, 0.04);
-    } else if (type === 'check') {
-      // iOS Reminders crisp organic pop (warm muffled marimba tap)
-      playSoftFilteredTone(audioCtx, 659.25, 880, 0.075, 0.048, 0);
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    if (type === 'click') {
+      // Apple Tock.caf / KeypressClick crisp tactile wood-glass tap
+      playAppleImpulse(ctx, {
+        filterType: 'bandpass',
+        filterFreq: 1750,
+        filterQ: 1.8,
+        noiseGain: 0.065,
+        bodyStart: 260,
+        bodyEnd: 95,
+        bodyGain: 0.032,
+        durationSec: 0.015,
+      });
+    } else if (type === 'tick') {
+      // Apple Peek / Dial subtle detent tick
+      playAppleImpulse(ctx, {
+        filterType: 'bandpass',
+        filterFreq: 2250,
+        filterQ: 2.1,
+        noiseGain: 0.034,
+        bodyStart: 360,
+        bodyEnd: 185,
+        bodyGain: 0.016,
+        durationSec: 0.01,
+      });
+    } else if (type === 'delete') {
+      // Apple KeypressDelete subtle muted low-mid thud
+      playAppleImpulse(ctx, {
+        filterType: 'lowpass',
+        filterFreq: 1050,
+        filterQ: 1.1,
+        noiseGain: 0.055,
+        bodyStart: 195,
+        bodyEnd: 74,
+        bodyGain: 0.042,
+        durationSec: 0.018,
+      });
+    } else if (type === 'water') {
+      // Gentle iOS droplet resonance
+      playSoftFilteredTone(ctx, 784, 1174.66, 0.11, 0.045, 0);
+      playSoftFilteredTone(ctx, 1174.66, 1174.66, 0.09, 0.022, 0.04);
+    } else if (type === 'check' || type === 'pop') {
+      // Apple Pop.caf + Reminders crisp organic tap
+      playAppleImpulse(ctx, {
+        filterType: 'bandpass',
+        filterFreq: 1900,
+        filterQ: 1.5,
+        noiseGain: 0.04,
+        bodyStart: 390,
+        bodyEnd: 780,
+        bodyGain: 0.03,
+        durationSec: 0.016,
+      });
+      playSoftFilteredTone(ctx, 659.25, 880, 0.075, 0.044, 0.004);
     } else if (type === 'success') {
       // Apple Pay / completion soft two-tone crystal chime
-      playSoftFilteredTone(audioCtx, 659.25, 659.25, 0.14, 0.042, 0);
-      playSoftFilteredTone(audioCtx, 987.77, 987.77, 0.18, 0.045, 0.065);
+      playSoftFilteredTone(ctx, 659.25, 659.25, 0.14, 0.042, 0);
+      playSoftFilteredTone(ctx, 987.77, 987.77, 0.18, 0.045, 0.065);
     }
   } catch (err) {
     // Audio not permitted or suspended, ignore gracefully
   }
 }
 
-// Global subtle haptic feedback across interactive UI surfaces without click noise
+// Unlock Web Audio on first touch/pointer gesture (critical for iOS Safari / PWA) & trigger light haptic
 document.addEventListener('pointerdown', (e) => {
+  if (state.prefs && state.prefs.audioEnabled !== false) {
+    try { getAudioContext(); } catch (_) {}
+  }
   const target = e.target.closest('button, [role="button"], .nav-item, .qa-grid-tile, .home-action-item, .task-item, .rem-row-item, .note-bento-card');
   if (target) triggerHaptic('light');
 }, { passive: true });
+
+// Global subtle Apple Tock click on interactive controls (debounced so semantic sounds take priority)
+document.addEventListener('click', (e) => {
+  const target = e.target.closest('button, [role="button"], .nav-item, .home-action-item, .filter-pill, .settings-row, .settings-account-card, .auth-circle-cta, .auth-primary-btn, .auth-oauth-btn, .auth-back-btn');
+  if (!target || target.disabled) return;
+  playSound('click');
+});
 
 // --- Toast Notifications ---
 export function showToast(message, type = 'info') {
