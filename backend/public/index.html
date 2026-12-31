@@ -1513,7 +1513,7 @@
       <span>Tasks</span>
     </button>
 
-    <button class="nav-center-slot-btn" id="nav-btn-center-emblem" aria-expanded="false" aria-controls="circular-nav-overlay" title="Quick Access Menu" aria-label="Open Quick Access Menu">
+    <button class="nav-center-slot-btn" id="nav-btn-center-emblem" aria-expanded="false" aria-controls="radial-dial-overlay" title="Radial Menu" aria-label="Open Radial Menu">
       <span class="nav-center-emblem">
         <img src="/icons/apple-touch-icon.png?v=3" alt="Synvy" class="nav-emblem-img">
       </span>
@@ -1531,67 +1531,7 @@
     </button>
   </nav>
 
-  <!-- Quick Access Bottom Sheet Menu -->
-  <div class="circular-nav-overlay quick-access-overlay" id="circular-nav-overlay" aria-hidden="true">
-    <div class="circular-nav-portal quick-access-sheet" id="circular-nav-portal" role="dialog" aria-label="Quick Access Menu">
-      <div class="quick-access-handle" aria-hidden="true"></div>
-      <div class="quick-access-header">
-        <h3 class="quick-access-title">Quick access</h3>
-        <button class="circular-nav-center-btn quick-access-close-btn" id="circular-nav-close-btn" aria-label="Close quick access menu" title="Close">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </div>
-
-      <div class="circular-nav-items-wrapper quick-access-grid" id="circular-nav-items-wrapper">
-        <button type="button" class="circular-orbit-item qa-grid-tile tile-peach active" data-view="dashboard" title="Home">
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
-          <span class="orbit-label">Home</span>
-        </button>
-
-        <button type="button" class="circular-orbit-item qa-grid-tile tile-lavender" data-view="tasks" title="Tasks">
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><polyline points="8.5 12 11 14.5 15.5 9.5"/></svg>
-          <span class="orbit-label">Tasks</span>
-        </button>
-
-        <button type="button" class="circular-orbit-item qa-grid-tile tile-mint" data-view="hydration" title="Water">
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
-          <span class="orbit-label">Water</span>
-        </button>
-
-        <button type="button" class="circular-orbit-item qa-grid-tile tile-sand" data-view="reminders" title="Reminders">
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/><path d="M2 8c0-2.2.7-4.3 2-6"/><path d="M22 8a10 10 0 0 0-2-6"/></svg>
-          <span class="orbit-label">Reminders</span>
-        </button>
-
-        <button type="button" class="circular-orbit-item qa-grid-tile tile-cream" data-view="siri" title="Siri">
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
-          <span class="orbit-label">Siri</span>
-        </button>
-
-        <button type="button" class="circular-orbit-item qa-grid-tile tile-ivory" data-view="notes" title="Notes">
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="12" y2="16"/></svg>
-          <span class="orbit-label">Notes</span>
-        </button>
-
-        <button type="button" class="circular-orbit-item qa-grid-tile tile-teal" data-view="settings" title="Settings">
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          <span class="orbit-label">Settings</span>
-        </button>
-
-        <button type="button" class="circular-orbit-item qa-grid-tile tile-apricot" data-view="friends" title="Friends">
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          <span class="orbit-label">Friends</span>
-        </button>
-
-        <button type="button" class="circular-orbit-item qa-grid-tile tile-periwinkle" data-action="quick-add" title="New Task">
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-          <span class="orbit-label">New task</span>
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Hold & Drag Radial Dial Menu (Huly-style Ring + Tactile Hub) -->
+  <!-- Tap / Hold & Drag Radial Dial Menu (Huly-style Ring + Tactile Hub) -->
   <div class="radial-dial-overlay" id="radial-dial-overlay" aria-hidden="true">
     <div class="radial-dial-stage" id="radial-dial-stage" role="menu" aria-label="Radial Quick Navigation Dial">
       <svg class="radial-dial-svg" id="radial-dial-svg" viewBox="0 0 320 320" width="320" height="320" aria-hidden="true">
@@ -1610,7 +1550,7 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="15" x2="17" y2="15"/></svg>
           </div>
           <div class="radial-dial-hub-label" id="radial-dial-hub-label">Menu</div>
-          <div class="radial-dial-hub-sub" id="radial-dial-hub-sub">Drag to select</div>
+          <div class="radial-dial-hub-sub" id="radial-dial-hub-sub">Tap or drag</div>
         </div>
       </div>
 

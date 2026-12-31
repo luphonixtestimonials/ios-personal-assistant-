@@ -650,8 +650,9 @@ body[data-view="profile"] .global-fab-btn {
   backdrop-filter: blur(5px);
   -webkit-backdrop-filter: blur(5px);
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.18s ease;
+  transition: opacity 0.18s ease, visibility 0s linear 0.18s;
   user-select: none;
   -webkit-user-select: none;
   touch-action: none;
@@ -661,7 +662,9 @@ body[data-view="profile"] .global-fab-btn {
 }
 .radial-dial-overlay.open {
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
+  transition: opacity 0.18s ease, visibility 0s linear 0s;
 }
 
 .radial-dial-stage {
@@ -686,8 +689,13 @@ body[data-view="profile"] .global-fab-btn {
 }
 
 .radial-sector {
+  pointer-events: none;
+  cursor: pointer;
   transition: transform 0.18s cubic-bezier(0.22, 1.28, 0.36, 1);
   transform-origin: 160px 160px;
+}
+.radial-dial-overlay.open .radial-sector {
+  pointer-events: auto;
 }
 .radial-sector-bg {
   fill: #242329;
@@ -745,6 +753,11 @@ body[data-view="profile"] .global-fab-btn {
   justify-content: center;
   text-align: center;
   padding: 10px;
+  pointer-events: none;
+  cursor: pointer;
+}
+.radial-dial-overlay.open .radial-dial-hub {
+  pointer-events: auto;
 }
 :root[data-theme="dark"] .radial-dial-hub {
   background: radial-gradient(circle at 35% 28%, #2E2B37 0%, #1E1D24 72%, #16151B 100%);
@@ -808,6 +821,11 @@ body[data-view="profile"] .global-fab-btn {
   background: rgba(250, 247, 243, 0.92);
   border: 1px solid rgba(25, 24, 26, 0.10);
   box-shadow: 0 6px 16px rgba(25, 24, 26, 0.14);
+  pointer-events: none;
+  cursor: pointer;
+}
+.radial-dial-overlay.open .radial-dial-notch {
+  pointer-events: auto;
 }
 :root[data-theme="dark"] .radial-dial-notch {
   background: rgba(34, 32, 42, 0.94);

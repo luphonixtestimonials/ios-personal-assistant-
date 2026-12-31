@@ -103,50 +103,13 @@ export function initNavigationEvents() {
     });
   });
 
-  // --- Circular Radial Navigation Logic ---
-  const circularNavOverlay = document.getElementById('circular-nav-overlay');
-  const circularNavCloseBtn = document.getElementById('circular-nav-close-btn');
-
-  function updateCircularItemPositions() {
-    document.querySelectorAll('.circular-orbit-item').forEach((item) => {
-      const view = item.dataset.view;
-      item.classList.toggle('active', Boolean(view && state.activeView === view));
-    });
-  }
-
-  function openCircularNav() {
-    if (!circularNavOverlay) return;
-    playSound('check');
-    updateCircularItemPositions();
-    circularNavOverlay.classList.add('open');
-    circularNavOverlay.setAttribute('aria-hidden', 'false');
-    document.getElementById('nav-btn-center-emblem').setAttribute('aria-expanded', 'true');
-    document.getElementById('circular-nav-close-btn').focus();
-  }
-
-  function closeCircularNav() {
-    if (!circularNavOverlay) return;
-    const trigger = document.getElementById('nav-btn-center-emblem');
-    trigger.setAttribute('aria-expanded', 'false');
-    if (circularNavOverlay.contains(document.activeElement)) trigger.focus();
-    circularNavOverlay.classList.remove('open');
-    circularNavOverlay.setAttribute('aria-hidden', 'true');
-  }
-
-  function toggleCircularNav() {
-    if (!circularNavOverlay) return;
-    if (circularNavOverlay.classList.contains('open')) {
-      closeCircularNav();
-    } else {
-      openCircularNav();
-    }
-  }
-
-  // Compact Central Synvy Emblem - Tap opens Quick Access sheet; Hold & Drag opens Radial Dial
+  // Central Synvy Emblem - Tap OR Hold & Drag both use the Circular Radial Dial (Quick Access grid removed)
   const centerEmblem = document.getElementById('nav-btn-center-emblem');
   const radialOverlay = document.getElementById('radial-dial-overlay');
   const radialStage = document.getElementById('radial-dial-stage');
   const radialSectorsG = document.getElementById('radial-dial-sectors');
+  const radialHub = document.getElementById('radial-dial-hub');
+  const radialNotch = document.getElementById('radial-dial-notch');
   const radialHubIcon = document.getElementById('radial-dial-hub-icon');
   const radialHubLabel = document.getElementById('radial-dial-hub-label');
   const radialHubSub = document.getElementById('radial-dial-hub-sub');
@@ -168,6 +131,7 @@ export function initNavigationEvents() {
   const RADIAL_GAP_DEG = 3.2;
   let radialSectorData = [];
   let radialHoldTimer = null;
+  let radialDragTracking = false;
   let radialDialActive = false;
   let radialStartX = 0;
   let radialStartY = 0;
@@ -210,6 +174,17 @@ export function initNavigationEvents() {
     ].join(' ');
   }
 
+  function executeRadialChoice(chosen) {
+    if (!chosen) return;
+    playSound('check');
+    if (chosen.view) {
+      switchView(chosen.view);
+    } else if (chosen.action === 'quick-add') {
+      resetTaskModalForm();
+      openModal('modal-task');
+    }
+  }
+
   function renderRadialDialSectors() {
     if (!radialSectorsG) return;
     const svgNS = 'http://www.w3.org/2000/svg';
@@ -231,6 +206,8 @@ export function initNavigationEvents() {
 
       const g = document.createElementNS(svgNS, 'g');
       g.setAttribute('class', 'radial-sector');
+      g.setAttribute('role', 'menuitem');
+      g.setAttribute('aria-label', item.label);
       g.dataset.radialIndex = String(idx);
       if (item.view) g.dataset.view = item.view;
       if (item.action) g.dataset.action = item.action;
@@ -259,7 +236,7 @@ export function initNavigationEvents() {
       g.appendChild(iconSvg);
       radialSectorsG.appendChild(g);
 
-      radialSectorData.push({
+      const entry = {
         ...item,
         idx,
         sDeg: RADIAL_START_DEG + idx * slotSpan,
@@ -267,7 +244,18 @@ export function initNavigationEvents() {
         tx: Math.cos(midRad) * 10,
         ty: Math.sin(midRad) * 10,
         el: g
+      };
+
+      g.addEventListener('pointerenter', () => {
+        if (!radialDragTracking && radialDialActive) setActiveRadialSector(idx);
       });
+      g.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeRadialDial();
+        executeRadialChoice(entry);
+      });
+
+      radialSectorData.push(entry);
     });
   }
 
@@ -277,11 +265,11 @@ export function initNavigationEvents() {
       const item = radialSectorData[idx];
       radialHubIcon.innerHTML = `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${item.icon}</svg>`;
       radialHubLabel.textContent = item.label;
-      radialHubSub.textContent = 'Release to open';
+      radialHubSub.textContent = radialDragTracking ? 'Release to open' : 'Tap to open';
     } else {
       radialHubIcon.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="15" x2="17" y2="15"/></svg>';
       radialHubLabel.textContent = 'Menu';
-      radialHubSub.textContent = 'Drag to select';
+      radialHubSub.textContent = radialDragTracking ? 'Drag to select' : 'Tap or drag';
     }
   }
 
@@ -297,34 +285,41 @@ export function initNavigationEvents() {
     updateRadialHubReadout(newIdx);
   }
 
-  function openRadialDial() {
-    if (!radialOverlay || !radialStage || !centerEmblem) return;
-    if (radialSectorData.length === 0) renderRadialDialSectors();
-    if (circularNavOverlay && circularNavOverlay.classList.contains('open')) closeCircularNav();
-
+  function positionRadialStage() {
+    if (!radialStage || !centerEmblem) return;
     const btnRect = centerEmblem.getBoundingClientRect();
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     radialDialCx = Math.min(vw - 172, Math.max(172, btnRect.left + btnRect.width / 2));
     radialDialCy = Math.min(vh - 178, Math.max(174, btnRect.top - 104));
-
     radialStage.style.left = `${radialDialCx}px`;
     radialStage.style.top = `${radialDialCy}px`;
+  }
 
+  function openRadialDial(fromHold = false) {
+    if (!radialOverlay || !radialStage || !centerEmblem) return;
+    if (radialSectorData.length === 0) renderRadialDialSectors();
+
+    positionRadialStage();
     radialSectorData.forEach((sec) => {
       sec.el.classList.toggle('is-current-view', Boolean(sec.view && sec.view === state.activeView));
     });
 
     radialDialActive = true;
+    radialDragTracking = fromHold;
     setActiveRadialSector(-1);
+    updateRadialHubReadout(-1);
     radialOverlay.classList.add('open');
     radialOverlay.setAttribute('aria-hidden', 'false');
-    triggerHaptic('medium');
+    centerEmblem.setAttribute('aria-expanded', 'true');
+    triggerHaptic(fromHold ? 'medium' : 'light');
   }
 
   function closeRadialDial() {
     radialDialActive = false;
+    radialDragTracking = false;
     setActiveRadialSector(-1);
+    if (centerEmblem) centerEmblem.setAttribute('aria-expanded', 'false');
     if (radialOverlay) {
       radialOverlay.classList.remove('open');
       radialOverlay.setAttribute('aria-hidden', 'true');
@@ -353,25 +348,26 @@ export function initNavigationEvents() {
 
     centerEmblem.addEventListener('pointerdown', (e) => {
       if (e.button !== undefined && e.button !== 0) return;
+      if (radialDialActive && !radialDragTracking) return;
       radialStartX = e.clientX;
       radialStartY = e.clientY;
       clearTimeout(radialHoldTimer);
       radialHoldTimer = setTimeout(() => {
-        openRadialDial();
+        openRadialDial(true);
         const initialHit = hitTestRadialPointer(radialStartX, radialStartY);
         if (initialHit >= 0) setActiveRadialSector(initialHit);
       }, 210);
     });
 
     window.addEventListener('pointermove', (e) => {
-      if (!radialHoldTimer && !radialDialActive) return;
+      if (!radialHoldTimer && !radialDragTracking) return;
       const moved = Math.hypot(e.clientX - radialStartX, e.clientY - radialStartY);
       if (!radialDialActive && radialHoldTimer && moved >= 12) {
         clearTimeout(radialHoldTimer);
         radialHoldTimer = null;
-        openRadialDial();
+        openRadialDial(true);
       }
-      if (radialDialActive) {
+      if (radialDialActive && radialDragTracking) {
         setActiveRadialSector(hitTestRadialPointer(e.clientX, e.clientY));
       }
     }, { passive: true });
@@ -381,21 +377,12 @@ export function initNavigationEvents() {
         clearTimeout(radialHoldTimer);
         radialHoldTimer = null;
       }
-      if (!radialDialActive) return;
+      if (!radialDialActive || !radialDragTracking) return;
       const chosen = activeRadialIndex >= 0 ? radialSectorData[activeRadialIndex] : null;
       suppressNextMenuClick = true;
       setTimeout(() => { suppressNextMenuClick = false; }, 120);
       closeRadialDial();
-
-      if (shouldExecute && chosen) {
-        playSound('check');
-        if (chosen.view) {
-          switchView(chosen.view);
-        } else if (chosen.action === 'quick-add') {
-          resetTaskModalForm();
-          openModal('modal-task');
-        }
-      }
+      if (shouldExecute) executeRadialChoice(chosen);
     };
 
     window.addEventListener('pointerup', () => finishRadialGesture(true));
@@ -407,57 +394,43 @@ export function initNavigationEvents() {
         suppressNextMenuClick = false;
         return;
       }
-      toggleCircularNav();
-    });
-  }
-
-  if (circularNavCloseBtn) {
-    circularNavCloseBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      playSound('click');
-      closeCircularNav();
-    });
-  }
-
-  if (circularNavOverlay) {
-    circularNavOverlay.addEventListener('click', (e) => {
-      if (e.target === circularNavOverlay) {
-        closeCircularNav();
+      if (radialDialActive) {
+        closeRadialDial();
+      } else {
+        playSound('check');
+        openRadialDial(false);
       }
     });
   }
 
-  // Quick Access Grid Tiles
-  document.querySelectorAll('.circular-orbit-item').forEach((item) => {
-    item.addEventListener('click', (e) => {
-      e.stopPropagation();
-      playSound('check');
-      const view = item.dataset.view;
-      const action = item.dataset.action;
-      closeCircularNav();
-      if (view) {
-        switchView(view);
-      } else if (action === 'quick-add') {
-        resetTaskModalForm();
-        openModal('modal-task');
-      } else if (action === 'friends') {
-        renderFriendsList();
-        openModal('modal-friends');
-        fetchFriendsFromCloud();
-      }
+  if (radialOverlay) {
+    radialOverlay.addEventListener('click', (e) => {
+      if (e.target === radialOverlay) closeRadialDial();
     });
-  });
+  }
+  if (radialHub) {
+    radialHub.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeRadialDial();
+    });
+  }
+  if (radialNotch) {
+    radialNotch.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeRadialDial();
+    });
+  }
 
-  // Close on Escape key
+  // Close radial dial on Escape key or re-center on resize
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && circularNavOverlay && circularNavOverlay.classList.contains('open')) {
-      closeCircularNav();
+    if (e.key === 'Escape' && radialDialActive) {
+      closeRadialDial();
     }
   });
 
   window.addEventListener('resize', () => {
-    if (circularNavOverlay && circularNavOverlay.classList.contains('open')) {
-      updateCircularItemPositions();
+    if (radialDialActive) {
+      positionRadialStage();
     }
   });
 
