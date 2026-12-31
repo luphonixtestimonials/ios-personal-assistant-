@@ -25,6 +25,7 @@ export function renderTasks() {
   const weeklyRatioEl = document.getElementById('tasks-weekly-ratio');
   const weeklyPctEl = document.getElementById('tasks-weekly-pct');
   const weeklyBarEl = document.getElementById('tasks-weekly-bar-fill');
+  const weeklyDotsEl = document.getElementById('tasks-weekly-dots');
 
   if (statPending) statPending.textContent = pendingCount;
   if (statDone) statDone.textContent = doneCount;
@@ -32,6 +33,14 @@ export function renderTasks() {
   if (weeklyRatioEl) weeklyRatioEl.textContent = `${doneCount} of ${totalCount}`;
   if (weeklyPctEl) weeklyPctEl.textContent = `${completionPct}%`;
   if (weeklyBarEl) weeklyBarEl.style.width = `${completionPct}%`;
+
+  if (weeklyDotsEl) {
+    const dotCount = 18;
+    const filledDots = Math.round((completionPct / 100) * dotCount);
+    weeklyDotsEl.innerHTML = Array.from({ length: dotCount }, (_, i) =>
+      `<span class="tasks-weekly-dot ${i < filledDots ? 'filled' : ''}"></span>`
+    ).join('');
+  }
 
   // Filter tasks
   let filtered = [...state.tasks];
@@ -71,7 +80,7 @@ export function renderTasks() {
     }
   }
 
-  // Full Tasks View
+  // Full Tasks View (Grouped Rounded Cards: Today / Upcoming / Completed)
   if (fullContainer) {
     if (filtered.length === 0) {
       const isSearching = state.searchQuery.trim().length > 0;
@@ -91,7 +100,46 @@ export function renderTasks() {
             <button type="button" class="warm-empty-cta tone-lav" id="btn-empty-new-task">+ New task</button>
           </div>`;
     } else {
-      fullContainer.innerHTML = filtered.map((t) => renderTaskHTML(t)).join('');
+      const renderGroup = (title, items) => {
+        if (!items.length) return '';
+        const countLabel = `${items.length} ${items.length === 1 ? 'task' : 'tasks'}`;
+        return `
+          <div class="tasks-group-section">
+            <div class="tasks-group-head">
+              <span class="tasks-group-title">${escapeHTML(title)}</span>
+              <span class="tasks-group-count">${countLabel}</span>
+            </div>
+            <div class="tasks-group-card">
+              ${items.map((t) => renderTaskHTML(t)).join('')}
+            </div>
+          </div>`;
+      };
+
+      if (state.currentFilter === 'completed') {
+        fullContainer.innerHTML = renderGroup('Completed', filtered);
+      } else if (state.currentFilter === 'today') {
+        fullContainer.innerHTML = renderGroup('Today', filtered);
+      } else {
+        const todayItems = [];
+        const upcomingItems = [];
+        const completedTodayItems = [];
+
+        filtered.forEach((t) => {
+          const isToday = formatTaskDueLabel(t.due_at) === 'Today';
+          if (!isToday) {
+            upcomingItems.push(t);
+          } else if (t.is_completed) {
+            completedTodayItems.push(t);
+          } else {
+            todayItems.push(t);
+          }
+        });
+
+        fullContainer.innerHTML =
+          renderGroup('Today', todayItems) +
+          renderGroup('Upcoming', upcomingItems) +
+          renderGroup('Completed', completedTodayItems);
+      }
     }
   }
 }

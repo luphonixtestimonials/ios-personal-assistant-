@@ -369,28 +369,64 @@ body[data-view="tasks"] .global-fab-btn { display: none !important; }
   gap: 5px;
   padding: 6px 10px !important;
   border-radius: 999px !important;
-  background: #EFE7DF !important;
-  border: none !important;
-  color: #19181A !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--line) !important;
+  color: var(--fg) !important;
   font-size: 12px !important;
   font-weight: 500 !important;
   box-shadow: none !important;
 }
 :root[data-theme="dark"] .filter-pill.tasks-cat-chip {
-  background: #232129 !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
   color: #F6F2EE !important;
 }
 .filter-pill.tasks-cat-chip.active {
   background: #DCD9F4 !important;
+  border-color: transparent !important;
   color: #19181A !important;
   font-weight: 600 !important;
 }
 :root[data-theme="dark"] .filter-pill.tasks-cat-chip.active {
   background: #46407A !important;
+  border-color: transparent !important;
   color: #FFFFFF !important;
 }
 
-/* Borderless Clean Task Rows */
+/* Grouped Rounded Task Cards matching Reference */
+.tasks-group-section {
+  margin-top: 14px;
+}
+.tasks-group-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 2px;
+  margin-bottom: 8px;
+}
+.tasks-group-title {
+  font-size: 16.5px;
+  font-weight: 600;
+  color: var(--fg);
+  letter-spacing: -0.01em;
+}
+.tasks-group-count {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.tasks-group-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 4px 14px;
+  box-shadow: var(--shadow);
+}
+:root[data-theme="dark"] .tasks-group-card {
+  background: #1B1921;
+  border-color: rgba(255, 255, 255, 0.07);
+}
+
 .tasks-clean-list .task-item,
 .home-priorities-list .task-item {
   display: flex;
@@ -411,6 +447,7 @@ body[data-view="tasks"] .global-fab-btn { display: none !important; }
   border: 1px solid var(--line) !important;
   margin-bottom: 8px !important;
 }
+.tasks-group-card .task-item:last-child,
 .tasks-clean-list .task-item:last-child { border-bottom: none !important; }
 
 .task-item .task-checkbox-btn {
@@ -478,43 +515,90 @@ body[data-view="tasks"] .global-fab-btn { display: none !important; }
   opacity: 0.75;
 }
 
-/* Weekly Completion Card */
+/* Weekly Completion Hero Card with Wave Backdrop & Segmented Pill Dots */
 .tasks-weekly-card {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  padding: 14px 16px 16px;
-  margin-top: 14px;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(125deg, #ECE9FA 0%, #E0DCF6 56%, #D6E4DF 100%);
+  border: 1px solid rgba(130, 100, 232, 0.14);
+  border-radius: 22px;
+  padding: 15px 16px 16px;
+  margin: 0 0 14px;
   box-shadow: var(--shadow);
 }
-.tasks-weekly-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+:root[data-theme="dark"] .tasks-weekly-card {
+  background: linear-gradient(125deg, #242030 0%, #2D273C 58%, #283536 100%);
+  border-color: rgba(184, 171, 255, 0.14);
+}
+.tasks-weekly-waves {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 60%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+.tw-wave-1 { fill: rgba(164, 152, 230, 0.28); }
+.tw-wave-2 { fill: rgba(145, 190, 180, 0.34); }
+.tw-wave-3 { fill: rgba(188, 178, 244, 0.32); }
+:root[data-theme="dark"] .tw-wave-1 { fill: rgba(120, 105, 178, 0.26); }
+:root[data-theme="dark"] .tw-wave-2 { fill: rgba(112, 160, 150, 0.28); }
+:root[data-theme="dark"] .tw-wave-3 { fill: rgba(84, 74, 130, 0.36); }
+
+.tasks-weekly-inner {
+  position: relative;
+  z-index: 1;
+}
+.tasks-weekly-label {
   font-size: 13px;
+  font-weight: 500;
   color: var(--muted);
 }
+.tasks-weekly-metric-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 4px 0 12px;
+}
 .tasks-weekly-pct {
-  font-size: 34px;
-  font-weight: 300;
-  letter-spacing: -0.025em;
-  line-height: 1.1;
+  font-size: 36px;
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 1;
   color: var(--fg);
-  margin: 2px 0 10px;
   font-variant-numeric: tabular-nums;
 }
-.tasks-weekly-track {
-  width: 100%;
-  height: 11px;
-  border-radius: 999px;
-  background: var(--hero-sand);
-  overflow: hidden;
+.tasks-weekly-ratio-wrap {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+  font-size: 12.5px;
+  color: var(--muted);
 }
-.tasks-weekly-fill {
-  height: 100%;
-  border-radius: 999px;
-  background: #8EB0A7;
-  transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+.tasks-weekly-ratio {
+  font-weight: 500;
+  color: var(--fg);
+}
+.tasks-weekly-dots {
+  display: grid;
+  grid-template-columns: repeat(18, 1fr);
+  gap: 4px;
+}
+.tasks-weekly-dot {
+  height: 15px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.78);
+  transition: background-color 0.25s ease;
+}
+:root[data-theme="dark"] .tasks-weekly-dot {
+  background: rgba(255, 255, 255, 0.14);
+}
+.tasks-weekly-dot.filled {
+  background: #A39CE8;
+}
+:root[data-theme="dark"] .tasks-weekly-dot.filled {
+  background: #9B93E6;
 }
 
 /* Warm Terracotta Add Button Row / Upside Hero Placement */

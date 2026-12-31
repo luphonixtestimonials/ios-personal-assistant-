@@ -287,7 +287,7 @@
           <h2 class="hyd-nav-title">Tasks</h2>
           <div class="hyd-more-wrap">
             <button type="button" aria-label="Tasks options" class="hyd-icon-ctl" id="btn-tasks-more" title="Task Options">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2" fill="var(--surface)"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2" fill="var(--surface)"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="10" cy="17" r="2" fill="var(--surface)"/></svg>
             </button>
             <div class="task-context-menu hyd-more-menu hidden" id="tasks-more-menu">
               <button type="button" class="task-ctx-item" id="btn-add-task-modal"><i class="fa-solid fa-plus"></i> New Task</button>
@@ -304,10 +304,31 @@
           </button>
         </div>
 
+        <!-- Weekly Completion Hero Banner with Wave Art & Segmented Pill Matrix -->
+        <div class="tasks-weekly-card" id="tasks-weekly-card">
+          <svg class="tasks-weekly-waves" viewBox="0 0 220 120" fill="none" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M90 120 C125 65, 165 25, 220 12 L220 120 Z" class="tw-wave-1"/>
+            <path d="M125 120 C155 72, 185 45, 220 42 L220 120 Z" class="tw-wave-2"/>
+            <path d="M150 120 C175 88, 198 76, 220 80 L220 120 Z" class="tw-wave-3"/>
+          </svg>
+          <div class="tasks-weekly-inner">
+            <div class="tasks-weekly-label">Weekly completion</div>
+            <div class="tasks-weekly-metric-row">
+              <div class="tasks-weekly-pct" id="tasks-weekly-pct">0%</div>
+              <div class="tasks-weekly-ratio-wrap">
+                <span class="tasks-weekly-ratio" id="tasks-weekly-ratio">0 of 0</span>
+                <span class="tasks-weekly-sub">completed</span>
+              </div>
+            </div>
+            <div class="tasks-weekly-dots" id="tasks-weekly-dots" aria-hidden="true"></div>
+            <div id="tasks-weekly-bar-fill" style="display:none; width: 0%;"></div>
+          </div>
+        </div>
+
         <!-- Search Pill -->
         <div class="search-input-wrapper tasks-search-wrap">
           <svg class="search-leading-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input type="text" class="form-input search-input" id="tasks-search-input" placeholder="Search tasks, projects, or tags..." autocomplete="off">
+          <input type="text" class="form-input search-input" id="tasks-search-input" placeholder="Search tasks..." autocomplete="off">
         </div>
 
         <!-- Two-Tier Filter Pills matching Reference -->
@@ -316,7 +337,7 @@
             <button type="button" class="filter-pill tasks-seg-pill active" data-filter="all">All</button>
             <button type="button" class="filter-pill tasks-seg-pill" data-filter="today">Today</button>
             <button type="button" class="filter-pill tasks-seg-pill" data-filter="assigned">Assigned</button>
-            <button type="button" class="filter-pill tasks-seg-pill" data-filter="completed">Completed</button>
+            <button type="button" class="filter-pill tasks-seg-pill" data-filter="completed">Done</button>
           </div>
           <div class="tasks-cat-row">
             <button type="button" class="filter-pill tasks-cat-chip" data-filter="work"><i class="fa-solid fa-briefcase"></i> Work</button>
@@ -326,21 +347,9 @@
           </div>
         </div>
 
-        <!-- Tasks List -->
+        <!-- Grouped Rounded Task Cards List -->
         <div id="tasks-full-list" class="tasks-clean-list">
           <!-- Dynamically populated -->
-        </div>
-
-        <!-- Weekly Completion Summary Card -->
-        <div class="tasks-weekly-card" id="tasks-weekly-card">
-          <div class="tasks-weekly-head">
-            <span class="tasks-weekly-label">Weekly completion</span>
-            <span class="tasks-weekly-ratio" id="tasks-weekly-ratio">0 of 0</span>
-          </div>
-          <div class="tasks-weekly-pct" id="tasks-weekly-pct">0%</div>
-          <div class="tasks-weekly-track" aria-hidden="true">
-            <div class="tasks-weekly-fill" id="tasks-weekly-bar-fill" style="width: 0%;"></div>
-          </div>
         </div>
       </section>
 
