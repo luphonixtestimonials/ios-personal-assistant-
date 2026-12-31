@@ -770,140 +770,17 @@ nav.app-navbar.warm-dock .nav-emblem-img {
   }
 }
 
-/* Quick Access Bottom-Sheet Navigation Menu */
-.circular-nav-overlay.quick-access-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 9500;
-  background: rgba(24, 20, 16, 0.36);
-  backdrop-filter: blur(5px);
-  -webkit-backdrop-filter: blur(5px);
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.22s ease;
+/* Quick Access bottom sheet permanently disabled in favor of Circular Radial Dial */
+.circular-nav-overlay,
+.quick-access-overlay,
+.quick-access-sheet {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
 }
-:root[data-theme="dark"] .circular-nav-overlay.quick-access-overlay {
-  background: rgba(0, 0, 0, 0.6);
-}
-.circular-nav-overlay.quick-access-overlay.open {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.circular-nav-portal.quick-access-sheet {
-  width: calc(100% - 24px);
-  max-width: 452px;
-  height: auto !important;
-  aspect-ratio: auto !important;
-  margin-bottom: calc(var(--safe-bottom) + 12px);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 28px;
-  padding: 10px 18px 20px;
-  box-shadow: 0 22px 54px rgba(24, 18, 12, 0.24);
-  transform: translateY(28px);
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-  display: block !important;
-  position: relative;
-}
-.circular-nav-overlay.quick-access-overlay.open .quick-access-sheet {
-  transform: translateY(0);
-}
-
-.quick-access-handle {
-  width: 36px;
-  height: 4px;
-  border-radius: 99px;
-  background: var(--line);
-  margin: 0 auto 12px;
-}
-
-.quick-access-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 14px;
-}
-.quick-access-title {
-  font-size: 19px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--fg);
-}
-.circular-nav-center-btn.quick-access-close-btn {
-  position: static !important;
-  transform: none !important;
-  width: 32px !important;
-  height: 32px !important;
-  border-radius: 50%;
-  background: var(--hero-sand) !important;
-  color: var(--fg) !important;
-  box-shadow: none !important;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-.circular-nav-center-btn.quick-access-close-btn::before { display: none !important; }
-
-.circular-nav-items-wrapper.quick-access-grid {
-  position: static !important;
-  inset: auto !important;
-  display: grid !important;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-}
-
-.circular-nav-portal .circular-orbit-item.qa-grid-tile {
-  position: static !important;
-  width: 100% !important;
-  height: 82px !important;
-  margin: 0 !important;
-  padding: 10px 6px;
-  border-radius: 16px;
-  border: none !important;
-  box-shadow: none !important;
-  transform: none !important;
-  opacity: 1 !important;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  color: #19181A !important;
-  transition: transform 0.14s ease, filter 0.14s ease;
-}
-.circular-nav-portal .circular-orbit-item.qa-grid-tile:active { transform: scale(0.95) !important; }
-.circular-nav-portal .circular-orbit-item.qa-grid-tile .orbit-label {
-  position: static !important;
-  font-size: 12px !important;
-  font-weight: 500;
-  color: #19181A;
-}
-.circular-nav-portal .circular-orbit-item.qa-grid-tile.active {
-  outline: none !important;
-  box-shadow: inset 0 0 0 1.5px rgba(25, 24, 26, 0.22) !important;
-}
-:root[data-theme="dark"] .circular-nav-portal .circular-orbit-item.qa-grid-tile.active {
-  outline: none !important;
-  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.45) !important;
-}
-.circular-nav-center-btn.quick-access-close-btn:focus,
 .nav-center-slot-btn:focus {
   outline: none;
 }
-
-.qa-grid-tile.tile-peach { background: #FBECD8 !important; }
-.qa-grid-tile.tile-lavender { background: #DCD7F6 !important; }
-.qa-grid-tile.tile-mint { background: #D1E1DF !important; }
-.qa-grid-tile.tile-sand { background: #EFE2D5 !important; }
-.qa-grid-tile.tile-cream { background: #FCE8BE !important; }
-.qa-grid-tile.tile-ivory { background: #F0E5DB !important; }
-.qa-grid-tile.tile-teal { background: #D4E4E2 !important; }
-.qa-grid-tile.tile-apricot { background: #FCECD6 !important; }
-.qa-grid-tile.tile-periwinkle { background: #D5CFF3 !important; }
 
 /* ==========================================================================
    WARM EDITORIAL HUB PAGE ("Everything you need, in one place.")

@@ -81,6 +81,23 @@ app.get('/devices', (c) => c.html(getPwaHtml()));
 app.get('/notes', (c) => c.html(getPwaHtml()));
 app.get('/siri', (c) => c.html(getPwaHtml()));
 
+// Prevent stale HTML/SW/JS/CSS heuristic caching on mobile Safari & PWA shells
+app.use('*', async (c, next) => {
+  await next();
+  const p = c.req.path;
+  if (
+    p === '/' ||
+    p === '/index.html' ||
+    p === '/sw.js' ||
+    p === '/style.css' ||
+    p.startsWith('/styles/') ||
+    p.startsWith('/js/') ||
+    ['/login', '/signup', '/auth', '/setup', '/devices', '/notes', '/siri'].includes(p)
+  ) {
+    c.header('Cache-Control', 'no-store, no-cache, must-revalidate');
+  }
+});
+
 // Serve PWA Static Frontend
 app.use('/*', serveStatic({ root: './public' }));
 

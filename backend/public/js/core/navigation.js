@@ -83,18 +83,39 @@ export function switchView(viewName) {
 // --- Service Worker Registration ---
 export function registerServiceWorker() {
   if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker
-        .register('/sw.js')
-        .then(() => console.log('✅ Synvy PWA Service Worker Registered'))
-        .catch((err) => console.log('Service Worker registration skipped:', err));
+    let refreshing = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (refreshing) return;
+      refreshing = true;
+      window.location.reload();
     });
+
+    const registerSwNow = () => {
+      const hadController = Boolean(navigator.serviceWorker.controller);
+      navigator.serviceWorker
+        .register('/sw.js', { updateViaCache: 'none' })
+        .then((reg) => {
+          reg.update().catch(() => {});
+          if (!hadController) refreshing = true; // Avoid unnecessary reload on first install
+          console.log('✅ Synvy PWA Service Worker Registered');
+        })
+        .catch((err) => console.log('Service Worker registration skipped:', err));
+    };
+
+    if (document.readyState === 'complete') {
+      registerSwNow();
+    } else {
+      window.addEventListener('load', registerSwNow);
+    }
   }
 }
 
 
 export function initNavigationEvents() {
-  // Bottom Nav & Radial / Quick Access Menus
+  // Clean up any stale cached Quick Access DOM if a previous shell rendered it
+  document.getElementById('circular-nav-overlay')?.remove();
+
+  // Bottom Nav & Radial Dial Menu
   // Bottom Nav Tabs
   document.querySelectorAll('.nav-item').forEach((btn) => {
     btn.addEventListener('click', () => {
