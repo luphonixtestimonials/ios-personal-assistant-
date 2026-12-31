@@ -1,4 +1,4 @@
-const CACHE_NAME = 'synvy-pwa-v27';
+const CACHE_NAME = 'synvy-pwa-v28';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -44,6 +44,12 @@ const STATIC_ASSETS = [
   '/icons/icon-512.png',
   '/icons/apple-touch-icon.png'
 ];
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
 
 // Install: Cache core static assets
 self.addEventListener('install', (event) => {

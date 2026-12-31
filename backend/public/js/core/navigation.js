@@ -86,33 +86,62 @@ export function switchView(viewName, options = {}) {
 }
 
 
-// --- Service Worker Registration ---
+// --- Service Worker Registration & Auto-Update Engine ---
 export function registerServiceWorker() {
-  if ('serviceWorker' in navigator) {
-    let refreshing = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (refreshing) return;
-      refreshing = true;
-      window.location.reload();
-    });
+  if (!('serviceWorker' in navigator)) return;
 
-    const registerSwNow = () => {
-      const hadController = Boolean(navigator.serviceWorker.controller);
-      navigator.serviceWorker
-        .register('/sw.js', { updateViaCache: 'none' })
-        .then((reg) => {
-          reg.update().catch(() => {});
-          if (!hadController) refreshing = true; // Avoid unnecessary reload on first install
-          console.log('✅ Synvy PWA Service Worker Registered');
-        })
-        .catch((err) => console.log('Service Worker registration skipped:', err));
-    };
+  let refreshing = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (refreshing) return;
+    refreshing = true;
+    window.location.reload();
+  });
 
-    if (document.readyState === 'complete') {
-      registerSwNow();
-    } else {
-      window.addEventListener('load', registerSwNow);
+  const activateWaiting = (reg) => {
+    if (reg.waiting && navigator.serviceWorker.controller) {
+      reg.waiting.postMessage({ type: 'SKIP_WAITING' });
     }
+  };
+
+  const registerSwNow = () => {
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    navigator.serviceWorker
+      .register('/sw.js', { updateViaCache: 'none' })
+      .then((reg) => {
+        if (!hadController) {
+          // Allow first-time SW install to claim without forcing a reload
+          refreshing = true;
+          setTimeout(() => { refreshing = false; }, 3000);
+        }
+
+        activateWaiting(reg);
+        reg.addEventListener('updatefound', () => {
+          const nw = reg.installing;
+          if (!nw) return;
+          nw.addEventListener('statechange', () => {
+            if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+              nw.postMessage({ type: 'SKIP_WAITING' });
+            }
+          });
+        });
+
+        reg.update().catch(() => {});
+
+        // Automatically check for new deployments whenever iPhone Safari / PWA wakes up
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) reg.update().catch(() => {});
+        });
+        window.addEventListener('pageshow', () => {
+          reg.update().catch(() => {});
+        });
+      })
+      .catch((err) => console.log('Service Worker registration skipped:', err));
+  };
+
+  if (document.readyState === 'complete') {
+    registerSwNow();
+  } else {
+    window.addEventListener('load', registerSwNow);
   }
 }
 
