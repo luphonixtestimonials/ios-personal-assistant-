@@ -1,8 +1,12 @@
-const CACHE_NAME = 'synvy-pwa-v19';
+const CACHE_NAME = 'synvy-pwa-v20';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
   '/style.css',
+  '/fonts/satoshi/Satoshi-300.woff2',
+  '/fonts/satoshi/Satoshi-400.woff2',
+  '/fonts/satoshi/Satoshi-500.woff2',
+  '/fonts/satoshi/Satoshi-700.woff2',
   '/styles/01-base-and-legacy.css',
   '/styles/02-navigation-and-modals.css',
   '/styles/03-home-and-hub.css',

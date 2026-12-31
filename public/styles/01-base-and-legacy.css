@@ -1,4 +1,33 @@
-/* SYNVY • Sapphire & Amethyst */
+/* SYNVY • Satoshi Typography & Sapphire/Amethyst Design Tokens */
+@font-face {
+  font-family: 'Satoshi';
+  src: url('/fonts/satoshi/Satoshi-300.woff2') format('woff2');
+  font-weight: 300;
+  font-display: swap;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'Satoshi';
+  src: url('/fonts/satoshi/Satoshi-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'Satoshi';
+  src: url('/fonts/satoshi/Satoshi-500.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'Satoshi';
+  src: url('/fonts/satoshi/Satoshi-700.woff2') format('woff2');
+  font-weight: 600 700;
+  font-display: swap;
+  font-style: normal;
+}
+
 :root {
   color-scheme: light;
   --sapphire: #4388f5;
@@ -54,10 +83,10 @@
   --sky-2: var(--tint);
   --blue: var(--accent);
   --amber: var(--tint);
-  --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  --font-heading: var(--font-body);
-  --font-display: var(--font-body);
-  --font-mono: var(--font-body);
+  --font-body: "Satoshi", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-heading: "Satoshi", var(--font-body);
+  --font-display: "Satoshi", var(--font-body);
+  --font-mono: "Satoshi", var(--font-body);
   /* Legacy aliases used by inline styles in index.html / app.js */
   --accent-cyan: var(--accent);
   --accent-emerald: var(--accent);
