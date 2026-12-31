@@ -627,18 +627,6 @@ body[data-view="profile"] .global-fab-btn {
 }
 :root[data-theme="dark"] .warm-confirm-delete { background: #9C4E45; color: #FFFFFF; }
 
-/* Warm Auth Modal overrides */
-#modal-auth .modal-sheet { background: var(--page) !important; background-image: none !important; color: var(--fg); }
-#modal-auth .auth-main-title { color: var(--fg); }
-#modal-auth .auth-segment-btn.active { background: #DCD9F4 !important; color: #19181A !important; box-shadow: none !important; }
-:root[data-theme="dark"] #modal-auth .auth-segment-btn.active { background: #46407A !important; color: #FFFFFF !important; }
-#modal-auth .auth-submit-btn {
-  background: #DCD9F4 !important;
-  color: #19181A !important;
-  box-shadow: none !important;
-}
-:root[data-theme="dark"] #modal-auth .auth-submit-btn { background: #46407A !important; color: #FFFFFF !important; }
-
 /* ==========================================================================
    HOLD & DRAG RADIAL DIAL MENU (HULY-INSPIRED RING + TACTILE HUB)
    ========================================================================== */

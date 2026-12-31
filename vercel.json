@@ -1,5 +1,19 @@
 {
   "version": 2,
+  "headers": [
+    {
+      "source": "/(index.html|sw.js|style.css|appearance.js|app.js)",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-store, no-cache, must-revalidate" }
+      ]
+    },
+    {
+      "source": "/(js|styles)/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-store, no-cache, must-revalidate" }
+      ]
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/(.*)",
@@ -8,9 +22,10 @@
     {
       "source": "/health",
       "destination": "/api"
+    },
+    {
+      "source": "/(welcome|login|signup|auth|setup|devices|notes|siri)",
+      "destination": "/index.html"
     }
   ]
 }
-
-
-

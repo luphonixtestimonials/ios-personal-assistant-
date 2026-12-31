@@ -375,22 +375,24 @@ export function openProfileView() {
 }
 
 export function initAuthEvents() {
+  const openAuthOrAccount = () => {
+    if (state.user && state.token) {
+      openModal('modal-account');
+    } else {
+      state.authReturnView = state.activeView || 'dashboard';
+      clearAuthAlerts();
+      switchView('login');
+    }
+  };
+
   const userAuthPill = document.getElementById('user-auth-pill');
   if (userAuthPill) {
-    userAuthPill.addEventListener('click', () => {
-      if (state.user && state.token) {
-        openModal('modal-account');
-      } else {
-        state.authReturnView = state.activeView || 'dashboard';
-        clearAuthAlerts();
-        switchView('login');
-      }
-    });
+    userAuthPill.addEventListener('click', openAuthOrAccount);
   }
 
   const settingsAccountRow = document.getElementById('settings-account-row');
-  if (settingsAccountRow && userAuthPill) {
-    settingsAccountRow.addEventListener('click', () => userAuthPill.click());
+  if (settingsAccountRow) {
+    settingsAccountRow.addEventListener('click', openAuthOrAccount);
   }
 
   // Welcome -> Login

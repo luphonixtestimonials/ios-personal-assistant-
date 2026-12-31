@@ -1,4 +1,4 @@
-const CACHE_NAME = 'synvy-pwa-v26';
+const CACHE_NAME = 'synvy-pwa-v27';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -94,7 +94,8 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Network-first (no HTTP cache) for HTML, CSS and JS logic so UI updates apply immediately on mobile & desktop
-  if (url.pathname.endsWith('.js') || url.pathname.endsWith('.css') || url.pathname === '/' || url.pathname === '/index.html') {
+  const networkFirstPaths = new Set(['/', '/index.html', '/welcome', '/login', '/signup', '/auth', '/setup', '/devices', '/notes', '/siri']);
+  if (url.pathname.endsWith('.js') || url.pathname.endsWith('.css') || networkFirstPaths.has(url.pathname)) {
     event.respondWith(
       fetch(event.request, { cache: 'no-store' })
         .then((networkResponse) => {
