@@ -31,7 +31,9 @@ dev.db
 dev.db-journal
 dev.db-wal
 dev.db-shm
+.env
 .env.local
+backend/.env
 
 .vercel
 android-app/

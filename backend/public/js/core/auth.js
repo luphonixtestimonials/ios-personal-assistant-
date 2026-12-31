@@ -61,6 +61,62 @@ function clearAuthAlerts() {
   });
 }
 
+export function consumeGoogleSsoCallback() {
+  const result = { tokenReceived: false, ssoError: null };
+  try {
+    const hash = window.location.hash || '';
+    if (hash.includes('google_token=')) {
+      const params = new URLSearchParams(hash.replace(/^#/, ''));
+      const token = params.get('google_token');
+      if (token) {
+        state.token = token;
+        saveStorage(STORAGE_KEY_AUTH_TOKEN, token);
+        localStorage.setItem(STORAGE_KEY_API_KEY, token);
+        localStorage.removeItem(STORAGE_KEY_GUEST_MODE);
+        sessionStorage.removeItem(STORAGE_KEY_GUEST_MODE);
+        setCurrentApiKey(token);
+        window.history.replaceState(null, '', '/');
+        result.tokenReceived = true;
+        return result;
+      }
+    }
+    const searchParams = new URLSearchParams(window.location.search || '');
+    const err = searchParams.get('sso_error');
+    if (err) {
+      result.ssoError = err;
+      window.history.replaceState(null, '', '/login');
+    }
+  } catch {}
+  return result;
+}
+
+export function showSsoErrorBanner(errorCode) {
+  const errorDiv = document.getElementById('login-error-msg');
+  const errorText = document.getElementById('login-error-text');
+  const infoDiv = document.getElementById('login-info-msg');
+  const infoText = document.getElementById('login-info-text');
+  const callbackUrl = `${getBackendBaseUrl()}/api/auth/google/callback`;
+
+  if (errorCode === 'google_not_configured') {
+    if (errorDiv) errorDiv.style.display = 'none';
+    if (infoText) {
+      infoText.textContent = `Google SSO needs GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET set on the server. Authorized redirect URI: ${callbackUrl}`;
+    }
+    if (infoDiv) infoDiv.style.display = 'flex';
+    return;
+  }
+
+  const map = {
+    access_denied: 'Google Sign-In was cancelled.',
+    invalid_state: 'Google Sign-In session expired. Please try again.',
+    token_exchange_failed: 'Could not complete Google Sign-In. Check server OAuth credentials.',
+    unverified_google_email: 'Your Google account email is not verified.',
+  };
+  if (infoDiv) infoDiv.style.display = 'none';
+  if (errorText) errorText.textContent = map[errorCode] || 'Google Sign-In failed. Please try again.';
+  if (errorDiv) errorDiv.style.display = 'flex';
+}
+
 function showLegalSheet(kicker, title, bodyHtml) {
   const kickerEl = document.getElementById('legal-modal-kicker');
   const titleEl = document.getElementById('legal-modal-title');
@@ -477,19 +533,55 @@ export function initAuthEvents() {
     });
   }
 
-  // Social OAuth buttons (honest UX when OAuth is not configured)
-  const handleOAuthClick = (provider) => {
+  // Social OAuth buttons
+  document.getElementById('btn-oauth-apple')?.addEventListener('click', () => {
     const infoDiv = document.getElementById('login-info-msg');
     const infoText = document.getElementById('login-info-text');
     const errorDiv = document.getElementById('login-error-msg');
     if (errorDiv) errorDiv.style.display = 'none';
-    const msg = `${provider} Sign-In is not configured on this server. Please log in with email and password or create an account.`;
-    if (infoText) infoText.textContent = msg;
+    if (infoText) {
+      infoText.textContent = 'Apple Sign-In requires an Apple Developer Service ID configuration. You can use Google SSO or email & password.';
+    }
     if (infoDiv) infoDiv.style.display = 'flex';
-    showToast(`${provider} OAuth unavailable here`, 'info');
-  };
-  document.getElementById('btn-oauth-apple')?.addEventListener('click', () => handleOAuthClick('Apple'));
-  document.getElementById('btn-oauth-google')?.addEventListener('click', () => handleOAuthClick('Google'));
+    showToast('Apple OAuth not configured', 'info');
+  });
+
+  const googleBtn = document.getElementById('btn-oauth-google');
+  if (googleBtn) {
+    googleBtn.addEventListener('click', async () => {
+      const base = getBackendBaseUrl();
+      const infoDiv = document.getElementById('login-info-msg');
+      const infoText = document.getElementById('login-info-text');
+      const errorDiv = document.getElementById('login-error-msg');
+      const labelSpan = googleBtn.querySelector('span');
+      const origLabel = labelSpan ? labelSpan.textContent : 'Continue with Google';
+
+      if (errorDiv) errorDiv.style.display = 'none';
+      if (infoDiv) infoDiv.style.display = 'none';
+      googleBtn.disabled = true;
+      if (labelSpan) labelSpan.textContent = 'Connecting to Google...';
+
+      try {
+        const res = await fetch(`${base}/api/auth/google/status`, { cache: 'no-store' });
+        const statusData = await res.json().catch(() => ({}));
+        if (res.ok && statusData.configured) {
+          window.location.assign(`${base}/api/auth/google/start`);
+          return;
+        }
+        const redirectUri = statusData.callbackUrl || `${base}/api/auth/google/callback`;
+        if (infoText) {
+          infoText.textContent = `Google SSO is wired and ready. Add GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET to enable it. Redirect URI: ${redirectUri}`;
+        }
+        if (infoDiv) infoDiv.style.display = 'flex';
+        showToast('Add GOOGLE_CLIENT_ID & SECRET to activate Google SSO', 'info');
+      } catch {
+        showSsoErrorBanner('google_sso_failed');
+      } finally {
+        googleBtn.disabled = false;
+        if (labelSpan) labelSpan.textContent = origLabel;
+      }
+    });
+  }
 
   // Legal sheets
   document.getElementById('btn-open-terms')?.addEventListener('click', (e) => {

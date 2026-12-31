@@ -627,6 +627,19 @@ describe('Synvy Backend API Test Suite', async () => {
     const friendsBody = await friendsRes.json();
     assert.ok(friendsBody.data.some((f: any) => f.username === secondUsername));
   });
+
+  it('33. Google SSO status & callback validation endpoints behave cleanly', async () => {
+    const statusRes = await app.request('/api/auth/google/status');
+    assert.strictEqual(statusRes.status, 200);
+    const statusBody = await statusRes.json();
+    assert.strictEqual(statusBody.success, true);
+    assert.strictEqual(typeof statusBody.configured, 'boolean');
+    assert.ok(String(statusBody.callbackUrl).endsWith('/api/auth/google/callback'));
+
+    const badCb = await app.request('/api/auth/google/callback?code=fake&state=invalid');
+    assert.strictEqual(badCb.status, 302);
+    assert.ok((badCb.headers.get('location') || '').includes('sso_error=invalid_state'));
+  });
 });
 
 

@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, randomBytes, createHash } from 'node:crypto';
 import { db } from '../db/client.js';
 import { config } from '../config.js';
 import { authMiddleware, getOrCreateDefaultUser } from '../middleware/auth.js';
@@ -387,6 +387,258 @@ authApp.delete('/account', authMiddleware, async (c) => {
     success: true,
     message: 'Account and all associated records permanently deleted.',
   });
+});
+
+// ==========================================================================
+// Google SSO (OAuth 2.0 Authorization Code + PKCE & Token Verification)
+// ==========================================================================
+function getGoogleCallbackUrl(c: any): string {
+  if (config.GOOGLE_REDIRECT_URI) {
+    return config.GOOGLE_REDIRECT_URI;
+  }
+  const forwardedProto = c.req.header('x-forwarded-proto')?.split(',')[0]?.trim();
+  const forwardedHost = c.req.header('x-forwarded-host')?.split(',')[0]?.trim() || c.req.header('host')?.trim();
+  if (forwardedHost) {
+    const proto = forwardedProto || (forwardedHost.startsWith('localhost') || forwardedHost.startsWith('127.') ? 'http' : 'https');
+    return `${proto}://${forwardedHost}/api/auth/google/callback`;
+  }
+  try {
+    const u = new URL(c.req.url);
+    return `${u.origin}/api/auth/google/callback`;
+  } catch {
+    return 'http://localhost:3000/api/auth/google/callback';
+  }
+}
+
+async function findOrCreateGoogleUser(params: { email: string; name: string; timezone?: string }) {
+  const cleanEmail = params.email.trim().toLowerCase();
+  const cleanName = (params.name || cleanEmail.split('@')[0] || 'SYNVY User').trim().slice(0, 100);
+  const timezone = params.timezone || 'UTC';
+
+  const existing = await db.execute({
+    sql: 'SELECT id, name, username, email, bio, timezone, created_at FROM users WHERE LOWER(email) = LOWER(?)',
+    args: [cleanEmail],
+  });
+
+  if (existing.rows.length > 0) {
+    const row = existing.rows[0] as any;
+    await db.batch([
+      { sql: "UPDATE hydration_logs SET user_id = ? WHERE user_id = 'user_siri_default'", args: [row.id] },
+      { sql: "UPDATE tasks SET user_id = ? WHERE user_id = 'user_siri_default'", args: [row.id] },
+    ]).catch(() => {});
+
+    const token = jwt.sign(
+      { userId: String(row.id), email: String(row.email) },
+      config.JWT_SECRET,
+      { expiresIn: config.JWT_EXPIRES_IN as any }
+    );
+    return {
+      token,
+      user: {
+        id: String(row.id),
+        name: String(row.name || cleanName),
+        username: String(row.username || cleanEmail.split('@')[0]),
+        email: String(row.email),
+        bio: String(row.bio || ''),
+        timezone: String(row.timezone || timezone),
+        created_at: String(row.created_at),
+      },
+    };
+  }
+
+  let baseHandle = cleanEmail.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '');
+  if (!baseHandle || baseHandle.length < 3) {
+    baseHandle = `user_${Math.floor(1000 + Math.random() * 9000)}`;
+  }
+  const taken = await db.execute({
+    sql: 'SELECT id FROM users WHERE LOWER(username) = LOWER(?)',
+    args: [baseHandle],
+  });
+  const username = taken.rows.length > 0 ? `${baseHandle}_${Math.floor(100 + Math.random() * 900)}` : baseHandle;
+
+  const userId = randomUUID();
+  const placeholderHash = await bcrypt.hash(`google-oauth-${randomUUID()}`, 8);
+  const now = new Date().toISOString();
+
+  await db.batch([
+    {
+      sql: 'INSERT INTO users (id, name, username, email, password_hash, timezone, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      args: [userId, cleanName, username, cleanEmail, placeholderHash, timezone, now],
+    },
+    {
+      sql: `INSERT INTO user_preferences (
+        user_id, daily_water_goal_ml, water_reminder_interval_minutes,
+        waking_time, sleeping_time, quiet_hours_enabled, notification_preferences, updated_at
+      ) VALUES (?, 2000, 60, '07:00', '22:00', 1, ?, ?)`,
+      args: [
+        userId,
+        JSON.stringify({ reminders_sound: true, water_sound: true, vibration: true }),
+        now,
+      ],
+    },
+    { sql: "UPDATE tasks SET user_id = ? WHERE user_id = 'user_siri_default'", args: [userId] },
+    { sql: "UPDATE hydration_logs SET user_id = ? WHERE user_id = 'user_siri_default'", args: [userId] },
+  ]);
+
+  const token = jwt.sign({ userId, email: cleanEmail }, config.JWT_SECRET, {
+    expiresIn: config.JWT_EXPIRES_IN as any,
+  });
+
+  return {
+    token,
+    user: {
+      id: userId,
+      name: cleanName,
+      username,
+      email: cleanEmail,
+      bio: '',
+      timezone,
+      created_at: now,
+    },
+  };
+}
+
+// GET /api/auth/google/status - Reports whether Google SSO env credentials are configured
+authApp.get('/google/status', (c) => {
+  const configured = Boolean(config.GOOGLE_CLIENT_ID && config.GOOGLE_CLIENT_SECRET);
+  return c.json({
+    success: true,
+    configured,
+    callbackUrl: getGoogleCallbackUrl(c),
+  });
+});
+
+// GET /api/auth/google/start - Begins Google OAuth 2.0 PKCE redirect flow
+authApp.get('/google/start', (c) => {
+  if (!config.GOOGLE_CLIENT_ID || !config.GOOGLE_CLIENT_SECRET) {
+    const accept = c.req.header('accept') || '';
+    if (accept.includes('application/json')) {
+      return c.json(
+        {
+          success: false,
+          error: 'Google SSO is not configured on this server. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.',
+          callbackUrl: getGoogleCallbackUrl(c),
+        },
+        503
+      );
+    }
+    return c.redirect('/login?sso_error=google_not_configured', 302);
+  }
+
+  const codeVerifier = randomBytes(32).toString('base64url');
+  const codeChallenge = createHash('sha256').update(codeVerifier).digest('base64url');
+  const stateToken = jwt.sign(
+    { purpose: 'google-oauth', codeVerifier, nonce: randomUUID() },
+    config.JWT_SECRET,
+    { expiresIn: '5m' }
+  );
+
+  const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+  authUrl.searchParams.set('client_id', config.GOOGLE_CLIENT_ID);
+  authUrl.searchParams.set('redirect_uri', getGoogleCallbackUrl(c));
+  authUrl.searchParams.set('response_type', 'code');
+  authUrl.searchParams.set('scope', 'openid email profile');
+  authUrl.searchParams.set('state', stateToken);
+  authUrl.searchParams.set('code_challenge', codeChallenge);
+  authUrl.searchParams.set('code_challenge_method', 'S256');
+  authUrl.searchParams.set('access_type', 'offline');
+  authUrl.searchParams.set('prompt', 'select_account');
+
+  return c.redirect(authUrl.toString(), 302);
+});
+
+// GET /api/auth/google/callback - Handles Google OAuth redirect & logs user into SYNVY
+authApp.get('/google/callback', async (c) => {
+  const oauthErr = c.req.query('error');
+  if (oauthErr) {
+    return c.redirect(`/login?sso_error=${encodeURIComponent(oauthErr)}`, 302);
+  }
+
+  const code = c.req.query('code');
+  const stateParam = c.req.query('state');
+  if (!code || !stateParam) {
+    return c.redirect('/login?sso_error=missing_code', 302);
+  }
+
+  let codeVerifier = '';
+  try {
+    const decoded = jwt.verify(stateParam, config.JWT_SECRET) as any;
+    if (!decoded || decoded.purpose !== 'google-oauth' || !decoded.codeVerifier) {
+      throw new Error('Invalid OAuth state');
+    }
+    codeVerifier = String(decoded.codeVerifier);
+  } catch {
+    return c.redirect('/login?sso_error=invalid_state', 302);
+  }
+
+  if (!config.GOOGLE_CLIENT_ID || !config.GOOGLE_CLIENT_SECRET) {
+    return c.redirect('/login?sso_error=google_not_configured', 302);
+  }
+
+  try {
+    const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        code,
+        client_id: config.GOOGLE_CLIENT_ID,
+        client_secret: config.GOOGLE_CLIENT_SECRET,
+        redirect_uri: getGoogleCallbackUrl(c),
+        grant_type: 'authorization_code',
+        code_verifier: codeVerifier,
+      }).toString(),
+    });
+
+    const tokenData = (await tokenRes.json().catch(() => ({}))) as any;
+    if (!tokenRes.ok || !tokenData.access_token) {
+      return c.redirect('/login?sso_error=token_exchange_failed', 302);
+    }
+
+    const userRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+      headers: { Authorization: `Bearer ${tokenData.access_token}` },
+    });
+    const profile = (await userRes.json().catch(() => ({}))) as any;
+    if (!userRes.ok || !profile.email || profile.email_verified === false) {
+      return c.redirect('/login?sso_error=unverified_google_email', 302);
+    }
+
+    const { token } = await findOrCreateGoogleUser({
+      email: String(profile.email),
+      name: String(profile.name || profile.given_name || ''),
+    });
+
+    return c.redirect(`/#google_token=${encodeURIComponent(token)}`, 302);
+  } catch {
+    return c.redirect('/login?sso_error=google_sso_failed', 302);
+  }
+});
+
+// POST /api/auth/google/token - Verifies a Google ID Token (One-Tap / native client)
+authApp.post('/google/token', async (c) => {
+  if (!config.GOOGLE_CLIENT_ID) {
+    return c.json({ success: false, error: 'GOOGLE_CLIENT_ID is not configured on this server.' }, 503);
+  }
+  const body = await parseBodySafe(c);
+  const idToken = String(body?.idToken || body?.credential || '').trim();
+  if (!idToken) {
+    return c.json({ success: false, error: 'Missing Google idToken.' }, 400);
+  }
+
+  try {
+    const infoRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
+    const info = (await infoRes.json().catch(() => ({}))) as any;
+    if (!infoRes.ok || !info.email || info.email_verified !== 'true' || info.aud !== config.GOOGLE_CLIENT_ID) {
+      return c.json({ success: false, error: 'Invalid or unverified Google ID token.' }, 401);
+    }
+    const authResult = await findOrCreateGoogleUser({
+      email: String(info.email),
+      name: String(info.name || info.given_name || ''),
+      timezone: typeof body?.timezone === 'string' ? body.timezone : 'UTC',
+    });
+    return c.json({ success: true, data: authResult }, 200);
+  } catch {
+    return c.json({ success: false, error: 'Failed to verify Google ID token.' }, 502);
+  }
 });
 
 export default authApp;

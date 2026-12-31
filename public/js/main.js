@@ -4,7 +4,7 @@
 import { state, STORAGE_KEY_GUEST_MODE } from './core/state.js';
 import { initSafeAreaInsets, updateGreeting, initFeedbackEvents } from './core/feedback.js';
 import { ensureApiKey, syncAllWithCloud, fetchWaterFromCloud, fetchNotesFromCloud, testBackendPing, initSyncEvents } from './core/sync.js';
-import { updateAuthUI, refreshAuthProfile, initAuthEvents } from './core/auth.js';
+import { updateAuthUI, refreshAuthProfile, consumeGoogleSsoCallback, showSsoErrorBanner, initAuthEvents } from './core/auth.js';
 import { switchView, registerServiceWorker, initNavigationEvents } from './core/navigation.js';
 import { updateHydrationRings, initHydrationEvents } from './features/hydration.js';
 import { renderTasks, initTasksEvents } from './features/tasks.js';
@@ -40,6 +40,7 @@ function init() {
   initNotifications();
   setupSiriCopyButtons();
 
+  const ssoCallback = consumeGoogleSsoCallback();
   updateAuthUI();
   registerServiceWorker();
 
@@ -48,6 +49,8 @@ function init() {
     try { return Boolean(sessionStorage.getItem(STORAGE_KEY_GUEST_MODE)); } catch { return false; }
   })();
   const initialView =
+    ssoCallback.tokenReceived ? 'dashboard' :
+    ssoCallback.ssoError ? 'login' :
     path === '/welcome' ? 'welcome' :
     (path === '/login' || path === '/auth') ? 'login' :
     path === '/signup' ? 'signup' :
@@ -55,6 +58,9 @@ function init() {
     'dashboard';
 
   switchView(initialView, { silent: true, skipCloud: true });
+  if (ssoCallback.ssoError) {
+    showSsoErrorBanner(ssoCallback.ssoError);
+  }
 
   const startCloudSync = async () => {
     if (state.token) {

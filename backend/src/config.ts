@@ -36,6 +36,9 @@ const envSchema = z.object({
   VAPID_PUBLIC_KEY: z.preprocess(sanitizeEnvValue, z.string().default('BOboWTdA0w-wVfxtzPJ0J8TgHUIL2uU0P66wqeuaQGFTr_lClHcFw4VxjR7uk8HtLfY7mYDDZsDCCRSrSSKy_IU')),
   VAPID_PRIVATE_KEY: z.preprocess(sanitizeEnvValue, z.string().default('Rl8MaT7gssHdBfcldTrZoghcuXZAyHSQi9gkWhTk8Zk')),
   VAPID_SUBJECT: z.preprocess(sanitizeEnvValue, z.string().default('mailto:support@synvy.app')),
+  GOOGLE_CLIENT_ID: z.preprocess(sanitizeEnvValue, z.string().optional().default('')),
+  GOOGLE_CLIENT_SECRET: z.preprocess(sanitizeEnvValue, z.string().optional().default('')),
+  GOOGLE_REDIRECT_URI: z.preprocess(sanitizeEnvValue, z.string().optional().default('')),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);
