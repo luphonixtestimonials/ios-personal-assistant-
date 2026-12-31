@@ -1,4 +1,4 @@
-import { createClient, Client, ResultSet, Row } from '@libsql/client';
+import type { Client, ResultSet, Row } from '@libsql/client';
 import { config } from '../config.js';
 
 let dbClient: Client | null = null;
@@ -133,18 +133,35 @@ class TursoHttpClient {
   }
 }
 
-export function getDb(): any {
+async function resolveAsyncDb(): Promise<any> {
   const url = (config.TURSO_DATABASE_URL || '').trim();
   const token = (config.TURSO_AUTH_TOKEN || '').trim();
 
-  if (url.startsWith('file:')) {
+  if (!url || url.startsWith('file:')) {
+    if (process.env.VERCEL && (!process.env.TURSO_DATABASE_URL || url.startsWith('file:'))) {
+      throw new Error('TURSO_DATABASE_URL and TURSO_AUTH_TOKEN must be configured in Vercel Environment Variables.');
+    }
     if (!dbClient) {
-      dbClient = createClient({ url });
+      const { createClient } = await import('@libsql/client');
+      dbClient = createClient({ url: url || 'file:./dev.db' });
     }
     return dbClient;
   }
 
   return new TursoHttpClient(url, token);
+}
+
+export function getDb(): any {
+  return {
+    async execute(stmtOrSql: any) {
+      const client = await resolveAsyncDb();
+      return client.execute(stmtOrSql);
+    },
+    async batch(stmts: any) {
+      const client = await resolveAsyncDb();
+      return client.batch(stmts);
+    },
+  };
 }
 
 export const db = getDb() as Client;
