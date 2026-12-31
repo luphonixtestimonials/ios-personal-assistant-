@@ -63,20 +63,127 @@ body[data-view="hub"] #btn-header-bell .notification-indicator-dot:empty { displ
 
 main.app-main { padding-top: 6px; padding-bottom: calc(var(--nav-height) + var(--safe-bottom) + 28px); }
 
-/* Warm Sand Organic Greeting Hero Card */
+/* Dynamic Theme-Adaptive Greeting Hero Card (Light & Dark Generated Scenes) */
 .home-hero-card {
+  position: relative;
+  overflow: hidden;
   background: var(--hero-sand);
-  border-radius: 26px 26px 38px 6px;
-  padding: 18px 20px 20px;
+  border-radius: 24px;
+  padding: 20px 20px 22px;
   margin-bottom: 14px;
+  cursor: pointer;
+  border: 1px solid rgba(130, 100, 232, 0.20);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 10px 28px rgba(34, 24, 16, 0.06),
+    0 0 18px rgba(130, 100, 232, 0.08);
+  transition: border-color 0.45s ease, box-shadow 0.45s ease, transform 0.16s ease;
 }
+.home-hero-card:active {
+  transform: scale(0.99);
+}
+:root[data-theme="dark"] .home-hero-card {
+  background: #10101A;
+  border: 1px solid rgba(164, 130, 255, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 14px 34px rgba(0, 0, 0, 0.42),
+    0 0 22px rgba(130, 100, 232, 0.22);
+}
+
+/* Scene-Specific Luminous Border Moods */
+.home-hero-card[data-hero-mood="sunrise"] {
+  border-color: rgba(232, 162, 106, 0.36);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 10px 28px rgba(34, 24, 16, 0.06),
+    0 0 20px rgba(232, 162, 106, 0.16);
+}
+:root[data-theme="dark"] .home-hero-card[data-hero-mood="sunrise"] {
+  border-color: rgba(255, 180, 112, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 214, 170, 0.22),
+    0 14px 34px rgba(0, 0, 0, 0.45),
+    0 0 24px rgba(245, 152, 86, 0.24);
+}
+.home-hero-card[data-hero-mood="sapphire"] {
+  border-color: rgba(67, 136, 245, 0.30);
+}
+:root[data-theme="dark"] .home-hero-card[data-hero-mood="sapphire"] {
+  border-color: rgba(88, 155, 255, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(160, 210, 255, 0.18),
+    0 14px 34px rgba(0, 0, 0, 0.45),
+    0 0 24px rgba(67, 136, 245, 0.26);
+}
+.home-hero-card[data-hero-mood="prism"] {
+  border-color: rgba(155, 140, 245, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 10px 28px rgba(67, 136, 245, 0.08),
+    0 0 20px rgba(130, 100, 232, 0.14);
+}
+
+.home-hero-bg {
+  position: absolute;
+  inset: 0;
+  background-image: url('/images/hero/hero-light-ribbon.jpg');
+  background-size: cover;
+  background-position: 86% center;
+  background-repeat: no-repeat;
+  opacity: 0.98;
+  transition: opacity 0.4s ease, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  z-index: 0;
+}
+:root[data-theme="dark"] .home-hero-bg {
+  background-image: url('/images/hero/hero-dark-cosmos.jpg');
+}
+.home-hero-bg.is-switching {
+  opacity: 0.15;
+  transform: scale(1.03);
+}
+
+/* Smooth readability scrim on the left while revealing artwork cleanly on right */
+.home-hero-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(248, 245, 240, 0.94) 0%,
+    rgba(248, 245, 240, 0.74) 44%,
+    rgba(248, 245, 240, 0.02) 72%,
+    transparent 100%
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+:root[data-theme="dark"] .home-hero-scrim {
+  background: linear-gradient(
+    90deg,
+    rgba(13, 13, 22, 0.92) 0%,
+    rgba(13, 13, 22, 0.62) 46%,
+    rgba(13, 13, 22, 0.04) 74%,
+    transparent 100%
+  );
+}
+
+.home-hero-content {
+  position: relative;
+  z-index: 2;
+  max-width: 72%;
+}
+
 .home-hero-kicker {
   font-size: 12.5px;
   color: var(--muted);
-  font-weight: 400;
-  margin-bottom: 4px;
+  font-weight: 500;
+  margin-bottom: 5px;
 }
 .home-hero-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   font-size: 29px;
   font-weight: 300;
   letter-spacing: -0.025em;
@@ -84,7 +191,50 @@ main.app-main { padding-top: 6px; padding-bottom: calc(var(--nav-height) + var(-
   color: var(--fg);
   margin-bottom: 8px;
 }
-.home-hero-heading strong { font-weight: 700; }
+.home-hero-accent-bar {
+  width: 3.5px;
+  height: 25px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: linear-gradient(180deg, #4388F5 0%, #8264E8 100%);
+  box-shadow: 0 0 10px rgba(130, 100, 232, 0.55);
+  transition: background 0.4s ease, box-shadow 0.4s ease;
+}
+.home-hero-card[data-hero-mood="sunrise"] .home-hero-accent-bar {
+  background: linear-gradient(180deg, #FFB56B 0%, #E07D60 100%);
+  box-shadow: 0 0 12px rgba(255, 175, 100, 0.65);
+}
+.home-hero-card[data-hero-mood="sapphire"] .home-hero-accent-bar {
+  background: linear-gradient(180deg, #52A8FF 0%, #8264E8 100%);
+  box-shadow: 0 0 12px rgba(82, 168, 255, 0.65);
+}
+.home-hero-card[data-hero-mood="prism"] .home-hero-accent-bar {
+  background: linear-gradient(180deg, #6FD9FF 0%, #A98BFF 55%, #F2A8D8 100%);
+  box-shadow: 0 0 12px rgba(169, 139, 255, 0.55);
+}
+
+.home-hero-heading strong {
+  font-weight: 700;
+  background: linear-gradient(95deg, #4388F5 0%, #8264E8 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+:root[data-theme="dark"] .home-hero-heading strong {
+  background: linear-gradient(95deg, #A98BFF 0%, #7BB8FF 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+:root[data-theme="dark"] .home-hero-card[data-hero-mood="sunrise"] .home-hero-heading strong {
+  background: linear-gradient(95deg, #FFC38B 0%, #A98BFF 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.home-hero-card[data-hero-mood="sunrise"] .home-hero-heading strong {
+  background: linear-gradient(95deg, #D97642 0%, #8264E8 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
 .home-hero-quote {
   margin: 0 !important;
   padding: 0 !important;
@@ -93,8 +243,8 @@ main.app-main { padding-top: 6px; padding-bottom: calc(var(--nav-height) + var(-
   box-shadow: none !important;
 }
 .home-hero-quote .quote-text-p {
-  font-size: 13.5px;
-  line-height: 1.38;
+  font-size: 13px;
+  line-height: 1.4;
   color: var(--muted);
   font-weight: 400;
   transition: opacity 0.2s ease;
@@ -255,7 +405,7 @@ main.app-main { padding-top: 6px; padding-bottom: calc(var(--nav-height) + var(-
   border-radius: 18px;
 }
 
-/* Floating 5-Slot Warm Pill Bottom Dock matching Navigation Reference */
+/* Floating 5-Slot iOS 26 Low-Transparency Liquid Glass Pill Dock */
 nav.app-navbar.warm-dock {
   position: fixed;
   bottom: calc(var(--safe-bottom) + 12px);
@@ -263,28 +413,65 @@ nav.app-navbar.warm-dock {
   transform: translateX(-50%);
   width: calc(100% - 28px);
   max-width: 452px;
-  height: 70px;
-  padding: 6px 10px;
-  border-radius: 28px;
-  background: color-mix(in srgb, var(--surface) 95%, transparent);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid var(--line);
-  box-shadow: 0 14px 36px rgba(34, 24, 16, 0.12);
+  height: 74px;
+  padding: 7px 10px;
+  border-radius: 999px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(250, 248, 246, 0.24) 50%,
+    rgba(255, 255, 255, 0.34) 100%
+  );
+  backdrop-filter: blur(22px) saturate(185%) brightness(1.03);
+  -webkit-backdrop-filter: blur(22px) saturate(185%) brightness(1.03);
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.82),
+    inset 0 -1px 2px rgba(25, 24, 26, 0.08),
+    0 12px 32px rgba(25, 24, 26, 0.12);
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   z-index: 1000;
+  overflow: visible;
+}
+nav.app-navbar.warm-dock::before {
+  content: '';
+  position: absolute;
+  top: 1px;
+  left: 34px;
+  right: 34px;
+  height: 1px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.92) 28%, rgba(255, 255, 255, 0.92) 72%, transparent 100%);
+  pointer-events: none;
+  z-index: 2;
 }
 :root[data-theme="dark"] nav.app-navbar.warm-dock {
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+  background: linear-gradient(
+    135deg,
+    rgba(56, 58, 72, 0.38) 0%,
+    rgba(24, 24, 32, 0.32) 52%,
+    rgba(44, 46, 58, 0.36) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    inset 0 1.2px 1px rgba(255, 255, 255, 0.28),
+    inset 0 -1.5px 2px rgba(0, 0, 0, 0.42),
+    0 16px 40px rgba(0, 0, 0, 0.48);
 }
+:root[data-theme="dark"] nav.app-navbar.warm-dock::before {
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.42) 26%, rgba(255, 255, 255, 0.42) 74%, transparent 100%);
+}
+
+/* iOS 26 Low-Transparency Liquid Glass Navigation Buttons (Active Page & Hover Only) */
 nav.app-navbar.warm-dock .nav-item {
+  position: relative;
   width: 100%;
-  height: 54px;
+  height: 58px;
   padding: 6px 4px;
-  border-radius: 18px;
+  border-radius: 999px;
   display: inline-flex;
   flex-direction: column;
   align-items: center;
@@ -292,16 +479,116 @@ nav.app-navbar.warm-dock .nav-item {
   gap: 3px;
   color: var(--fg);
   background: transparent;
+  border: 1px solid transparent;
+  box-shadow: none;
+  isolation: isolate;
+  transition: background 0.22s ease, box-shadow 0.22s ease, transform 0.14s ease, border-color 0.22s ease;
+}
+:root[data-theme="dark"] nav.app-navbar.warm-dock .nav-item {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+nav.app-navbar.warm-dock .nav-item::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  padding: 1.1px;
+  pointer-events: none;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(255, 255, 255, 0.14) 42%,
+    rgba(255, 255, 255, 0.06) 62%,
+    rgba(255, 255, 255, 0.58) 100%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+nav.app-navbar.warm-dock .nav-item:active {
+  transform: scale(0.94);
 }
 nav.app-navbar.warm-dock .nav-item span {
   display: block !important;
   font-size: 10.5px !important;
   font-weight: 500;
   line-height: 1.1;
+  position: relative;
+  z-index: 1;
+}
+nav.app-navbar.warm-dock .nav-item svg {
+  position: relative;
+  z-index: 1;
+}
+nav.app-navbar.warm-dock .nav-item:hover,
+nav.app-navbar.warm-dock .nav-item:focus-visible {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(215, 232, 255, 0.24) 50%,
+    rgba(235, 224, 255, 0.28) 100%
+  );
+  backdrop-filter: blur(12px) saturate(175%);
+  -webkit-backdrop-filter: blur(12px) saturate(175%);
+  border-color: rgba(255, 255, 255, 0.62);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.78),
+    inset 0 -1px 1px rgba(25, 24, 26, 0.05),
+    0 4px 12px rgba(25, 24, 26, 0.08);
+}
+:root[data-theme="dark"] nav.app-navbar.warm-dock .nav-item:hover,
+:root[data-theme="dark"] nav.app-navbar.warm-dock .nav-item:focus-visible {
+  background: linear-gradient(
+    135deg,
+    rgba(130, 175, 255, 0.20) 0%,
+    rgba(255, 255, 255, 0.09) 50%,
+    rgba(155, 130, 255, 0.16) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.26);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.28),
+    0 4px 14px rgba(0, 0, 0, 0.24);
+}
+nav.app-navbar.warm-dock .nav-item:hover::before,
+nav.app-navbar.warm-dock .nav-item:focus-visible::before {
+  opacity: 0.78;
 }
 nav.app-navbar.warm-dock .nav-item.active {
-  background: var(--dock-active-pill);
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.56) 0%,
+    rgba(195, 222, 255, 0.34) 48%,
+    rgba(225, 208, 255, 0.38) 100%
+  );
+  backdrop-filter: blur(14px) saturate(180%);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
   color: var(--fg);
+  border-color: rgba(255, 255, 255, 0.78);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.90),
+    inset 0 -1px 1.5px rgba(100, 130, 210, 0.18),
+    0 6px 16px rgba(25, 24, 26, 0.10);
+}
+nav.app-navbar.warm-dock .nav-item.active::before {
+  opacity: 0.98;
+}
+:root[data-theme="dark"] nav.app-navbar.warm-dock .nav-item.active {
+  background: linear-gradient(
+    135deg,
+    rgba(110, 175, 255, 0.28) 0%,
+    rgba(255, 255, 255, 0.12) 48%,
+    rgba(155, 130, 255, 0.24) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.34);
+  box-shadow:
+    inset 0 1.2px 1px rgba(255, 255, 255, 0.45),
+    inset 0 -1px 1.5px rgba(0, 0, 0, 0.35),
+    0 6px 18px rgba(0, 0, 0, 0.32);
 }
 .nav-center-slot-btn {
   display: inline-flex;
@@ -309,23 +596,143 @@ nav.app-navbar.warm-dock .nav-item.active {
   align-items: center;
   justify-content: center;
   gap: 2px;
-  padding: 2px 0;
+  padding: 0;
+  height: 60px;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
+@keyframes prismRingShimmer {
+  0%   { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
 nav.app-navbar.warm-dock .nav-center-emblem {
-  width: 38px;
-  height: 38px;
-  border-radius: 11px;
-  padding: 5px;
-  background: #22212C;
-  box-shadow: 0 6px 16px rgba(24, 23, 35, 0.25);
+  position: relative;
+  width: 48px;
+  height: 48px;
+  border-radius: 50% !important;
+  padding: 0;
+  border: none !important;
+  background:
+    radial-gradient(ellipse 64% 30% at 50% 16%, rgba(255, 255, 255, 0.20) 0%, transparent 65%),
+    radial-gradient(circle at 50% 45%, #23222A 0%, #121217 64%, #09090D 100%) !important;
+  box-shadow:
+    inset 0 1px 1.2px rgba(255, 255, 255, 0.36),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.85),
+    0 0 0 3px rgba(25, 24, 26, 0.07),
+    0 8px 18px rgba(25, 24, 26, 0.24) !important;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  overflow: visible;
+  isolation: isolate;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
 }
+:root[data-theme="dark"] nav.app-navbar.warm-dock .nav-center-emblem {
+  box-shadow:
+    inset 0 1px 1.2px rgba(255, 255, 255, 0.36),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.88),
+    0 0 0 3px rgba(255, 255, 255, 0.06),
+    0 8px 20px rgba(0, 0, 0, 0.68) !important;
+}
+
+/* Crisp chromatic dispersion ring strictly on outer rim (never blocking inner logo) */
+nav.app-navbar.warm-dock .nav-center-emblem::before {
+  content: '';
+  display: block !important;
+  position: absolute !important;
+  top: -1px !important;
+  right: -1px !important;
+  bottom: -1px !important;
+  left: -1px !important;
+  width: auto !important;
+  height: auto !important;
+  border-radius: 50% !important;
+  padding: 2.8px;
+  z-index: 2;
+  pointer-events: none;
+  background: conic-gradient(
+    from -8deg,
+    #FFFFFF 0deg,
+    #7BE8FF 12deg,
+    #FFD35A 26deg,
+    #FF5733 42deg,
+    rgba(24, 24, 30, 0.35) 62deg,
+    rgba(16, 16, 22, 0.25) 86deg,
+    #14E39C 108deg,
+    #3CDFFF 124deg,
+    #FFAE42 138deg,
+    rgba(20, 20, 26, 0.35) 160deg,
+    rgba(18, 18, 24, 0.28) 196deg,
+    #FF4838 214deg,
+    #FFE373 228deg,
+    #FFFFFF 238deg,
+    #53C8FF 252deg,
+    rgba(24, 24, 34, 0.40) 275deg,
+    rgba(24, 24, 34, 0.32) 318deg,
+    #8870FF 336deg,
+    #45E2FF 348deg,
+    #FFFFFF 360deg
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: prismRingShimmer 18s linear infinite;
+}
+
+/* Soft outer chromatic light bloom masked strictly OUTSIDE the inner dark glass center */
+nav.app-navbar.warm-dock .nav-center-emblem::after {
+  content: '';
+  display: block !important;
+  position: absolute !important;
+  top: -5px !important;
+  right: -5px !important;
+  bottom: -5px !important;
+  left: -5px !important;
+  width: auto !important;
+  height: auto !important;
+  border-radius: 50% !important;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.85;
+  filter: blur(5px);
+  -webkit-mask: radial-gradient(circle, transparent 0%, transparent 21px, rgba(255, 255, 255, 0.95) 24px, #fff 30px);
+  mask: radial-gradient(circle, transparent 0%, transparent 21px, rgba(255, 255, 255, 0.95) 24px, #fff 30px);
+  background: conic-gradient(
+    from -8deg,
+    rgba(255, 255, 255, 0.95) 0deg,
+    rgba(123, 232, 255, 0.88) 14deg,
+    rgba(255, 168, 60, 0.82) 34deg,
+    transparent 68deg,
+    rgba(42, 224, 180, 0.72) 118deg,
+    transparent 158deg,
+    rgba(255, 96, 56, 0.85) 220deg,
+    rgba(255, 245, 200, 0.92) 236deg,
+    rgba(83, 200, 255, 0.82) 254deg,
+    transparent 285deg,
+    rgba(136, 112, 255, 0.78) 338deg,
+    rgba(255, 255, 255, 0.95) 360deg
+  );
+  animation: prismRingShimmer 18s linear infinite;
+  transition: opacity 0.2s ease;
+}
+
+.nav-center-slot-btn:hover nav.app-navbar.warm-dock .nav-center-emblem::after,
+.nav-center-slot-btn:hover .nav-center-emblem::after {
+  opacity: 1;
+}
+.nav-center-slot-btn:active .nav-center-emblem {
+  transform: scale(0.91);
+}
+@media (prefers-reduced-motion: reduce) {
+  nav.app-navbar.warm-dock .nav-center-emblem::before,
+  nav.app-navbar.warm-dock .nav-center-emblem::after {
+    animation: none;
+  }
+}
+
 .nav-center-label {
   font-size: 10.5px;
   font-weight: 600;
@@ -333,9 +740,13 @@ nav.app-navbar.warm-dock .nav-center-emblem {
   line-height: 1.1;
 }
 nav.app-navbar.warm-dock .nav-emblem-img {
-  width: 100%;
-  height: 100%;
+  position: relative;
+  z-index: 4;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
   object-fit: contain;
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.75));
 }
 @media (min-width: 720px) {
   #app-container { max-width: 640px; }
@@ -349,9 +760,10 @@ nav.app-navbar.warm-dock .nav-emblem-img {
     transform: translateX(-50%) !important;
     width: calc(100% - 28px);
     max-width: 468px;
-    height: 70px !important;
+    height: 74px !important;
     min-height: 0 !important;
-    padding: 6px 10px;
+    padding: 7px 10px;
+    border-radius: 999px !important;
     grid-template-columns: repeat(5, 1fr) !important;
     grid-template-rows: none !important;
     gap: 4px;

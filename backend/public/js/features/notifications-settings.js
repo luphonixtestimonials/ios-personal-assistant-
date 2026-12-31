@@ -308,8 +308,7 @@ export function initNotifications() {
 
 
 export function initSettingsAndQuoteEvents() {
-  // Motivational Quote Banner Rotator
-  // Motivational Quote Banner Rotator
+  // Motivational Quote & Dynamic Theme-Adaptive Hero Artwork Rotator
   const MOTIVATIONAL_QUOTES = [
     'Stay consistent, your future self will thank you.',
     'Small habits, big changes.',
@@ -317,20 +316,107 @@ export function initSettingsAndQuoteEvents() {
     'Discipline is choosing between what you want now and what you want most.',
     'Every healthy choice counts towards your highest potential.'
   ];
+  const HERO_SCENES = {
+    dark: [
+      { img: '/images/hero/hero-dark-cosmos.jpg', mood: 'amethyst' },
+      { img: '/images/hero/hero-dark-summit.jpg', mood: 'sunrise' },
+      { img: '/images/hero/hero-dark-ribbon.jpg', mood: 'sapphire' }
+    ],
+    light: [
+      { img: '/images/hero/hero-light-ribbon.jpg', mood: 'sapphire' },
+      { img: '/images/hero/hero-light-horizon.jpg', mood: 'sunrise' },
+      { img: '/images/hero/hero-light-prism.jpg', mood: 'prism' }
+    ]
+  };
+
   let quoteIdx = 0;
+  let heroSceneIdx = 0;
+  const heroCard = document.getElementById('home-hero-card') || document.querySelector('#view-dashboard .home-hero-card');
+  if (heroCard && !heroCard.id) heroCard.id = 'home-hero-card';
+
+  // Ensure hero layers exist even if an older cached HTML shell was served
+  let heroBg = document.getElementById('home-hero-bg');
+  if (heroCard && !heroBg) {
+    heroBg = document.createElement('div');
+    heroBg.className = 'home-hero-bg';
+    heroBg.id = 'home-hero-bg';
+    heroBg.setAttribute('aria-hidden', 'true');
+    const scrim = document.createElement('div');
+    scrim.className = 'home-hero-scrim';
+    scrim.setAttribute('aria-hidden', 'true');
+    const contentWrap = document.createElement('div');
+    contentWrap.className = 'home-hero-content';
+    while (heroCard.firstChild) contentWrap.appendChild(heroCard.firstChild);
+    heroCard.appendChild(heroBg);
+    heroCard.appendChild(scrim);
+    heroCard.appendChild(contentWrap);
+  }
+  if (heroCard) {
+    const heading = heroCard.querySelector('.home-hero-heading');
+    if (heading && !heading.querySelector('.home-hero-accent-bar')) {
+      const bar = document.createElement('span');
+      bar.className = 'home-hero-accent-bar';
+      bar.setAttribute('aria-hidden', 'true');
+      heading.prepend(bar);
+    }
+  }
   const quoteBanner = document.getElementById('quote-banner');
   const quoteTextEl = document.getElementById('quote-text');
-  if (quoteBanner && quoteTextEl) {
-    const cycleQuote = () => {
-      quoteIdx = (quoteIdx + 1) % MOTIVATIONAL_QUOTES.length;
+
+  // Preload both theme sets lazily after mount for instant smooth switching
+  setTimeout(() => {
+    [...HERO_SCENES.dark, ...HERO_SCENES.light].forEach((s) => {
+      const preload = new Image();
+      preload.src = s.img;
+    });
+  }, 400);
+
+  const applyHeroScene = (animate = false) => {
+    if (!heroCard || !heroBg) return;
+    const isDark = document.documentElement.dataset.theme === 'dark';
+    const list = isDark ? HERO_SCENES.dark : HERO_SCENES.light;
+    const scene = list[heroSceneIdx % list.length];
+    if (animate) {
+      heroBg.classList.add('is-switching');
+      setTimeout(() => {
+        heroBg.style.backgroundImage = `url('${scene.img}')`;
+        heroCard.dataset.heroMood = scene.mood;
+        heroBg.classList.remove('is-switching');
+      }, 220);
+    } else {
+      heroBg.style.backgroundImage = `url('${scene.img}')`;
+      heroCard.dataset.heroMood = scene.mood;
+    }
+  };
+
+  applyHeroScene(false);
+
+  // Immediately adapt artwork when theme switches between Light and Dark
+  const themeObserver = new MutationObserver(() => applyHeroScene(false));
+  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+  const cycleHeroAndQuote = () => {
+    quoteIdx = (quoteIdx + 1) % MOTIVATIONAL_QUOTES.length;
+    heroSceneIdx = (heroSceneIdx + 1) % 3;
+    applyHeroScene(true);
+    if (quoteTextEl) {
       quoteTextEl.style.opacity = '0';
       setTimeout(() => {
         quoteTextEl.textContent = MOTIVATIONAL_QUOTES[quoteIdx];
         quoteTextEl.style.opacity = '1';
       }, 220);
-    };
-    quoteBanner.addEventListener('click', cycleQuote);
-    setInterval(cycleQuote, 8500);
+    }
+  };
+
+  if (heroCard) {
+    heroCard.addEventListener('click', cycleHeroAndQuote);
+  } else if (quoteBanner) {
+    quoteBanner.addEventListener('click', cycleHeroAndQuote);
+  }
+
+  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!reducedMotion) {
+    setInterval(cycleHeroAndQuote, 7000);
   }
 
 

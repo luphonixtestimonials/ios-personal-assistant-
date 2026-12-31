@@ -1,4 +1,4 @@
-const CACHE_NAME = 'synvy-pwa-v16';
+const CACHE_NAME = 'synvy-pwa-v18';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -23,6 +23,12 @@ const STATIC_ASSETS = [
   '/js/features/friends.js',
   '/js/features/siri.js',
   '/js/features/notifications-settings.js',
+  '/images/hero/hero-dark-cosmos.jpg',
+  '/images/hero/hero-dark-summit.jpg',
+  '/images/hero/hero-dark-ribbon.jpg',
+  '/images/hero/hero-light-ribbon.jpg',
+  '/images/hero/hero-light-horizon.jpg',
+  '/images/hero/hero-light-prism.jpg',
   '/app.js',
   '/appearance.js',
   '/ribbon.svg',

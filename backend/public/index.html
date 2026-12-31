@@ -88,12 +88,19 @@
 
       <!-- ================= VIEW 1: DASHBOARD (HOME) ================= -->
       <section class="view-section active" id="view-dashboard">
-        <!-- Warm Sand Organic Greeting Hero Card -->
-        <div class="home-hero-card">
-          <div class="home-hero-kicker">Your day</div>
-          <h1 class="home-hero-heading">Hello, <strong id="greeting-title">Dhyey</strong>.</h1>
-          <div class="quote-banner-card home-hero-quote" id="quote-banner" title="Click for new inspiration">
-            <p class="quote-text-p" id="quote-text">Small, steady actions for a clearer, calmer and more focused you.</p>
+        <!-- Dynamic Theme-Adaptive Hero Greeting Card -->
+        <div class="home-hero-card" id="home-hero-card" data-hero-mood="amethyst" title="Tap to switch hero scene & inspiration">
+          <div class="home-hero-bg" id="home-hero-bg" aria-hidden="true"></div>
+          <div class="home-hero-scrim" aria-hidden="true"></div>
+          <div class="home-hero-content">
+            <div class="home-hero-kicker">Your day</div>
+            <h1 class="home-hero-heading">
+              <span class="home-hero-accent-bar" aria-hidden="true"></span>
+              <span>Hello, <strong id="greeting-title">Dhyey</strong>.</span>
+            </h1>
+            <div class="quote-banner-card home-hero-quote" id="quote-banner">
+              <p class="quote-text-p" id="quote-text">Small, steady actions for a clearer, calmer and more focused you.</p>
+            </div>
           </div>
         </div>
 

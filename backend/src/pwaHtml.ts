@@ -2,12 +2,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 let cachedHtml = '';
+let cachedPath = '';
+let cachedMtimeMs = 0;
 
 export function getPwaHtml(): string {
-  if (cachedHtml) {
-    return cachedHtml;
-  }
-
   // Attempt to read from public directory in current or parent working directory
   const possiblePaths = [
     path.resolve(process.cwd(), 'public', 'index.html'),
@@ -18,7 +16,13 @@ export function getPwaHtml(): string {
   for (const p of possiblePaths) {
     try {
       if (fs.existsSync(p)) {
+        const stat = fs.statSync(p);
+        if (cachedHtml && cachedPath === p && cachedMtimeMs === stat.mtimeMs) {
+          return cachedHtml;
+        }
         cachedHtml = fs.readFileSync(p, 'utf-8');
+        cachedPath = p;
+        cachedMtimeMs = stat.mtimeMs;
         return cachedHtml;
       }
     } catch {
