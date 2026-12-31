@@ -9,6 +9,7 @@
     "build": "tsc && node -e \"const fs = require('fs'); fs.mkdirSync('dist/src/db', { recursive: true }); fs.copyFileSync('src/db/schema.sql', 'dist/src/db/schema.sql');\"",
     "start": "node dist/src/server.js",
     "migrate": "tsx src/db/migrate.ts",
+    "db:flush": "tsx src/db/flush.ts",
     "test": "tsx tests/api.test.ts"
   },
   "engines": {

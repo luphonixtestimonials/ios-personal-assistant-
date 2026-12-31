@@ -41,12 +41,11 @@ function init() {
   setupSiriCopyButtons();
 
   updateAuthUI();
-  ensureApiKey();
   registerServiceWorker();
 
   const path = window.location.pathname;
   const isGuestMode = (() => {
-    try { return Boolean(localStorage.getItem(STORAGE_KEY_GUEST_MODE)); } catch { return false; }
+    try { return Boolean(sessionStorage.getItem(STORAGE_KEY_GUEST_MODE)); } catch { return false; }
   })();
   const initialView =
     path === '/welcome' ? 'welcome' :
@@ -55,26 +54,41 @@ function init() {
     (!state.token && !isGuestMode) ? 'welcome' :
     'dashboard';
 
-  switchView(initialView, { silent: true });
-  if (state.token) {
-    setTimeout(refreshAuthProfile, 150);
+  switchView(initialView, { silent: true, skipCloud: true });
+
+  const startCloudSync = async () => {
+    if (state.token) {
+      const ok = await refreshAuthProfile();
+      if (!ok) return;
+      if (state.activeView !== 'dashboard') {
+        switchView('dashboard', { silent: true, skipCloud: true });
+      }
+    } else if (!sessionStorage.getItem(STORAGE_KEY_GUEST_MODE)) {
+      return;
+    }
+    await ensureApiKey();
+    setTimeout(syncAllWithCloud, 150);
+    setTimeout(fetchNotesFromCloud, 300);
+    setTimeout(fetchDevicesAndRequests, 350);
+    setTimeout(fetchFriendsFromCloud, 500);
+    setTimeout(testBackendPing, 700);
+    setTimeout(fetchWaterFromCloud, 200);
+  };
+
+  if (initialView === 'dashboard') {
+    startCloudSync();
   }
 
-  setTimeout(syncAllWithCloud, 200);
-  setTimeout(fetchNotesFromCloud, 350);
-  setTimeout(fetchDevicesAndRequests, 400);
-  setTimeout(fetchFriendsFromCloud, 600);
-  setTimeout(testBackendPing, 800);
-  setTimeout(fetchWaterFromCloud, 250);
-
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) {
+    if (!document.hidden && !['welcome', 'login', 'signup'].includes(state.activeView)) {
       syncAllWithCloud();
       fetchWaterFromCloud();
     }
   });
   window.addEventListener('focus', () => {
-    fetchWaterFromCloud();
+    if (!['welcome', 'login', 'signup'].includes(state.activeView)) {
+      fetchWaterFromCloud();
+    }
   });
 
   setInterval(() => {

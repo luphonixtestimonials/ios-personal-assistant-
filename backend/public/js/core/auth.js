@@ -7,13 +7,19 @@ import {
   STORAGE_KEY_AUTH_USER,
   STORAGE_KEY_API_KEY,
   STORAGE_KEY_GUEST_MODE,
+  STORAGE_KEY_TASKS,
+  STORAGE_KEY_WATER,
+  STORAGE_KEY_REMINDERS,
+  STORAGE_KEY_NOTES,
+  STORAGE_KEY_FRIENDS,
+  STORAGE_KEY_DELETED_TASKS,
   saveStorage,
   getBackendBaseUrl
 } from './state.js';
 import { playSound, showToast, updateGreeting, openModal, closeAllModals } from './feedback.js';
-import { ensureApiKey, syncAllWithCloud, fetchWaterFromCloud, updateApiKeyUI, setCurrentApiKey } from './sync.js';
+import { ensureApiKey, syncAllWithCloud, fetchWaterFromCloud, fetchNotesFromCloud, updateApiKeyUI, setCurrentApiKey } from './sync.js';
 import { switchView } from './navigation.js';
-import { getFriendInitials, renderFriendsList } from '../features/friends.js';
+import { getFriendInitials, renderFriendsList, fetchFriendsFromCloud } from '../features/friends.js';
 import { renderTasks } from '../features/tasks.js';
 
 function getDisplayParts() {
@@ -111,7 +117,7 @@ export function updateAuthUI() {
 }
 
 export async function refreshAuthProfile() {
-  if (!state.token) return;
+  if (!state.token) return false;
   const base = getBackendBaseUrl();
   try {
     const res = await fetch(`${base}/api/auth/me`, {
@@ -121,8 +127,32 @@ export async function refreshAuthProfile() {
       },
     }).catch(() => null);
 
-    if (res && res.status === 401) {
-      return;
+    if (res && (res.status === 401 || res.status === 404)) {
+      // Stale/flushed user session: clear local auth state and show opening screen
+      state.token = null;
+      state.user = null;
+      try {
+        localStorage.removeItem(STORAGE_KEY_AUTH_TOKEN);
+        localStorage.removeItem(STORAGE_KEY_AUTH_USER);
+        localStorage.removeItem(STORAGE_KEY_API_KEY);
+        localStorage.removeItem(STORAGE_KEY_GUEST_MODE);
+        localStorage.removeItem(STORAGE_KEY_TASKS);
+        localStorage.removeItem(STORAGE_KEY_WATER);
+        localStorage.removeItem(STORAGE_KEY_REMINDERS);
+        localStorage.removeItem(STORAGE_KEY_NOTES);
+        localStorage.removeItem(STORAGE_KEY_FRIENDS);
+        localStorage.removeItem(STORAGE_KEY_DELETED_TASKS);
+        sessionStorage.removeItem(STORAGE_KEY_GUEST_MODE);
+      } catch {}
+      setCurrentApiKey('');
+      updateAuthUI();
+      updateGreeting();
+      renderTasks();
+      renderFriendsList();
+      if (!['/login', '/signup', '/welcome'].includes(window.location.pathname)) {
+        switchView('welcome', { silent: true });
+      }
+      return false;
     }
     if (res && res.ok) {
       const body = await res.json().catch(() => null);
@@ -134,11 +164,13 @@ export async function refreshAuthProfile() {
         updateGreeting();
         renderTasks();
         renderFriendsList();
+        return true;
       }
     }
   } catch {
     // Offline: keep cached user profile
   }
+  return true;
 }
 
 export async function loginUser(email, password) {
@@ -176,7 +208,10 @@ export async function loginUser(email, password) {
     state.user = data.data.user;
     saveStorage(STORAGE_KEY_AUTH_TOKEN, state.token);
     saveStorage(STORAGE_KEY_AUTH_USER, state.user);
-    try { localStorage.removeItem(STORAGE_KEY_GUEST_MODE); } catch {}
+    try {
+      localStorage.removeItem(STORAGE_KEY_GUEST_MODE);
+      sessionStorage.removeItem(STORAGE_KEY_GUEST_MODE);
+    } catch {}
 
     setCurrentApiKey(state.token);
     localStorage.setItem(STORAGE_KEY_API_KEY, state.token);
@@ -199,6 +234,8 @@ export async function loginUser(email, password) {
 
     syncAllWithCloud(true);
     fetchWaterFromCloud();
+    fetchNotesFromCloud();
+    fetchFriendsFromCloud();
   } catch (err) {
     clearTimeout(timeoutTimer);
     const msg = err.name === 'AbortError' ? 'Server timed out. Please try again.' : (err.message || 'Login failed.');
@@ -247,7 +284,10 @@ export async function registerUser(name, email, password, username) {
     state.user = data.data.user;
     saveStorage(STORAGE_KEY_AUTH_TOKEN, state.token);
     saveStorage(STORAGE_KEY_AUTH_USER, state.user);
-    try { localStorage.removeItem(STORAGE_KEY_GUEST_MODE); } catch {}
+    try {
+      localStorage.removeItem(STORAGE_KEY_GUEST_MODE);
+      sessionStorage.removeItem(STORAGE_KEY_GUEST_MODE);
+    } catch {}
 
     setCurrentApiKey(state.token);
     localStorage.setItem(STORAGE_KEY_API_KEY, state.token);
@@ -270,6 +310,8 @@ export async function registerUser(name, email, password, username) {
 
     syncAllWithCloud(true);
     fetchWaterFromCloud();
+    fetchNotesFromCloud();
+    fetchFriendsFromCloud();
   } catch (err) {
     clearTimeout(timeoutTimer);
     const msg = err.name === 'AbortError' ? 'Server timed out. Please try again.' : (err.message || 'Registration failed.');
@@ -291,8 +333,11 @@ export function logoutUser() {
   try {
     localStorage.removeItem(STORAGE_KEY_AUTH_TOKEN);
     localStorage.removeItem(STORAGE_KEY_AUTH_USER);
+    localStorage.removeItem(STORAGE_KEY_API_KEY);
     localStorage.removeItem(STORAGE_KEY_GUEST_MODE);
+    sessionStorage.removeItem(STORAGE_KEY_GUEST_MODE);
   } catch {}
+  setCurrentApiKey('');
   updateAuthUI();
   updateGreeting();
   renderTasks();
@@ -303,8 +348,6 @@ export function logoutUser() {
   if (pwInput) pwInput.value = '';
   switchView('login', { silent: true });
   showToast('Signed out of SYNVY', 'info');
-  ensureApiKey(true);
-  syncAllWithCloud();
 }
 
 export function openProfileView() {
@@ -408,9 +451,14 @@ export function initAuthEvents() {
   const btnContinueGuest = document.getElementById('btn-auth-continue-guest');
   if (btnContinueGuest) {
     btnContinueGuest.addEventListener('click', () => {
-      try { localStorage.setItem(STORAGE_KEY_GUEST_MODE, '1'); } catch {}
+      try { sessionStorage.setItem(STORAGE_KEY_GUEST_MODE, '1'); } catch {}
       clearAuthAlerts();
       switchView('dashboard');
+      ensureApiKey();
+      syncAllWithCloud();
+      fetchWaterFromCloud();
+      fetchNotesFromCloud();
+      fetchFriendsFromCloud();
       showToast('Continuing in local Guest mode', 'info');
     });
   }

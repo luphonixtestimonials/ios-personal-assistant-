@@ -1,7 +1,7 @@
 /**
  * Synvy — Navigation, Floating Dock, Quick Access Sheet & Hold-Drag Radial Dial
  */
-import { state } from './state.js';
+import { state, STORAGE_KEY_GUEST_MODE } from './state.js';
 import { playSound, triggerHaptic, openModal } from './feedback.js';
 import { fetchWaterFromCloud } from './sync.js';
 import { resetTaskModalForm } from '../features/tasks.js';
@@ -46,22 +46,28 @@ export function switchView(viewName, options = {}) {
     }
   }
 
+  const hasActiveSession = Boolean(state.token) || (() => {
+    try { return Boolean(sessionStorage.getItem(STORAGE_KEY_GUEST_MODE)); } catch { return false; }
+  })();
+
   if (viewName === 'notifications') renderNotifications();
 
   if (viewName === 'friends') {
     renderFriendsList();
-    fetchFriendsFromCloud();
-    fetchFriendRequestsFromCloud();
+    if (hasActiveSession) {
+      fetchFriendsFromCloud();
+      fetchFriendRequestsFromCloud();
+    }
   }
 
-  if (viewName === 'hydration' || viewName === 'dashboard') {
+  if ((viewName === 'hydration' || viewName === 'dashboard') && hasActiveSession && !options.skipCloud) {
     fetchWaterFromCloud();
   }
 
   if (viewName === 'notes') {
     showNotesListView();
     renderNotes();
-    fetchNotesFromCloud();
+    if (hasActiveSession) fetchNotesFromCloud();
   }
 
   if (viewName === 'devices') {
