@@ -1,11 +1,11 @@
 /**
  * Synvy — Modular Frontend Entrypoint
  */
-import { state } from './core/state.js';
+import { state, STORAGE_KEY_GUEST_MODE } from './core/state.js';
 import { initSafeAreaInsets, updateGreeting, initFeedbackEvents } from './core/feedback.js';
 import { ensureApiKey, syncAllWithCloud, fetchWaterFromCloud, fetchNotesFromCloud, testBackendPing, initSyncEvents } from './core/sync.js';
-import { updateAuthUI, initAuthEvents } from './core/auth.js';
-import { registerServiceWorker, initNavigationEvents } from './core/navigation.js';
+import { updateAuthUI, refreshAuthProfile, initAuthEvents } from './core/auth.js';
+import { switchView, registerServiceWorker, initNavigationEvents } from './core/navigation.js';
 import { updateHydrationRings, initHydrationEvents } from './features/hydration.js';
 import { renderTasks, initTasksEvents } from './features/tasks.js';
 import { renderReminders, initRemindersEvents } from './features/reminders.js';
@@ -43,6 +43,22 @@ function init() {
   updateAuthUI();
   ensureApiKey();
   registerServiceWorker();
+
+  const path = window.location.pathname;
+  const isGuestMode = (() => {
+    try { return Boolean(localStorage.getItem(STORAGE_KEY_GUEST_MODE)); } catch { return false; }
+  })();
+  const initialView =
+    path === '/welcome' ? 'welcome' :
+    (path === '/login' || path === '/auth') ? 'login' :
+    path === '/signup' ? 'signup' :
+    (!state.token && !isGuestMode) ? 'welcome' :
+    'dashboard';
+
+  switchView(initialView, { silent: true });
+  if (state.token) {
+    setTimeout(refreshAuthProfile, 150);
+  }
 
   setTimeout(syncAllWithCloud, 200);
   setTimeout(fetchNotesFromCloud, 350);

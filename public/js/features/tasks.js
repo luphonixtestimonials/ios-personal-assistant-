@@ -49,7 +49,7 @@ export function renderTasks() {
   } else if (state.currentFilter === 'today') {
     filtered = filtered.filter((t) => !t.is_completed);
   } else if (state.currentFilter === 'assigned') {
-    const myName = (state.user && state.user.username) ? state.user.username.toLowerCase() : 'dhyey';
+    const myName = (state.user && state.user.username) ? state.user.username.toLowerCase() : 'guest';
     filtered = filtered.filter((t) =>
       Boolean(t.assigned_to_user_id || t.assigned_to_username ||
         (t.assigned_by_username && t.assigned_by_username.toLowerCase() !== myName))
@@ -174,8 +174,8 @@ export function renderTaskHTML(task) {
 
   // Collaboration Assignment Badges
   let assignmentHtml = '';
-  const myUsername = (state.user && state.user.username) ? state.user.username.toLowerCase() : 'dhyey';
-  const myUserId = state.user ? state.user.id : 'dhyey';
+  const myUsername = (state.user && state.user.username) ? state.user.username.toLowerCase() : 'guest';
+  const myUserId = state.user ? state.user.id : 'user_siri_default';
 
   if (task.assigned_to_username || task.assigned_to_user_id) {
     const isAssignedToMe = (task.assigned_to_username && task.assigned_to_username.toLowerCase() === myUsername) || 
@@ -519,8 +519,8 @@ export function deleteTask(id) {
 }
 
 export function addTask(title, category, priority, assignedToUserId, assignedToUsername, description = '', dueAt = null) {
-  const myUsername = (state.user && state.user.username) ? state.user.username : 'dhyey';
-  const myUserId = (state.user && state.user.id) ? state.user.id : 'dhyey';
+  const myUsername = (state.user && state.user.username) ? state.user.username : 'guest';
+  const myUserId = (state.user && state.user.id) ? state.user.id : 'user_siri_default';
   const cleanDescription = description && description.trim() ? description.trim() : null;
   let resolvedDue = new Date().toISOString();
   if (dueAt && /^\d{4}-\d{2}-\d{2}$/.test(String(dueAt))) {
@@ -561,8 +561,8 @@ export function updateTask(id, updates) {
   const task = state.tasks.find((t) => t.id === id);
   if (!task) return;
 
-  const myUsername = (state.user && state.user.username) ? state.user.username : 'dhyey';
-  const myUserId = (state.user && state.user.id) ? state.user.id : 'dhyey';
+  const myUsername = (state.user && state.user.username) ? state.user.username : 'guest';
+  const myUserId = (state.user && state.user.id) ? state.user.id : 'user_siri_default';
   const cleanDescription = updates.description && updates.description.trim() ? updates.description.trim() : null;
 
   task.title = updates.title.trim();

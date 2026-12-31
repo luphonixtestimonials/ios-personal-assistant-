@@ -13,6 +13,7 @@ export const STORAGE_KEY_AUTH_USER = 'synvy_auth_user_v1';
 export const STORAGE_KEY_FRIENDS = 'synvy_friends_v1';
 export const STORAGE_KEY_NOTES = 'synvy_notes_v1';
 export const STORAGE_KEY_DELETED_TASKS = 'synvy_deleted_tasks_v1';
+export const STORAGE_KEY_GUEST_MODE = 'synvy_guest_mode_v1';
 
 // Default sample notes matching mockup screenshot
 export const DEFAULT_NOTES = [
@@ -147,6 +148,7 @@ export const state = {
   isDictating: false,
   searchQuery: '',
   activeView: 'dashboard',
+  authReturnView: 'welcome',
   isOnline: navigator.onLine,
   devicePollTimer: null
 };

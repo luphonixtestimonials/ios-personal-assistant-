@@ -1,20 +1,71 @@
 /**
- * Synvy — Authentication & User Profile Management
+ * Synvy — Authentication, Onboarding Screens & User Profile Management
  */
 import {
   state,
   STORAGE_KEY_AUTH_TOKEN,
   STORAGE_KEY_AUTH_USER,
   STORAGE_KEY_API_KEY,
+  STORAGE_KEY_GUEST_MODE,
   saveStorage,
   getBackendBaseUrl
 } from './state.js';
 import { playSound, showToast, updateGreeting, openModal, closeAllModals } from './feedback.js';
 import { ensureApiKey, syncAllWithCloud, fetchWaterFromCloud, updateApiKeyUI, setCurrentApiKey } from './sync.js';
 import { switchView } from './navigation.js';
-import { getFriendInitials } from '../features/friends.js';
+import { getFriendInitials, renderFriendsList } from '../features/friends.js';
+import { renderTasks } from '../features/tasks.js';
 
-// --- Authentication Engine (Sign In & Sign Up) ---
+function getDisplayParts() {
+  const user = state.user;
+  if (!user || !state.token) {
+    return {
+      firstName: 'Guest',
+      fullName: 'Guest',
+      username: 'guest',
+      email: 'guest@synvy.local',
+      id: 'user_siri_default',
+      initial: 'G',
+      initials: 'G',
+      isSignedIn: false,
+    };
+  }
+  const fullName = (user.name || user.username || user.email || 'Account').trim();
+  const parts = fullName.split(/\s+/).filter(Boolean);
+  const firstName = parts[0] || 'Account';
+  const initial = firstName.charAt(0).toUpperCase();
+  const initials = parts.length >= 2 ? `${parts[0][0]}${parts[1][0]}`.toUpperCase() : initial;
+  const username = user.username || (user.email ? user.email.split('@')[0] : 'member');
+  return {
+    firstName,
+    fullName,
+    username,
+    email: user.email || '',
+    id: user.id || '',
+    initial,
+    initials,
+    isSignedIn: true,
+  };
+}
+
+function clearAuthAlerts() {
+  ['login-error-msg', 'login-info-msg', 'signup-error-msg'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+}
+
+function showLegalSheet(kicker, title, bodyHtml) {
+  const kickerEl = document.getElementById('legal-modal-kicker');
+  const titleEl = document.getElementById('legal-modal-title');
+  const bodyEl = document.getElementById('legal-modal-body');
+  if (kickerEl) kickerEl.textContent = kicker;
+  if (titleEl) titleEl.textContent = title;
+  if (bodyEl) bodyEl.innerHTML = bodyHtml;
+  openModal('modal-legal');
+}
+
+// --- Authentication UI Sync ---
 export function updateAuthUI() {
   const userAuthPill = document.getElementById('user-auth-pill');
   const nameSpan = document.getElementById('user-display-name');
@@ -25,56 +76,84 @@ export function updateAuthUI() {
   const accountAvatarChar = document.getElementById('account-avatar-char');
   const myHandleEl = document.getElementById('my-unique-handle');
   const accountHandleEl = document.getElementById('account-handle-val');
-  const username = (state.user && state.user.username) ? state.user.username : 'dhyey';
-
-  if (myHandleEl) myHandleEl.textContent = `@${username}`;
-  if (accountHandleEl) accountHandleEl.textContent = `@${username}`;
-
   const settingsName = document.getElementById('settings-account-name');
   const settingsSub = document.getElementById('settings-account-sub');
   const settingsInitials = document.getElementById('settings-account-initials');
 
-  if (state.user && state.token) {
+  const info = getDisplayParts();
+
+  if (myHandleEl) myHandleEl.textContent = `@${info.username}`;
+  if (accountHandleEl) accountHandleEl.textContent = `@${info.username}`;
+
+  if (info.isSignedIn) {
     if (userAuthPill) userAuthPill.classList.add('logged-in');
-    const fullName = state.user.name || 'Synvy User';
-    const initial = (state.user.name || state.user.email || 'U').charAt(0).toUpperCase();
-    const parts = fullName.trim().split(/\s+/);
-    const initials = parts.length >= 2 ? `${parts[0][0]}${parts[1][0]}`.toUpperCase() : initial;
-    if (nameSpan) nameSpan.textContent = state.user.name ? state.user.name.split(' ')[0] : 'Account';
-    if (avatarIcon) avatarIcon.textContent = initial;
-    if (accountName) accountName.textContent = fullName;
-    if (accountEmail) accountEmail.textContent = state.user.email || '';
-    if (accountId) accountId.textContent = state.user.id || '';
-    if (accountAvatarChar) accountAvatarChar.textContent = initial;
-    if (settingsName) settingsName.textContent = fullName.split(' ')[0];
-    if (settingsSub) settingsSub.textContent = state.user.email || 'Manage your account';
-    if (settingsInitials) settingsInitials.textContent = initials;
+    if (nameSpan) nameSpan.textContent = info.firstName;
+    if (avatarIcon) avatarIcon.textContent = info.initial;
+    if (accountName) accountName.textContent = info.fullName;
+    if (accountEmail) accountEmail.textContent = info.email;
+    if (accountId) accountId.textContent = info.id;
+    if (accountAvatarChar) accountAvatarChar.textContent = info.initial;
+    if (settingsName) settingsName.textContent = info.fullName;
+    if (settingsSub) settingsSub.textContent = info.email || `@${info.username}`;
+    if (settingsInitials) settingsInitials.textContent = info.initials;
   } else {
     if (userAuthPill) userAuthPill.classList.remove('logged-in');
     if (nameSpan) nameSpan.textContent = 'Sign In';
     if (avatarIcon) avatarIcon.innerHTML = '<i class="fa-solid fa-user" aria-hidden="true"></i>';
-    if (accountName) accountName.textContent = 'Guest / Siri Default';
-    if (accountEmail) accountEmail.textContent = 'user@synvy.local';
+    if (accountName) accountName.textContent = 'Guest';
+    if (accountEmail) accountEmail.textContent = 'guest@synvy.local';
     if (accountId) accountId.textContent = 'user_siri_default';
     if (accountAvatarChar) accountAvatarChar.textContent = 'G';
-    if (settingsName) settingsName.textContent = 'Dhyey';
-    if (settingsSub) settingsSub.textContent = 'Manage your account';
-    if (settingsInitials) settingsInitials.textContent = 'DK';
+    if (settingsName) settingsName.textContent = 'Guest';
+    if (settingsSub) settingsSub.textContent = 'Sign in to sync your account';
+    if (settingsInitials) settingsInitials.textContent = 'G';
+  }
+}
+
+export async function refreshAuthProfile() {
+  if (!state.token) return;
+  const base = getBackendBaseUrl();
+  try {
+    const res = await fetch(`${base}/api/auth/me`, {
+      headers: {
+        'Authorization': `Bearer ${state.token}`,
+        'Accept': 'application/json',
+      },
+    }).catch(() => null);
+
+    if (res && res.status === 401) {
+      return;
+    }
+    if (res && res.ok) {
+      const body = await res.json().catch(() => null);
+      const user = body?.data?.user || body?.user;
+      if (user) {
+        state.user = user;
+        saveStorage(STORAGE_KEY_AUTH_USER, state.user);
+        updateAuthUI();
+        updateGreeting();
+        renderTasks();
+        renderFriendsList();
+      }
+    }
+  } catch {
+    // Offline: keep cached user profile
   }
 }
 
 export async function loginUser(email, password) {
   const base = getBackendBaseUrl();
-  const errorDiv = document.getElementById('auth-error-msg');
-  const errorText = document.getElementById('auth-error-text');
+  const errorDiv = document.getElementById('login-error-msg');
+  const errorText = document.getElementById('login-error-text');
+  const infoDiv = document.getElementById('login-info-msg');
   const submitBtn = document.getElementById('btn-submit-login');
   const btnText = submitBtn?.querySelector('.btn-text');
   const btnSpinner = submitBtn?.querySelector('.btn-spinner');
 
   if (errorDiv) errorDiv.style.display = 'none';
+  if (infoDiv) infoDiv.style.display = 'none';
   if (submitBtn) submitBtn.disabled = true;
-  if (btnText) btnText.textContent = 'Signing in...';
-  else if (submitBtn) submitBtn.textContent = 'Signing in...';
+  if (btnText) btnText.textContent = 'Logging in...';
   if (btnSpinner) btnSpinner.classList.remove('hidden');
 
   const controller = new AbortController();
@@ -97,36 +176,47 @@ export async function loginUser(email, password) {
     state.user = data.data.user;
     saveStorage(STORAGE_KEY_AUTH_TOKEN, state.token);
     saveStorage(STORAGE_KEY_AUTH_USER, state.user);
-    updateAuthUI();
-    closeAllModals();
-    showToast(`Welcome back, ${state.user.name || 'User'}! 🎉`, 'success');
+    try { localStorage.removeItem(STORAGE_KEY_GUEST_MODE); } catch {}
 
-    // Refresh cloud data for logged-in user
     setCurrentApiKey(state.token);
     localStorage.setItem(STORAGE_KEY_API_KEY, state.token);
     updateApiKeyUI(state.token);
+
+    updateAuthUI();
+    updateGreeting();
+    renderTasks();
+    renderFriendsList();
+    closeAllModals();
+
+    if (['/welcome', '/login', '/signup', '/auth'].includes(window.location.pathname)) {
+      window.history.replaceState(null, '', '/');
+    }
+
+    switchView('dashboard', { silent: true });
+    playSound('success');
+    const firstName = (state.user?.name || 'back').trim().split(/\s+/)[0];
+    showToast(`Welcome back, ${firstName}!`, 'success');
+
     syncAllWithCloud(true);
     fetchWaterFromCloud();
   } catch (err) {
     clearTimeout(timeoutTimer);
     const msg = err.name === 'AbortError' ? 'Server timed out. Please try again.' : (err.message || 'Login failed.');
     if (errorText) errorText.textContent = msg;
-    else if (errorDiv) errorDiv.textContent = msg;
     if (errorDiv) errorDiv.style.display = 'flex';
     showToast(msg, 'error');
   } finally {
     clearTimeout(timeoutTimer);
     if (submitBtn) submitBtn.disabled = false;
-    if (btnText) btnText.textContent = 'Sign In to Synvy';
-    else if (submitBtn) submitBtn.textContent = 'Sign In to Synvy';
+    if (btnText) btnText.textContent = 'Log in';
     if (btnSpinner) btnSpinner.classList.add('hidden');
   }
 }
 
 export async function registerUser(name, email, password, username) {
   const base = getBackendBaseUrl();
-  const errorDiv = document.getElementById('auth-error-msg');
-  const errorText = document.getElementById('auth-error-text');
+  const errorDiv = document.getElementById('signup-error-msg');
+  const errorText = document.getElementById('signup-error-text');
   const submitBtn = document.getElementById('btn-submit-signup');
   const btnText = submitBtn?.querySelector('.btn-text');
   const btnSpinner = submitBtn?.querySelector('.btn-spinner');
@@ -134,7 +224,6 @@ export async function registerUser(name, email, password, username) {
   if (errorDiv) errorDiv.style.display = 'none';
   if (submitBtn) submitBtn.disabled = true;
   if (btnText) btnText.textContent = 'Creating account...';
-  else if (submitBtn) submitBtn.textContent = 'Creating account...';
   if (btnSpinner) btnSpinner.classList.remove('hidden');
 
   const controller = new AbortController();
@@ -158,24 +247,39 @@ export async function registerUser(name, email, password, username) {
     state.user = data.data.user;
     saveStorage(STORAGE_KEY_AUTH_TOKEN, state.token);
     saveStorage(STORAGE_KEY_AUTH_USER, state.user);
-    updateAuthUI();
-    closeAllModals();
-    showToast(`Account created! Welcome, ${state.user.name}! 🚀`, 'success');
+    try { localStorage.removeItem(STORAGE_KEY_GUEST_MODE); } catch {}
 
-    // Refresh cloud data
+    setCurrentApiKey(state.token);
+    localStorage.setItem(STORAGE_KEY_API_KEY, state.token);
+    updateApiKeyUI(state.token);
+
+    updateAuthUI();
+    updateGreeting();
+    renderTasks();
+    renderFriendsList();
+    closeAllModals();
+
+    if (['/welcome', '/login', '/signup', '/auth'].includes(window.location.pathname)) {
+      window.history.replaceState(null, '', '/');
+    }
+
+    switchView('dashboard', { silent: true });
+    playSound('success');
+    const firstName = (state.user?.name || 'there').trim().split(/\s+/)[0];
+    showToast(`Welcome to SYNVY, ${firstName}!`, 'success');
+
     syncAllWithCloud(true);
+    fetchWaterFromCloud();
   } catch (err) {
     clearTimeout(timeoutTimer);
     const msg = err.name === 'AbortError' ? 'Server timed out. Please try again.' : (err.message || 'Registration failed.');
     if (errorText) errorText.textContent = msg;
-    else if (errorDiv) errorDiv.textContent = msg;
     if (errorDiv) errorDiv.style.display = 'flex';
     showToast(msg, 'error');
   } finally {
     clearTimeout(timeoutTimer);
     if (submitBtn) submitBtn.disabled = false;
-    if (btnText) btnText.textContent = 'Create My Account';
-    else if (submitBtn) submitBtn.textContent = 'Create My Account';
+    if (btnText) btnText.textContent = 'Create account';
     if (btnSpinner) btnSpinner.classList.add('hidden');
   }
 }
@@ -183,16 +287,25 @@ export async function registerUser(name, email, password, username) {
 export function logoutUser() {
   state.token = null;
   state.user = null;
-  localStorage.removeItem(STORAGE_KEY_AUTH_TOKEN);
-  localStorage.removeItem(STORAGE_KEY_AUTH_USER);
+  state.authReturnView = 'welcome';
+  try {
+    localStorage.removeItem(STORAGE_KEY_AUTH_TOKEN);
+    localStorage.removeItem(STORAGE_KEY_AUTH_USER);
+    localStorage.removeItem(STORAGE_KEY_GUEST_MODE);
+  } catch {}
   updateAuthUI();
+  updateGreeting();
+  renderTasks();
+  renderFriendsList();
   closeAllModals();
-  showToast('Signed out of Synvy', 'info');
+  clearAuthAlerts();
+  const pwInput = document.getElementById('login-password');
+  if (pwInput) pwInput.value = '';
+  switchView('login', { silent: true });
+  showToast('Signed out of SYNVY', 'info');
   ensureApiKey(true);
   syncAllWithCloud();
 }
-
-// ==========================================================================
 
 export function openProfileView() {
   const nameEl = document.getElementById('profile-name-input');
@@ -202,9 +315,9 @@ export function openProfileView() {
   const avEl = document.getElementById('profile-avatar-preview');
   const handleEl = document.getElementById('profile-handle-label');
 
-  const name = state.user?.name || 'Dhyey';
-  const username = state.user?.username || 'dhyey';
-  const email = state.user?.email || 'dhyey@synvy.app';
+  const name = state.user?.name || 'Guest';
+  const username = state.user?.username || 'guest';
+  const email = state.user?.email || 'guest@synvy.local';
   const bio = state.user?.bio || state.user?.about || '';
 
   if (nameEl) nameEl.value = name;
@@ -218,17 +331,16 @@ export function openProfileView() {
   switchView('profile');
 }
 
-
 export function initAuthEvents() {
-  // Auth Modal & Form Listeners
-  // --- Authentication Event Handlers ---
   const userAuthPill = document.getElementById('user-auth-pill');
   if (userAuthPill) {
     userAuthPill.addEventListener('click', () => {
       if (state.user && state.token) {
         openModal('modal-account');
       } else {
-        openModal('modal-auth');
+        state.authReturnView = state.activeView || 'dashboard';
+        clearAuthAlerts();
+        switchView('login');
       }
     });
   }
@@ -238,58 +350,116 @@ export function initAuthEvents() {
     settingsAccountRow.addEventListener('click', () => userAuthPill.click());
   }
 
-  const tabBtnLogin = document.getElementById('tab-btn-login');
-  const tabBtnSignup = document.getElementById('tab-btn-signup');
-  const formLogin = document.getElementById('form-auth-login');
-  const formSignup = document.getElementById('form-auth-signup');
-  const authTitle = document.getElementById('auth-modal-title');
-  const authSubtitle = document.getElementById('auth-modal-subtitle');
-  const authHeaderIcon = document.getElementById('auth-header-icon');
-  const authError = document.getElementById('auth-error-msg');
-
-  if (tabBtnLogin && tabBtnSignup) {
-    tabBtnLogin.addEventListener('click', () => {
-      tabBtnLogin.classList.add('active');
-      tabBtnSignup.classList.remove('active');
-      if (formLogin) formLogin.style.display = 'block';
-      if (formSignup) formSignup.style.display = 'none';
-      if (authTitle) authTitle.textContent = 'Welcome Back';
-      if (authSubtitle) authSubtitle.textContent = 'Sign in to access your cloud tasks and personalized Siri shortcuts.';
-      if (authHeaderIcon) authHeaderIcon.textContent = '✨';
-      if (authError) authError.style.display = 'none';
-      const emailInput = document.getElementById('login-email');
-      if (emailInput) setTimeout(() => emailInput.focus(), 150);
-    });
-
-    tabBtnSignup.addEventListener('click', () => {
-      tabBtnSignup.classList.add('active');
-      tabBtnLogin.classList.remove('active');
-      if (formSignup) formSignup.style.display = 'block';
-      if (formLogin) formLogin.style.display = 'none';
-      if (authTitle) authTitle.textContent = 'Create New Account';
-      if (authSubtitle) authSubtitle.textContent = 'Sync tasks, hydration, and Siri voice shortcuts across all devices.';
-      if (authHeaderIcon) authHeaderIcon.textContent = '🚀';
-      if (authError) authError.style.display = 'none';
-      const nameInput = document.getElementById('signup-name');
-      if (nameInput) setTimeout(() => nameInput.focus(), 150);
+  // Welcome -> Login
+  const btnWelcomeStart = document.getElementById('btn-welcome-get-started');
+  if (btnWelcomeStart) {
+    btnWelcomeStart.addEventListener('click', () => {
+      state.authReturnView = 'welcome';
+      clearAuthAlerts();
+      switchView('login');
     });
   }
 
+  // Login Back -> Welcome (or caller in-app view if guest clicked Sign In)
+  const btnLoginBack = document.getElementById('btn-login-back');
+  if (btnLoginBack) {
+    btnLoginBack.addEventListener('click', () => {
+      clearAuthAlerts();
+      const target = (state.authReturnView && state.authReturnView !== 'login' && state.authReturnView !== 'signup')
+        ? state.authReturnView
+        : 'welcome';
+      switchView(target);
+    });
+  }
+
+  // Signup Back -> Login
+  const btnSignupBack = document.getElementById('btn-signup-back');
+  if (btnSignupBack) {
+    btnSignupBack.addEventListener('click', () => {
+      clearAuthAlerts();
+      switchView('login');
+    });
+  }
+
+  // Switch Login <-> Signup
   const linkSwitchSignup = document.getElementById('link-switch-to-signup');
-  if (linkSwitchSignup && tabBtnSignup) {
+  if (linkSwitchSignup) {
     linkSwitchSignup.addEventListener('click', (e) => {
       e.preventDefault();
-      tabBtnSignup.click();
+      clearAuthAlerts();
+      switchView('signup');
+      const nameInput = document.getElementById('signup-name');
+      if (nameInput) setTimeout(() => nameInput.focus(), 140);
     });
   }
 
   const linkSwitchLogin = document.getElementById('link-switch-to-login');
-  if (linkSwitchLogin && tabBtnLogin) {
+  if (linkSwitchLogin) {
     linkSwitchLogin.addEventListener('click', (e) => {
       e.preventDefault();
-      tabBtnLogin.click();
+      clearAuthAlerts();
+      switchView('login');
+      const emailInput = document.getElementById('login-email');
+      if (emailInput) setTimeout(() => emailInput.focus(), 140);
     });
   }
+
+  // Guest fallback
+  const btnContinueGuest = document.getElementById('btn-auth-continue-guest');
+  if (btnContinueGuest) {
+    btnContinueGuest.addEventListener('click', () => {
+      try { localStorage.setItem(STORAGE_KEY_GUEST_MODE, '1'); } catch {}
+      clearAuthAlerts();
+      switchView('dashboard');
+      showToast('Continuing in local Guest mode', 'info');
+    });
+  }
+
+  // Forgot password
+  const btnForgotPassword = document.getElementById('btn-forgot-password');
+  if (btnForgotPassword) {
+    btnForgotPassword.addEventListener('click', () => {
+      showLegalSheet(
+        'Account recovery',
+        'Reset your password',
+        'Password recovery via email is not enabled on this server yet. If you no longer remember your password, you can create a new account or sign in using your existing email or @username.'
+      );
+    });
+  }
+
+  // Social OAuth buttons (honest UX when OAuth is not configured)
+  const handleOAuthClick = (provider) => {
+    const infoDiv = document.getElementById('login-info-msg');
+    const infoText = document.getElementById('login-info-text');
+    const errorDiv = document.getElementById('login-error-msg');
+    if (errorDiv) errorDiv.style.display = 'none';
+    const msg = `${provider} Sign-In is not configured on this server. Please log in with email and password or create an account.`;
+    if (infoText) infoText.textContent = msg;
+    if (infoDiv) infoDiv.style.display = 'flex';
+    showToast(`${provider} OAuth unavailable here`, 'info');
+  };
+  document.getElementById('btn-oauth-apple')?.addEventListener('click', () => handleOAuthClick('Apple'));
+  document.getElementById('btn-oauth-google')?.addEventListener('click', () => handleOAuthClick('Google'));
+
+  // Legal sheets
+  document.getElementById('btn-open-terms')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    showLegalSheet(
+      'Legal',
+      'Terms of Service',
+      'By creating a SYNVY account, you agree to use your workspace responsibly. Tasks, hydration logs, notes, and reminders are stored for your personal productivity sync.'
+    );
+  });
+  document.getElementById('btn-open-privacy')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    showLegalSheet(
+      'Legal',
+      'Privacy Policy',
+      'SYNVY stores only the account details, tasks, notes, reminders, and hydration records you create. Passwords are encrypted and never readable in plain text. You can export or delete your account anytime in Settings.'
+    );
+  });
 
   // Password Visibility Toggles
   document.querySelectorAll('.pwd-toggle-btn').forEach((btn) => {
@@ -307,6 +477,7 @@ export function initAuthEvents() {
     });
   });
 
+  const formLogin = document.getElementById('form-auth-login');
   if (formLogin) {
     formLogin.addEventListener('submit', (e) => {
       e.preventDefault();
@@ -318,15 +489,27 @@ export function initAuthEvents() {
     });
   }
 
+  const formSignup = document.getElementById('form-auth-signup');
   if (formSignup) {
     formSignup.addEventListener('submit', (e) => {
       e.preventDefault();
       const name = document.getElementById('signup-name')?.value.trim();
-      const username = document.getElementById('signup-username')?.value.trim();
       const email = document.getElementById('signup-email')?.value.trim();
       const password = document.getElementById('signup-password')?.value;
+      const termsChecked = document.getElementById('signup-terms-check')?.checked;
+      const errorDiv = document.getElementById('signup-error-msg');
+      const errorText = document.getElementById('signup-error-text');
+
+      if (!termsChecked) {
+        const msg = 'Please agree to the Terms and Privacy Policy to continue.';
+        if (errorText) errorText.textContent = msg;
+        if (errorDiv) errorDiv.style.display = 'flex';
+        showToast(msg, 'error');
+        return;
+      }
+
       if (name && email && password) {
-        registerUser(name, email, password, username);
+        registerUser(name, email, password);
       }
     });
   }
@@ -336,9 +519,7 @@ export function initAuthEvents() {
     btnLogout.addEventListener('click', logoutUser);
   }
 
-
   // Edit Profile View
-  // 4. Edit Profile View
   const btnOpenProfile = document.getElementById('btn-open-edit-profile');
   if (btnOpenProfile) btnOpenProfile.addEventListener('click', openProfileView);
   const btnProfileBack = document.getElementById('btn-profile-back');
@@ -353,10 +534,17 @@ export function initAuthEvents() {
       const bio = document.getElementById('profile-bio-input')?.value.trim() || '';
       if (!name) return;
 
-      state.user = { ...(state.user || { id: 'user_siri_default', email: 'dhyey@synvy.app' }), name, username: username || state.user?.username || 'dhyey', bio };
+      state.user = {
+        ...(state.user || { id: 'user_siri_default', email: 'guest@synvy.local' }),
+        name,
+        username: username || state.user?.username || 'guest',
+        bio,
+      };
       saveStorage(STORAGE_KEY_AUTH_USER, state.user);
       updateAuthUI();
       updateGreeting();
+      renderTasks();
+      renderFriendsList();
 
       const base = getBackendBaseUrl();
       try {
@@ -372,6 +560,7 @@ export function initAuthEvents() {
             state.user = { ...state.user, ...body.user };
             saveStorage(STORAGE_KEY_AUTH_USER, state.user);
             updateAuthUI();
+            updateGreeting();
           }
         }
       } catch {}
@@ -381,5 +570,4 @@ export function initAuthEvents() {
       switchView('settings');
     });
   }
-
 }

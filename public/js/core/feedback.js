@@ -154,7 +154,8 @@ export function updateGreeting() {
   else if (hour >= 17 && hour < 22) timeText = 'Good Evening';
   else if (hour >= 22 || hour < 5) timeText = 'Good Night';
 
-  const userName = (state.user && state.user.name) ? state.user.name.split(' ')[0] : 'Dhyey';
+  const rawName = state.user && state.user.name ? String(state.user.name).trim() : '';
+  const userName = rawName ? rawName.split(/\s+/)[0] : 'there';
   timeEl.textContent = 'Your day';
   titleEl.textContent = userName;
 

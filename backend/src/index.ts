@@ -73,6 +73,7 @@ import { getPwaHtml } from './pwaHtml.js';
 // Root fallback to PWA HTML directly
 app.get('/', (c) => c.html(getPwaHtml()));
 app.get('/index.html', (c) => c.html(getPwaHtml()));
+app.get('/welcome', (c) => c.html(getPwaHtml()));
 app.get('/login', (c) => c.html(getPwaHtml()));
 app.get('/signup', (c) => c.html(getPwaHtml()));
 app.get('/auth', (c) => c.html(getPwaHtml()));
@@ -92,7 +93,7 @@ app.use('*', async (c, next) => {
     p === '/style.css' ||
     p.startsWith('/styles/') ||
     p.startsWith('/js/') ||
-    ['/login', '/signup', '/auth', '/setup', '/devices', '/notes', '/siri'].includes(p)
+    ['/welcome', '/login', '/signup', '/auth', '/setup', '/devices', '/notes', '/siri'].includes(p)
   ) {
     c.header('Cache-Control', 'no-store, no-cache, must-revalidate');
   }

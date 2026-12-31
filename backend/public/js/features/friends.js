@@ -66,8 +66,8 @@ export function renderFriendsList() {
   const countEl = document.getElementById('friends-count');
   const pageCountLabel = document.getElementById('friends-page-count-label');
   const myHandleEl = document.getElementById('my-unique-handle');
-  const myUsername = (state.user && state.user.username) ? state.user.username : 'dhyey';
-  const myUserId = (state.user && state.user.id) ? state.user.id : 'dhyey';
+  const myUsername = (state.user && state.user.username) ? state.user.username : 'guest';
+  const myUserId = (state.user && state.user.id) ? state.user.id : 'user_siri_default';
 
   if (myHandleEl) myHandleEl.textContent = `@${myUsername}`;
   const totalFriends = state.friends ? state.friends.length : 0;
@@ -309,8 +309,8 @@ export function openDelegationDetail(taskId) {
   if (!task) return;
   state.viewingDelegationTaskId = taskId;
 
-  const myName = (state.user && state.user.name) ? state.user.name : 'Dhyey';
-  const myHandle = (state.user && state.user.username) ? `@${state.user.username}` : '@dhyey';
+  const myName = (state.user && state.user.name) ? state.user.name : 'Guest';
+  const myHandle = (state.user && state.user.username) ? `@${state.user.username}` : '@guest';
   const matchedTo = (state.friends || []).find((f) =>
     (task.assigned_to_user_id && f.id === task.assigned_to_user_id) ||
     (task.assigned_to_username && (f.username || '').toLowerCase() === task.assigned_to_username.toLowerCase())
@@ -343,7 +343,7 @@ export function openDelegationDetail(taskId) {
     statusEl.className = `friends-status-pill tone-${isDone ? 'mint' : isHigh ? 'cream' : 'lav'}`;
   }
   if (byAv) byAv.textContent = getFriendInitials({ name: task.assigned_by_username || myName });
-  if (byName) byName.textContent = task.assigned_by_username && task.assigned_by_username !== (state.user?.username || 'dhyey') ? `@${task.assigned_by_username}` : myName;
+  if (byName) byName.textContent = task.assigned_by_username && task.assigned_by_username !== (state.user?.username || 'guest') ? `@${task.assigned_by_username}` : myName;
   if (bySub) bySub.textContent = task.assigned_by_username ? `@${task.assigned_by_username}` : myHandle;
   if (toAv) toAv.textContent = getFriendInitials({ name: toName });
   if (toNameEl) toNameEl.textContent = toName;
@@ -590,7 +590,7 @@ export function initFriendsEvents() {
   const btnCopyHandle = document.getElementById('btn-copy-my-handle');
   if (btnCopyHandle) {
     btnCopyHandle.addEventListener('click', () => {
-      const username = (state.user && state.user.username) ? state.user.username : 'dhyey';
+      const username = (state.user && state.user.username) ? state.user.username : 'guest';
       const handle = `@${username}`;
       navigator.clipboard.writeText(handle).then(() => {
         showToast(`Copied ${handle} to clipboard! 📋`, 'success');

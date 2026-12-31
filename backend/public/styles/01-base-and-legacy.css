@@ -154,7 +154,7 @@ body.modal-open { overflow: hidden; touch-action: none; }
 header.app-header, main.app-main { position: relative; z-index: 1; }
 
 /* ==========================================================================
-   HOME HEADER  ("GOOD EVENING, ☾ / Dhyey / SMALL HABITS, BIG CHANGES.")
+   HOME HEADER  ("Your day / Hello, there. / Small, steady actions.")
    ========================================================================== */
 header.app-header {
   display: none;

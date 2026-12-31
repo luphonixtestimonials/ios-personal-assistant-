@@ -1,4 +1,4 @@
-const CACHE_NAME = 'synvy-pwa-v23';
+const CACHE_NAME = 'synvy-pwa-v24';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -14,6 +14,7 @@ const STATIC_ASSETS = [
   '/styles/05-siri-and-notes.css',
   '/styles/06-notifications-settings-friends-tasksmodal.css',
   '/styles/07-design-kit-and-radial-dial.css',
+  '/styles/08-auth-onboarding.css',
   '/js/main.js',
   '/js/core/state.js',
   '/js/core/feedback.js',
@@ -33,6 +34,7 @@ const STATIC_ASSETS = [
   '/images/hero/hero-light-ribbon.jpg',
   '/images/hero/hero-light-horizon.jpg',
   '/images/hero/hero-light-prism.jpg',
+  '/images/auth/auth-orb.jpg',
   '/app.js',
   '/appearance.js',
   '/ribbon.svg',

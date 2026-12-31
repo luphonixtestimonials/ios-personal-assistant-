@@ -12,8 +12,8 @@ import { fetchDevicesAndRequests } from '../features/siri.js';
 import { renderNotifications } from '../features/notifications-settings.js';
 
 // --- Tab Navigation Controller ---
-export function switchView(viewName) {
-  playSound('click');
+export function switchView(viewName, options = {}) {
+  if (!options.silent) playSound('click');
   document.body.classList.remove('editing-note-mode');
   state.activeView = viewName;
   document.body.dataset.view = viewName;

@@ -67,7 +67,7 @@
       <div class="header-actions">
         <button type="button" aria-label="Account" class="user-auth-pill home-hide-ctl" id="user-auth-pill" title="Account / Sign In">
           <span class="user-avatar-dot" id="user-avatar-icon"><i class="fa-solid fa-user"></i></span>
-          <span id="user-display-name">Dhyey</span>
+          <span id="user-display-name">Sign In</span>
         </button>
         <div class="status-pill home-hide-ctl" id="connection-pill" title="Cloud Database Sync">
           <span class="status-dot"></span>
@@ -99,7 +99,7 @@
             <div class="home-hero-kicker">Your day</div>
             <h1 class="home-hero-heading">
               <span class="home-hero-accent-bar" aria-hidden="true"></span>
-              <span>Hello, <strong id="greeting-title">Dhyey</strong>.</span>
+              <span>Hello, <strong id="greeting-title">there</strong>.</span>
             </h1>
             <div class="quote-banner-card home-hero-quote" id="quote-banner">
               <p class="quote-text-p" id="quote-text">Small, steady actions for a clearer, calmer and more focused you.</p>
@@ -976,9 +976,9 @@
 
         <!-- Account Profile Card -->
         <button type="button" class="settings-account-card" id="settings-account-row">
-          <div class="settings-account-avatar" id="settings-account-initials">DK</div>
+          <div class="settings-account-avatar" id="settings-account-initials">G</div>
           <div class="settings-account-info">
-            <div class="settings-account-name" id="settings-account-name">Dhyey</div>
+            <div class="settings-account-name" id="settings-account-name">Guest</div>
             <div class="settings-account-sub" id="settings-account-sub">Manage your account</div>
           </div>
           <i class="fa-solid fa-chevron-right settings-row-chevron"></i>
@@ -1419,10 +1419,10 @@
         <div class="dd-people-list">
           <div class="dd-person-row">
             <span class="dd-role-label">Assigned by</span>
-            <span class="friend-warm-avatar tone-cream dd-avatar" id="dd-by-avatar">DK</span>
+            <span class="friend-warm-avatar tone-cream dd-avatar" id="dd-by-avatar">U</span>
             <div class="dd-person-info">
-              <div class="friend-warm-name" id="dd-by-name">Dhyey</div>
-              <div class="friend-warm-sub" id="dd-by-sub">@dhyey</div>
+              <div class="friend-warm-name" id="dd-by-name">You</div>
+              <div class="friend-warm-sub" id="dd-by-sub">@guest</div>
             </div>
           </div>
           <div class="dd-person-row">
@@ -1458,18 +1458,18 @@
         <h1 class="warm-hero-heading">Your <strong>profile.</strong></h1>
 
         <div class="profile-avatar-hero">
-          <div class="profile-avatar-circle" id="profile-avatar-preview">DK</div>
-          <span class="profile-avatar-hint" id="profile-handle-label">@dhyey</span>
+          <div class="profile-avatar-circle" id="profile-avatar-preview">U</div>
+          <span class="profile-avatar-hint" id="profile-handle-label">@guest</span>
         </div>
 
         <form id="form-edit-profile" class="task-modal-form">
           <div class="form-group">
             <label class="form-label task-field-label" for="profile-name-input">Name</label>
-            <input type="text" class="form-input task-warm-input" id="profile-name-input" placeholder="Dhyey" required>
+            <input type="text" class="form-input task-warm-input" id="profile-name-input" placeholder="Your name" required>
           </div>
           <div class="form-group">
             <label class="form-label task-field-label" for="profile-username-input">Username</label>
-            <input type="text" class="form-input task-warm-input" id="profile-username-input" placeholder="dhyey">
+            <input type="text" class="form-input task-warm-input" id="profile-username-input" placeholder="username">
           </div>
           <div class="form-group">
             <label class="form-label task-field-label" for="profile-email-input">Email</label>
@@ -1483,6 +1483,199 @@
             <button type="submit" class="btn-primary task-warm-submit-btn" id="btn-save-profile">Save changes</button>
           </div>
         </form>
+      </section>
+
+      <!-- ================= VIEW 13: WELCOME SCREEN ================= -->
+      <section class="view-section" id="view-welcome">
+        <div class="welcome-shell">
+          <div class="welcome-top">
+            <div class="auth-brand-lockup">
+              <img src="/icons/apple-touch-icon.png?v=3" alt="SYNVY" class="auth-brand-logo">
+              <span class="auth-brand-wordmark">SYNVY</span>
+            </div>
+          </div>
+
+          <div class="welcome-hero-card">
+            <img src="/images/auth/auth-orb.jpg" alt="SYNVY floating crystal orb and lavender torus" class="welcome-hero-img">
+          </div>
+
+          <div class="welcome-copy">
+            <h1 class="welcome-title">Your day,<br><strong>in sync.</strong></h1>
+            <p class="welcome-sub">Organise your tasks, stay hydrated and make time for what matters.</p>
+          </div>
+
+          <div class="welcome-bottom-row">
+            <span class="welcome-cta-label">Get started</span>
+            <button type="button" class="auth-circle-cta" id="btn-welcome-get-started" aria-label="Get started">
+              <i class="fa-solid fa-arrow-right"></i>
+            </button>
+          </div>
+        </div>
+        <svg class="welcome-wave-svg" viewBox="0 0 440 120" preserveAspectRatio="none" aria-hidden="true">
+          <path class="welcome-wave-sand" d="M0,44 C95,18 180,82 300,98 C365,107 408,108 440,104 L440,120 L0,120 Z"></path>
+          <path class="welcome-wave-lav" d="M0,78 C115,52 215,96 340,90 C388,88 418,78 440,68 L440,120 L0,120 Z"></path>
+        </svg>
+      </section>
+
+      <!-- ================= VIEW 14: LOG IN SCREEN ================= -->
+      <section class="view-section" id="view-login">
+        <div class="auth-corner-orb" aria-hidden="true">
+          <img src="/images/auth/auth-orb.jpg" alt="">
+        </div>
+
+        <div class="auth-shell">
+          <div class="auth-screen-topbar">
+            <button type="button" class="auth-back-btn" id="btn-login-back" aria-label="Back">
+              <i class="fa-solid fa-arrow-left"></i>
+            </button>
+            <div class="auth-brand-lockup">
+              <img src="/icons/apple-touch-icon.png?v=3" alt="SYNVY" class="auth-brand-logo">
+              <span class="auth-brand-wordmark">SYNVY</span>
+            </div>
+            <span class="auth-topbar-spacer" aria-hidden="true"></span>
+          </div>
+
+          <div class="auth-heading-block">
+            <h1 class="auth-page-title">Welcome back.</h1>
+            <p class="auth-page-sub">Log in to your SYNVY account.</p>
+          </div>
+
+          <div id="login-error-msg" class="auth-inline-alert error" style="display: none;">
+            <i class="fa-solid fa-circle-exclamation"></i>
+            <span id="login-error-text">Invalid email or password.</span>
+          </div>
+          <div id="login-info-msg" class="auth-inline-alert info" style="display: none;">
+            <i class="fa-solid fa-circle-info"></i>
+            <span id="login-info-text"></span>
+          </div>
+
+          <form id="form-auth-login" class="auth-form">
+            <div class="auth-field-group">
+              <label class="auth-field-label" for="login-email">Email</label>
+              <div class="auth-pill-field">
+                <span class="auth-pill-icon"><i class="fa-regular fa-envelope"></i></span>
+                <input type="text" inputmode="email" class="auth-pill-input" id="login-email" placeholder="Enter your email" required autocomplete="email">
+              </div>
+            </div>
+
+            <div class="auth-field-group">
+              <label class="auth-field-label" for="login-password">Password</label>
+              <div class="auth-pill-field">
+                <span class="auth-pill-icon"><i class="fa-solid fa-lock"></i></span>
+                <input type="password" class="auth-pill-input" id="login-password" placeholder="Enter your password" required autocomplete="current-password">
+                <button type="button" class="pwd-toggle-btn" data-target="login-password" aria-label="Toggle password visibility"><i class="fa-regular fa-eye"></i></button>
+              </div>
+            </div>
+
+            <div class="auth-forgot-row">
+              <button type="button" class="auth-inline-link" id="btn-forgot-password">Forgot password?</button>
+            </div>
+
+            <button type="submit" class="auth-primary-btn" id="btn-submit-login">
+              <span class="btn-text">Log in</span>
+              <span class="btn-spinner hidden"></span>
+              <i class="fa-solid fa-arrow-right auth-btn-arrow" aria-hidden="true"></i>
+            </button>
+          </form>
+
+          <div class="auth-divider"><span>or continue with</span></div>
+
+          <div class="auth-oauth-stack">
+            <button type="button" class="auth-oauth-btn" id="btn-oauth-apple">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z"/></svg>
+              <span>Continue with Apple</span>
+            </button>
+            <button type="button" class="auth-oauth-btn" id="btn-oauth-google">
+              <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#EA4335" d="M12 10.2v3.9h5.4c-.2 1.2-.9 2.3-2 3l3.2 2.5c1.9-1.7 3-4.3 3-7.4 0-.7-.1-1.4-.2-2H12z"/>
+                <path fill="#4285F4" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6C4.7 19.8 8.1 22 12 22z"/>
+                <path fill="#FBBC05" d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1C2.4 8.8 2 10.4 2 12s.4 3.2 1.1 4.6L6.4 14z"/>
+                <path fill="#34A853" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.8-2.8C17 3 14.7 2 12 2 8.1 2 4.7 4.2 3.1 7.4L6.4 10c.8-2.3 3-4.1 5.6-4.1z"/>
+              </svg>
+              <span>Continue with Google</span>
+            </button>
+          </div>
+
+          <div class="auth-footer-switch">
+            New to SYNVY? <button type="button" class="auth-inline-link" id="link-switch-to-signup">Create account</button>
+          </div>
+          <div class="auth-guest-row">
+            <button type="button" class="auth-guest-link" id="btn-auth-continue-guest">Continue offline as Guest</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VIEW 15: CREATE ACCOUNT SCREEN ================= -->
+      <section class="view-section" id="view-signup">
+        <div class="auth-corner-orb" aria-hidden="true">
+          <img src="/images/auth/auth-orb.jpg" alt="">
+        </div>
+
+        <div class="auth-shell">
+          <div class="auth-screen-topbar">
+            <button type="button" class="auth-back-btn" id="btn-signup-back" aria-label="Back to Log in">
+              <i class="fa-solid fa-arrow-left"></i>
+            </button>
+            <div class="auth-brand-lockup">
+              <img src="/icons/apple-touch-icon.png?v=3" alt="SYNVY" class="auth-brand-logo">
+              <span class="auth-brand-wordmark">SYNVY</span>
+            </div>
+            <span class="auth-topbar-spacer" aria-hidden="true"></span>
+          </div>
+
+          <div class="auth-heading-block">
+            <h1 class="auth-page-title">Make it yours.</h1>
+            <p class="auth-page-sub">Create your SYNVY account.</p>
+          </div>
+
+          <div id="signup-error-msg" class="auth-inline-alert error" style="display: none;">
+            <i class="fa-solid fa-circle-exclamation"></i>
+            <span id="signup-error-text">Registration failed.</span>
+          </div>
+
+          <form id="form-auth-signup" class="auth-form">
+            <div class="auth-field-group">
+              <label class="auth-field-label" for="signup-name">Full name</label>
+              <div class="auth-pill-field">
+                <span class="auth-pill-icon"><i class="fa-regular fa-user"></i></span>
+                <input type="text" class="auth-pill-input" id="signup-name" placeholder="Enter your full name" required autocomplete="name">
+              </div>
+            </div>
+
+            <div class="auth-field-group">
+              <label class="auth-field-label" for="signup-email">Email</label>
+              <div class="auth-pill-field">
+                <span class="auth-pill-icon"><i class="fa-regular fa-envelope"></i></span>
+                <input type="email" class="auth-pill-input" id="signup-email" placeholder="Enter your email" required autocomplete="email">
+              </div>
+            </div>
+
+            <div class="auth-field-group">
+              <label class="auth-field-label" for="signup-password">Password</label>
+              <div class="auth-pill-field">
+                <span class="auth-pill-icon"><i class="fa-solid fa-lock"></i></span>
+                <input type="password" class="auth-pill-input" id="signup-password" minlength="6" placeholder="Create a password" required autocomplete="new-password">
+                <button type="button" class="pwd-toggle-btn" data-target="signup-password" aria-label="Toggle password visibility"><i class="fa-regular fa-eye"></i></button>
+              </div>
+            </div>
+            <div class="auth-field-hint">At least 8 characters</div>
+
+            <label class="auth-terms-row" for="signup-terms-check">
+              <input type="checkbox" class="auth-terms-input" id="signup-terms-check">
+              <span>I agree to the <button type="button" class="auth-inline-link auth-terms-link" id="btn-open-terms">Terms</button> and <button type="button" class="auth-inline-link auth-terms-link" id="btn-open-privacy">Privacy Policy.</button></span>
+            </label>
+
+            <button type="submit" class="auth-primary-btn" id="btn-submit-signup">
+              <span class="btn-text">Create account</span>
+              <span class="btn-spinner hidden"></span>
+              <i class="fa-solid fa-arrow-right auth-btn-arrow" aria-hidden="true"></i>
+            </button>
+          </form>
+
+          <div class="auth-footer-switch">
+            Already have an account? <button type="button" class="auth-inline-link" id="link-switch-to-login">Log in</button>
+          </div>
+        </div>
       </section>
 
       <!-- Bottom Spacer to guarantee zero content blockage by the floating navbar -->
@@ -1901,114 +2094,17 @@
     </div>
   </div>
 
-  <!-- Modal 5: Authentication (Sign In & Sign Up) -->
-  <div class="modal-overlay" id="modal-auth">
-    <div class="modal-sheet auth-modal-sheet">
+  <!-- Modal 5: Account Help, Forgot Password & Legal Info -->
+  <div class="modal-overlay" id="modal-legal">
+    <div class="modal-sheet warm-modal-sheet">
       <div class="modal-handle"></div>
-
-      <div class="auth-header-wrapper">
-        <div class="auth-header-badge">
-          <span id="auth-header-icon">✨</span>
-        </div>
-        <h3 class="auth-main-title" id="auth-modal-title">Welcome to Synvy</h3>
-        <p class="auth-subtitle" id="auth-modal-subtitle">Sync your tasks, hydration, and Siri voice shortcuts across all devices.</p>
+      <div class="warm-sheet-head" style="margin-bottom: 6px;">
+        <span class="warm-sheet-kicker" id="legal-modal-kicker">SYNVY</span>
+        <button type="button" class="warm-sheet-close modal-close-btn" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
       </div>
-
-      <!-- iOS Segmented Control Tabs -->
-      <div class="auth-segmented-control">
-        <button type="button" class="auth-segment-btn active" id="tab-btn-login">
-          <span>Sign In</span>
-        </button>
-        <button type="button" class="auth-segment-btn" id="tab-btn-signup">
-          <span>Create Account</span>
-        </button>
-      </div>
-
-      <!-- Error Feedback Banner -->
-      <div id="auth-error-msg" class="auth-error-banner" style="display: none;">
-        <i class="fa-solid fa-circle-exclamation" style="margin-right: 6px;"></i>
-        <span id="auth-error-text">Authentication failed</span>
-      </div>
-
-      <!-- Form: Sign In -->
-      <form id="form-auth-login">
-        <div class="form-group">
-          <label class="form-label" for="login-email">
-            <span>Email Address</span>
-          </label>
-          <div class="input-icon-wrapper">
-            <span class="input-leading-icon"><i class="fa-solid fa-envelope"></i></span>
-            <input type="email" class="form-input with-icon" id="login-email" placeholder="name@example.com" required autocomplete="email">
-          </div>
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="login-password">
-            <span>Password</span>
-          </label>
-          <div class="input-icon-wrapper">
-            <span class="input-leading-icon"><i class="fa-solid fa-lock"></i></span>
-            <input type="password" class="form-input with-icon with-trailing" id="login-password" placeholder="••••••••" required autocomplete="current-password">
-            <button type="button" class="pwd-toggle-btn" data-target="login-password" aria-label="Toggle password visibility"><i class="fa-regular fa-eye"></i></button>
-          </div>
-        </div>
-        <button type="submit" class="btn-primary auth-submit-btn" id="btn-submit-login">
-          <span class="btn-text">Sign In to Synvy</span>
-          <span class="btn-spinner hidden"></span>
-        </button>
-        <div class="auth-switch-footer">
-          Don't have an account? <a href="#" id="link-switch-to-signup" class="auth-switch-link">Create one free →</a>
-        </div>
-        <button type="button" class="btn-ghost-cancel modal-close-btn">Continue as Guest</button>
-      </form>
-
-      <!-- Form: Create Account -->
-      <form id="form-auth-signup" style="display: none;">
-        <div class="form-group">
-          <label class="form-label" for="signup-name">
-            <span>Your Full Name</span>
-          </label>
-          <div class="input-icon-wrapper">
-            <span class="input-leading-icon"><i class="fa-solid fa-user"></i></span>
-            <input type="text" class="form-input with-icon" id="signup-name" placeholder="Dhyey" required autocomplete="name">
-          </div>
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="signup-username">
-            <span>Unique Username Handle</span>
-          </label>
-          <div class="input-icon-wrapper">
-            <span class="input-leading-icon"><i class="fa-solid fa-at"></i></span>
-            <input type="text" class="form-input with-icon" id="signup-username" placeholder="e.g. dhyey_dev" autocomplete="username">
-          </div>
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="signup-email">
-            <span>Email Address</span>
-          </label>
-          <div class="input-icon-wrapper">
-            <span class="input-leading-icon"><i class="fa-solid fa-envelope"></i></span>
-            <input type="email" class="form-input with-icon" id="signup-email" placeholder="name@example.com" required autocomplete="email">
-          </div>
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="signup-password">
-            <span>Password (min. 6 characters)</span>
-          </label>
-          <div class="input-icon-wrapper">
-            <span class="input-leading-icon"><i class="fa-solid fa-lock"></i></span>
-            <input type="password" class="form-input with-icon with-trailing" id="signup-password" minlength="6" placeholder="••••••••" required autocomplete="new-password">
-            <button type="button" class="pwd-toggle-btn" data-target="signup-password" aria-label="Toggle password visibility"><i class="fa-regular fa-eye"></i></button>
-          </div>
-        </div>
-        <button type="submit" class="btn-primary auth-submit-btn" id="btn-submit-signup">
-          <span class="btn-text">Create My Account</span>
-          <span class="btn-spinner hidden"></span>
-        </button>
-        <div class="auth-switch-footer">
-          Already have an account? <a href="#" id="link-switch-to-login" class="auth-switch-link">Sign In instead →</a>
-        </div>
-        <button type="button" class="btn-ghost-cancel modal-close-btn">Cancel</button>
-      </form>
+      <h3 class="warm-sheet-title" id="legal-modal-title" style="margin-bottom: 8px;">Information</h3>
+      <p id="legal-modal-body" style="font-size: 13.5px; line-height: 1.55; color: var(--muted); margin-bottom: 18px;"></p>
+      <button type="button" class="btn-primary task-warm-submit-btn modal-close-btn">Got it</button>
     </div>
   </div>
 
@@ -2017,10 +2113,10 @@
     <div class="modal-sheet warm-modal-sheet">
       <div class="modal-handle"></div>
       <div class="friends-modal-head" style="margin-bottom: 14px;">
-        <div class="friends-modal-badge" style="border-radius:50%;"><span id="account-avatar-char" style="font-size: 19px; font-weight: 700;">D</span></div>
-        <h3 class="warm-sheet-title" id="account-name-val">Dhyey</h3>
-        <p style="font-size: 13px; color: var(--muted); margin: 2px 0;" id="account-email-val">dhyey@synvy.local</p>
-        <div style="font-size: 12.5px; color: var(--accent); font-weight: 600;" id="account-handle-val">@dhyey</div>
+        <div class="friends-modal-badge" style="border-radius:50%;"><span id="account-avatar-char" style="font-size: 19px; font-weight: 700;">G</span></div>
+        <h3 class="warm-sheet-title" id="account-name-val">Guest</h3>
+        <p style="font-size: 13px; color: var(--muted); margin: 2px 0;" id="account-email-val">guest@synvy.local</p>
+        <div style="font-size: 12.5px; color: var(--accent); font-weight: 600;" id="account-handle-val">@guest</div>
       </div>
 
       <div class="friends-handle-card" style="margin-bottom: 14px;">
@@ -2030,7 +2126,7 @@
         </div>
         <div style="font-size: 11px; color: var(--muted); display: flex; justify-content: space-between;">
           <span>Account ID</span>
-          <span id="account-id-val" style="font-family: monospace;">dhyey</span>
+          <span id="account-id-val" style="font-family: monospace;">user_siri_default</span>
         </div>
       </div>
 
@@ -2054,7 +2150,7 @@
       <div class="friends-handle-card">
         <div class="friends-handle-kicker">Your unique username</div>
         <div class="friends-handle-row">
-          <span class="friends-handle-value" id="my-unique-handle">@dhyey</span>
+          <span class="friends-handle-value" id="my-unique-handle">@guest</span>
           <button type="button" class="friends-copy-btn" id="btn-copy-my-handle" title="Copy unique handle">
             <i class="fa-regular fa-copy"></i> Copy
           </button>
