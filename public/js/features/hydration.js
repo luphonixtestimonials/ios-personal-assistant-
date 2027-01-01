@@ -73,15 +73,20 @@ export function updateHydrationRings() {
 
 export function logWater(amount) {
   playSound('water');
+  const parsedAmount = parseInt(amount, 10);
   const newLog = {
     id: 'w_' + Date.now(),
-    amount_ml: parseInt(amount, 10),
+    amount_ml: parsedAmount,
     timestamp: new Date().toISOString()
   };
   state.waterLogs.unshift(newLog);
   saveStorage(STORAGE_KEY_WATER, state.waterLogs);
   updateHydrationRings();
-  showToast(`Logged ${amount} ml of water!`, 'water');
+  showToast(`${parsedAmount} ml added to your daily goal.`, 'water', {
+    deltaMl: parsedAmount,
+    totalMl: getTodayWaterTotal(),
+    goalMl: state.prefs.dailyWaterGoal || 2000,
+  });
 
   // Async background cloud sync if backend is active
   syncWaterToCloud(newLog);
@@ -150,7 +155,11 @@ export function renderDrinkHistory() {
   if (todayLogs.length === 0) {
     list.innerHTML = `
       <div class="empty-state">
-        <div class="empty-state-icon">💧</div>
+        <div class="hyd-empty-badge" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2.5C12 2.5 5.5 10.1 5.5 14.8C5.5 18.5 8.4 21.5 12 21.5C15.6 21.5 18.5 18.5 18.5 14.8C18.5 10.1 12 2.5 12 2.5Z" fill="currentColor"/>
+          </svg>
+        </div>
         <p>No water logged yet today. Tap +250 ml to start!</p>
       </div>
     `;
@@ -163,7 +172,12 @@ export function renderDrinkHistory() {
       const time = new Date(log.timestamp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
       return `
       <div class="hyd-log-row">
-        <span class="hyd-log-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></span>
+        <span class="hyd-log-icon" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2.5C12 2.5 5.5 10.1 5.5 14.8C5.5 18.5 8.4 21.5 12 21.5C15.6 21.5 18.5 18.5 18.5 14.8C18.5 10.1 12 2.5 12 2.5Z" fill="currentColor"/>
+            <path d="M9.6 15.1C9.6 16.7 10.6 18 12.1 18.3" stroke="rgba(255,255,255,0.65)" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </span>
         <span class="hyd-log-amount">+${log.amount_ml} ml</span>
         <span class="hyd-log-time">Today, ${time}</span>
         <button type="button" class="task-delete-btn hyd-log-del" data-delete-water="${log.id}" title="Remove entry" aria-label="Remove entry">✕</button>

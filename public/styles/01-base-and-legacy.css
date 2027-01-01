@@ -344,10 +344,10 @@ body:not([data-view="dashboard"]) main.app-main {
 .task-badge.assigned-to-other { background: #241c3d; color: var(--lav-soft); border-color: var(--lav); text-transform: none; }
 .task-badge.assigned-to-me { background: #12332a; color: var(--mint); border-color: var(--mint); text-transform: none; }
 
-/* Toasts */
-#toast-container { position: fixed; top: calc(var(--safe-top) + 60px); left: 50%; transform: translateX(-50%); z-index: 20000; width: 92%; max-width: 420px; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
-.toast { background: var(--ink); color: var(--fg); border: 1px solid var(--line); box-shadow: 4px 4px 0 var(--lav); padding: 11px 14px; font-family: var(--font-mono); font-size: 12px; display: flex; gap: 10px; align-items: center; animation: toastIn 0.25s ease both; }
-@keyframes toastIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+/* Toasts (styled in 02-navigation-and-modals.css) */
+#toast-container { position: fixed; bottom: calc(var(--safe-bottom, 0px) + 98px); left: 50%; transform: translateX(-50%); z-index: 20000; width: min(92vw, 396px); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+.toast { font-family: var(--font-body); display: flex; align-items: center; gap: 14px; }
+@keyframes toastIn { from { opacity: 0; transform: translateY(12px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
 /* ==========================================================================
    01 · HOME

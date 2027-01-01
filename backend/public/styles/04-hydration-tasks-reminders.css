@@ -240,6 +240,17 @@ body[data-view="hydration"] .global-fab-btn { display: none !important; }
   justify-content: center;
   flex-shrink: 0;
 }
+.hyd-empty-badge {
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 10px;
+  border-radius: 50%;
+  background: #CFE1DF;
+  color: #19181A;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
 .hyd-log-amount {
   font-size: 15px;
   font-weight: 500;

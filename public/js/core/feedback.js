@@ -243,26 +243,148 @@ document.addEventListener('click', (e) => {
   playSound('click');
 });
 
-// --- Toast Notifications ---
+// --- Toast Notifications (Single Polished Card + Bottom Progress + Coalescing) ---
+let activeToastEl = null;
+let activeToastHideTimer = null;
+let activeToastRemoveTimer = null;
+let activeToastState = null;
+
+function cleanToastText(raw) {
+  return String(raw || '')
+    .replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, '')
+    .replace(/\uFE0F/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+function getToastSvgIcon(type) {
+  if (type === 'water') {
+    // Outlined water droplet with bottom-right check circle badge (matching reference)
+    return `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M11.5 3.2C11.5 3.2 5.8 9.9 5.8 14.1C5.8 17.3 8.3 19.8 11.5 19.8C12.3 19.8 13.1 19.6 13.8 19.3M15.8 10.7C14.3 7.5 11.5 3.2 11.5 3.2" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="16.8" cy="16.8" r="4.3" stroke="currentColor" stroke-width="1.55" fill="var(--toast-badge-bg, #CCE2DD)"/>
+      <path d="M15.1 16.9L16.3 18.1L18.7 15.6" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>`;
+  }
+  if (type === 'success') {
+    return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.2L10.9 14.6L15.8 9.6"/></svg>`;
+  }
+  if (type === 'error') {
+    return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><line x1="12" y1="8.2" x2="12" y2="12.6"/><circle cx="12" cy="15.8" r="0.8" fill="currentColor"/></svg>`;
+  }
+  return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><line x1="12" y1="11" x2="12" y2="15.8"/><circle cx="12" cy="7.8" r="0.8" fill="currentColor"/></svg>`;
+}
+
+function dismissActiveToast() {
+  clearTimeout(activeToastHideTimer);
+  clearTimeout(activeToastRemoveTimer);
+  if (!activeToastEl) return;
+  activeToastEl.classList.add('is-leaving');
+  const dyingEl = activeToastEl;
+  activeToastRemoveTimer = setTimeout(() => {
+    if (dyingEl === activeToastEl) {
+      activeToastEl = null;
+      activeToastState = null;
+    }
+    dyingEl.remove();
+  }, 240);
+}
+
 export function showToast(message, type = 'info', options = {}) {
   const container = document.getElementById('toast-container');
   if (!container) return;
 
-  const toast = document.createElement('div');
-  toast.className = 'toast';
-  const icon = type === 'success' ? '✅' : type === 'water' ? '💧' : 'ℹ️';
-  toast.innerHTML = `<span>${icon}</span> <span>${message}</span>`;
-  container.appendChild(toast);
+  const cleanMsg = cleanToastText(message);
   if (!options.skipAlert) {
-    recordAlert('Synvy', message, type);
+    recordAlert('Synvy', cleanMsg, type);
   }
 
-  setTimeout(() => {
-    toast.style.opacity = '0';
-    toast.style.transform = 'translateY(-10px)';
-    toast.style.transition = 'all 0.3s ease';
-    setTimeout(() => toast.remove(), 300);
-  }, 2800);
+  clearTimeout(activeToastHideTimer);
+  clearTimeout(activeToastRemoveTimer);
+
+  const normalizedType = ['water', 'success', 'error', 'info'].includes(type) ? type : 'info';
+  const isWaterDelta = normalizedType === 'water' && Number(options.deltaMl) > 0;
+  const durationMs = Number(options.durationMs) || 3000;
+
+  if (isWaterDelta && activeToastEl && activeToastEl.isConnected && activeToastState?.type === 'water') {
+    const nextDelta = (activeToastState.deltaMl || 0) + Number(options.deltaMl);
+    activeToastState = { type: 'water', deltaMl: nextDelta };
+
+    const titleEl = activeToastEl.querySelector('.toast-title');
+    const subEl = activeToastEl.querySelector('.toast-sub');
+    if (titleEl) titleEl.textContent = 'Water logged';
+    if (subEl) {
+      subEl.textContent = `${nextDelta.toLocaleString()} ml added to your daily goal.`;
+      subEl.hidden = false;
+    }
+
+    // Restart bottom progress bar cleanly & subtly bump card
+    const barEl = activeToastEl.querySelector('.toast-progress');
+    if (barEl) {
+      barEl.style.animation = 'none';
+      void barEl.offsetWidth;
+      barEl.style.animation = `toastProgress ${durationMs}ms linear forwards`;
+    }
+    activeToastEl.classList.remove('is-leaving', 'is-bumping');
+    void activeToastEl.offsetWidth;
+    activeToastEl.classList.add('is-bumping');
+  } else {
+    if (activeToastEl && activeToastEl.isConnected) {
+      activeToastEl.remove();
+    }
+
+    const toast = document.createElement('div');
+    toast.className = `toast toast-${normalizedType}`;
+    toast.setAttribute('role', 'status');
+    toast.setAttribute('aria-live', 'polite');
+
+    const defaultTitle = isWaterDelta
+      ? 'Water logged'
+      : (options.title || (normalizedType === 'success' ? 'Done' : normalizedType === 'error' ? 'Notice' : 'Synvy'));
+    const subText = isWaterDelta
+      ? `${Number(options.deltaMl).toLocaleString()} ml added to your daily goal.`
+      : (options.subtitle || cleanMsg);
+
+    // If non-water toast has same short message, render crisp single-line or clean title + subtitle
+    const useTwoLines = Boolean(isWaterDelta || options.subtitle || (options.title && cleanMsg));
+
+    toast.innerHTML = `
+      <span class="toast-icon-badge" aria-hidden="true">${getToastSvgIcon(normalizedType)}</span>
+      <span class="toast-body">
+        <span class="toast-title"></span>
+        <span class="toast-sub"${useTwoLines ? '' : ' hidden'}></span>
+      </span>
+      <button type="button" class="toast-close-btn" aria-label="Dismiss notification">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+      <span class="toast-progress" aria-hidden="true"></span>
+    `;
+
+    toast.querySelector('.toast-title').textContent = useTwoLines ? defaultTitle : cleanMsg;
+    const subEl = toast.querySelector('.toast-sub');
+    if (subEl && useTwoLines) subEl.textContent = subText;
+
+    const closeBtn = toast.querySelector('.toast-close-btn');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        dismissActiveToast();
+      });
+    }
+
+    const barEl = toast.querySelector('.toast-progress');
+    if (barEl) {
+      barEl.style.animation = `toastProgress ${durationMs}ms linear forwards`;
+    }
+
+    container.appendChild(toast);
+    activeToastEl = toast;
+    activeToastState = isWaterDelta
+      ? { type: 'water', deltaMl: Number(options.deltaMl) }
+      : { type: normalizedType };
+  }
+
+  activeToastHideTimer = setTimeout(dismissActiveToast, durationMs);
 }
 
 // --- Dynamic Greeting ---
