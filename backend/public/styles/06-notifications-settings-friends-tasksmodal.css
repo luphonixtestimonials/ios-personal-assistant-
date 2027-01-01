@@ -1212,7 +1212,25 @@ body[data-view="friends"] .global-fab-btn {
 #modal-friends .warm-modal-sheet {
   background: var(--page) !important;
   color: var(--fg);
-  padding: 12px 20px 24px;
+  padding: 14px 20px max(24px, env(safe-area-inset-bottom));
+}
+#form-add-friend {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+#form-add-friend .notes-search-box {
+  margin-bottom: 0 !important;
+}
+.friends-search-results {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.friends-search-results:empty {
+  display: none;
+  margin: 0 !important;
 }
 .friends-modal-head {
   text-align: center;

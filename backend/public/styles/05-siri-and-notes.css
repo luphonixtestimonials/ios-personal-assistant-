@@ -192,28 +192,39 @@ body[data-view="notes"] .global-fab-btn { display: none !important; }
   gap: 8px;
   margin-bottom: 10px;
 }
-.notes-search-box {
-  position: relative;
+.notes-search-sort-row .notes-search-box {
   flex: 1;
   min-width: 0;
   margin-bottom: 0 !important;
 }
+.notes-search-box {
+  position: relative;
+  margin-bottom: 12px;
+}
 .notes-search-box .search-leading-icon {
   position: absolute;
   left: 14px;
+  right: auto;
   top: 50%;
   transform: translateY(-50%);
+  width: auto;
+  line-height: 1;
   color: var(--muted);
   pointer-events: none;
+  z-index: 2;
 }
 .notes-search-box .form-input.search-input {
-  height: 40px;
-  min-height: 40px;
+  height: 42px;
+  min-height: 42px;
   padding-left: 38px !important;
+  padding-right: 16px !important;
   border-radius: 999px !important;
   background: var(--surface) !important;
   border: 1px solid var(--line) !important;
-  font-size: 13.5px !important;
+  font-size: 16px !important;
+}
+.notes-search-box .form-input.search-input::placeholder {
+  font-size: 14px;
 }
 
 .notes-sort-trigger-wrap { position: relative; flex-shrink: 0; }
