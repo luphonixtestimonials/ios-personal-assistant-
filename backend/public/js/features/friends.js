@@ -155,10 +155,11 @@ export function renderFriendsList() {
 
   if (byCountEl) byCountEl.textContent = assignedByYou.length;
   if (toCountEl) toCountEl.textContent = assignedToYou.length;
-  if (reqCountEl) reqCountEl.textContent = assignedToYou.filter((t) => !t.is_completed).length;
+  const incomingFriendsCount = (friendRequestData.incoming || []).length;
+  const pendingAssignedCount = assignedToYou.filter((t) => !t.is_completed).length;
+  if (reqCountEl) reqCountEl.textContent = incomingFriendsCount + pendingAssignedCount;
   if (incLabelEl) {
-    const pend = assignedToYou.filter((t) => !t.is_completed).length;
-    incLabelEl.textContent = `${pend} pending`;
+    incLabelEl.textContent = `${pendingAssignedCount} pending`;
   }
 
   const delListEl = document.getElementById('friends-delegated-list');
@@ -463,6 +464,18 @@ export function renderFriendRequestLists() {
 
   if (inCountEl) inCountEl.textContent = inc.length;
   if (sentCountEl) sentCountEl.textContent = sent.length;
+  const mainReqBadge = document.getElementById('friends-requests-count');
+  if (mainReqBadge) {
+    const myUsername = (state.user && state.user.username) ? state.user.username.toLowerCase() : 'guest';
+    const myUserId = (state.user && state.user.id) ? state.user.id : 'user_siri_default';
+    const pendingAssignedCount = (state.tasks || []).filter((t) =>
+      !t.is_completed && (
+        (t.assigned_to_user_id && t.assigned_to_user_id === myUserId) ||
+        (t.assigned_to_username && t.assigned_to_username.toLowerCase() === myUsername)
+      )
+    ).length;
+    mainReqBadge.textContent = inc.length + pendingAssignedCount;
+  }
 
   if (inListEl) {
     inListEl.innerHTML = inc.map((r) => `
@@ -507,10 +520,12 @@ export async function searchDirectoryUsers(queryStr) {
     const body = await res.json().catch(() => null);
     const users = (body && Array.isArray(body.users)) ? body.users : [];
     const connectedIds = new Set((state.friends || []).map((f) => f.id));
+    const sentIds = new Set((friendRequestData.sent || []).map((r) => r.id));
     const tones = ['cream', 'mint', 'lav', 'blush'];
 
     resultsEl.innerHTML = users.slice(0, 4).map((u, idx) => {
       const isConnected = connectedIds.has(u.id);
+      const isRequested = sentIds.has(u.id);
       return `
         <div class="friend-warm-row" style="padding:8px 0;">
           <div class="friend-warm-avatar tone-${tones[idx % tones.length]}" style="width:36px;height:36px;font-size:12px;">${escapeHTML(getFriendInitials(u))}</div>
@@ -520,7 +535,12 @@ export async function searchDirectoryUsers(queryStr) {
           </div>
           ${isConnected
             ? '<span class="friends-status-pill tone-mint">Added</span>'
-            : `<button type="button" class="friend-assign-pill is-primary" data-dir-add-user="${escapeHTML(u.username)}">Add</button>`}
+            : isRequested
+              ? '<span class="friends-status-pill tone-cream">Requested</span>'
+              : `<div style="display:flex;gap:6px;">
+                   <button type="button" class="friend-assign-pill" data-dir-req-user="${escapeHTML(u.username)}">Request</button>
+                   <button type="button" class="friend-assign-pill is-primary" data-dir-add-user="${escapeHTML(u.username)}">Add</button>
+                 </div>`}
         </div>`;
     }).join('');
   } catch {}
@@ -718,6 +738,25 @@ export function initFriendsEvents() {
   document.getElementById('btn-friends-add-open')?.addEventListener('click', () => searchDirectoryUsers(''));
 
   document.addEventListener('click', async (e) => {
+    const reqDir = e.target.closest('[data-dir-req-user]')?.dataset.dirReqUser;
+    if (reqDir) {
+      const base = getBackendBaseUrl();
+      const key = await ensureApiKey();
+      const res = await fetch(`${base}/api/friends/requests`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
+        body: JSON.stringify({ username: reqDir })
+      }).catch(() => null);
+      const body = await res?.json().catch(() => ({}));
+      if (res && res.ok && body?.success) {
+        showToast(`Friend request sent to @${reqDir}!`, 'success');
+      } else {
+        showToast(body?.error || 'Could not send friend request', 'info');
+      }
+      await fetchFriendRequestsFromCloud();
+      searchDirectoryUsers(document.getElementById('friend-username-input')?.value || '');
+      return;
+    }
     const addDir = e.target.closest('[data-dir-add-user]')?.dataset.dirAddUser;
     if (addDir) {
       await addFriendByUsername(addDir);

@@ -356,7 +356,7 @@ export function initSiriEvents() {
     siriDrawer.classList.toggle('hidden', !shouldOpen);
     if (btnSiriSetupToggle) btnSiriSetupToggle.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
     if (shouldOpen) {
-      setTimeout(() => siriDrawer.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60);
+      setTimeout(() => siriDrawer.scrollIntoView({ behavior: 'auto', block: 'nearest' }), 20);
     }
   };
 
@@ -400,7 +400,7 @@ export function initSiriEvents() {
     btnSiriCopy.addEventListener('click', async () => {
       const base = getBackendBaseUrl();
       const key = await ensureApiKey();
-      const url = `${base}/api/water/add?apiKey=${encodeURIComponent(key)}&amount=250`;
+      const url = `${base}/api/hydration?amount=250&format=text&apiKey=${encodeURIComponent(key)}`;
       navigator.clipboard.writeText(url).then(() => {
         showToast('Siri API Webhook URL copied! 📋', 'success');
       }).catch(() => {

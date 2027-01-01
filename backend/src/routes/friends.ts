@@ -3,7 +3,23 @@ import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import { db } from '../db/client.js';
 import { authMiddleware } from '../middleware/auth.js';
+import { notificationService } from '../services/notificationService.js';
 import { AppEnv } from '../types/index.js';
+
+async function getActorLabel(userId: string): Promise<string> {
+  try {
+    const res = await db.execute({
+      sql: 'SELECT name, username, email FROM users WHERE id = ? LIMIT 1',
+      args: [userId],
+    });
+    const row = res.rows[0] as any;
+    if (!row) return 'Someone';
+    if (row.username) return `@${row.username}`;
+    if (row.name) return String(row.name);
+    if (row.email) return `@${String(row.email).split('@')[0]}`;
+  } catch {}
+  return 'Someone';
+}
 
 const friendsApp = new Hono<AppEnv>();
 friendsApp.use('*', authMiddleware);
@@ -137,6 +153,24 @@ friendsApp.post('/add', async (c) => {
       email: friendUser.email,
     };
 
+    // Notify real recipient user when someone connects with them
+    if (!friendId.endsWith('_demo') && friendId !== 'user_siri_default') {
+      const actorLabel = await getActorLabel(userId);
+      await notificationService
+        .sendNotification(
+          friendId,
+          {
+            title: 'New friend connection',
+            body: `${actorLabel} added you as a friend on SYNVY.`,
+            url: '/?view=friends',
+            tag: `friend-added-${userId}`,
+            data: { view: 'friends', friendId: userId },
+          },
+          { actorId: userId, type: 'friend_added' }
+        )
+        .catch(() => {});
+    }
+
     return c.json({
       success: true,
       message: `Successfully connected with @${friendUsername}! You can now assign tasks to each other.`,
@@ -233,12 +267,43 @@ friendsApp.post('/requests', async (c) => {
       return c.json({ success: false, error: 'Cannot send a request to yourself.' }, 400);
     }
 
+    const existingRel = await db.execute({
+      sql: `SELECT id, status FROM friends WHERE user_id = ? AND friend_id = ? LIMIT 1`,
+      args: [userId, targetId],
+    });
+    if (existingRel.rows.length > 0) {
+      const st = String((existingRel.rows[0] as any).status || '');
+      if (st === 'accepted') {
+        return c.json({ success: false, error: `You are already friends with @${target.username || rawTarget}.` }, 409);
+      }
+      if (st === 'pending') {
+        return c.json({ success: false, error: `Friend request already pending for @${target.username || rawTarget}.` }, 409);
+      }
+    }
+
     const requestId = randomUUID();
     const now = new Date().toISOString();
     await db.execute({
       sql: `INSERT OR IGNORE INTO friends (id, user_id, friend_id, status, created_at) VALUES (?, ?, ?, 'pending', ?)`,
       args: [requestId, userId, targetId, now],
     });
+
+    if (!targetId.endsWith('_demo') && targetId !== 'user_siri_default') {
+      const actorLabel = await getActorLabel(userId);
+      await notificationService
+        .sendNotification(
+          targetId,
+          {
+            title: 'Friend request',
+            body: `${actorLabel} sent you a friend request.`,
+            url: '/?view=friends&tab=requests',
+            tag: `friend-req-${requestId}`,
+            data: { view: 'friends', tab: 'requests', requestId },
+          },
+          { actorId: userId, type: 'friend_request' }
+        )
+        .catch(() => {});
+    }
 
     return c.json({
       success: true,
@@ -268,6 +333,24 @@ friendsApp.post('/requests/:requestId/accept', async (c) => {
       { sql: `UPDATE friends SET status = 'accepted' WHERE id = ?`, args: [requestId] },
       { sql: `INSERT OR REPLACE INTO friends (id, user_id, friend_id, status, created_at) VALUES (?, ?, ?, 'accepted', ?)`, args: [randomUUID(), userId, fromUserId, now] },
     ]);
+
+    if (!fromUserId.endsWith('_demo') && fromUserId !== 'user_siri_default') {
+      const actorLabel = await getActorLabel(userId);
+      await notificationService
+        .sendNotification(
+          fromUserId,
+          {
+            title: 'Friend request accepted',
+            body: `${actorLabel} accepted your friend request.`,
+            url: '/?view=friends',
+            tag: `friend-accept-${userId}`,
+            data: { view: 'friends', friendId: userId },
+          },
+          { actorId: userId, type: 'friend_accepted' }
+        )
+        .catch(() => {});
+    }
+
     return c.json({ success: true, message: 'Friend request accepted' });
   } catch {
     return c.json({ success: false, error: 'Failed to accept request' }, 500);

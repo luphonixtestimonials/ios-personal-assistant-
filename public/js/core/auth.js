@@ -20,6 +20,7 @@ import { playSound, showToast, updateGreeting, openModal, closeAllModals } from 
 import { ensureApiKey, syncAllWithCloud, fetchWaterFromCloud, fetchNotesFromCloud, updateApiKeyUI, setCurrentApiKey } from './sync.js';
 import { switchView } from './navigation.js';
 import { getFriendInitials, renderFriendsList, fetchFriendsFromCloud } from '../features/friends.js';
+import { fetchNotificationsFromCloud, clearLocalAlerts } from '../features/notifications-settings.js';
 import { renderTasks } from '../features/tasks.js';
 
 function getDisplayParts() {
@@ -394,10 +395,12 @@ export function logoutUser() {
     sessionStorage.removeItem(STORAGE_KEY_GUEST_MODE);
   } catch {}
   setCurrentApiKey('');
+  clearLocalAlerts();
   updateAuthUI();
   updateGreeting();
   renderTasks();
   renderFriendsList();
+  fetchNotificationsFromCloud();
   closeAllModals();
   clearAuthAlerts();
   const pwInput = document.getElementById('login-password');

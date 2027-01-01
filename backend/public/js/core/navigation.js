@@ -9,12 +9,14 @@ import { showNotesListView, renderNotes } from '../features/notes.js';
 import { fetchNotesFromCloud } from './sync.js';
 import { renderFriendsList, fetchFriendsFromCloud, fetchFriendRequestsFromCloud } from '../features/friends.js';
 import { fetchDevicesAndRequests } from '../features/siri.js';
-import { renderNotifications } from '../features/notifications-settings.js';
+import { renderNotifications, fetchNotificationsFromCloud } from '../features/notifications-settings.js';
 
 // --- Tab Navigation Controller ---
 export function switchView(viewName, options = {}) {
   if (!options.silent) playSound('click');
   document.body.classList.remove('editing-note-mode');
+  // Dismiss any open dropdown / context menus on view switch
+  document.querySelectorAll('.task-context-menu, .hyd-more-menu, .notes-sort-bar, .category-dropdown-menu, .task-assign-dropdown').forEach((m) => m.classList.add('hidden'));
   state.activeView = viewName;
   document.body.dataset.view = viewName;
 
@@ -50,13 +52,17 @@ export function switchView(viewName, options = {}) {
     try { return Boolean(sessionStorage.getItem(STORAGE_KEY_GUEST_MODE)); } catch { return false; }
   })();
 
-  if (viewName === 'notifications') renderNotifications();
+  if (viewName === 'notifications') {
+    renderNotifications();
+    if (hasActiveSession && !options.skipCloud) fetchNotificationsFromCloud();
+  }
 
   if (viewName === 'friends') {
     renderFriendsList();
-    if (hasActiveSession) {
+    if (hasActiveSession && !options.skipCloud) {
       fetchFriendsFromCloud();
       fetchFriendRequestsFromCloud();
+      fetchNotificationsFromCloud();
     }
   }
 

@@ -606,7 +606,15 @@ describe('Synvy Backend API Test Suite', async () => {
     const sendBody = await sendRes.json();
     const reqId = sendBody.data.request_id;
 
-    // Second user sees incoming request and accepts it
+    // Second user receives a friend_request notification, sees incoming request, and accepts it
+    const secondNotifsRes = await app.request('/api/notifications', {
+      headers: { Authorization: `Bearer ${secondToken}` },
+    });
+    assert.strictEqual(secondNotifsRes.status, 200);
+    const secondNotifsBody = await secondNotifsRes.json();
+    assert.ok(secondNotifsBody.unreadCount >= 1);
+    assert.ok(secondNotifsBody.data.some((n: any) => n.type === 'friend_request'));
+
     const listRes = await app.request('/api/friends/requests', {
       headers: { Authorization: `Bearer ${secondToken}` },
     });
@@ -620,7 +628,14 @@ describe('Synvy Backend API Test Suite', async () => {
     });
     assert.strictEqual(acceptRes.status, 200);
 
-    // First user now sees second user in connected friends
+    // First user receives a friend_accepted notification and sees second user in connected friends
+    const firstNotifsRes = await app.request('/api/notifications', {
+      headers: { Authorization: `Bearer ${authToken}` },
+    });
+    assert.strictEqual(firstNotifsRes.status, 200);
+    const firstNotifsBody = await firstNotifsRes.json();
+    assert.ok(firstNotifsBody.data.some((n: any) => n.type === 'friend_accepted'));
+
     const friendsRes = await app.request('/api/friends', {
       headers: { Authorization: `Bearer ${authToken}` },
     });

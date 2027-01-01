@@ -12,7 +12,7 @@ import { renderReminders, initRemindersEvents } from './features/reminders.js';
 import { renderNotes, setupNotesEventListeners } from './features/notes.js';
 import { renderFriendsList, populateAssignDropdown, fetchFriendsFromCloud, initFriendsEvents } from './features/friends.js';
 import { fetchDevicesAndRequests, setupSiriCopyButtons, initSiriEvents } from './features/siri.js';
-import { initNotifications, initSettingsAndQuoteEvents } from './features/notifications-settings.js';
+import { initNotifications, initSettingsAndQuoteEvents, fetchNotificationsFromCloud } from './features/notifications-settings.js';
 
 function init() {
   initSafeAreaInsets();
@@ -77,6 +77,7 @@ function init() {
     setTimeout(fetchNotesFromCloud, 300);
     setTimeout(fetchDevicesAndRequests, 350);
     setTimeout(fetchFriendsFromCloud, 500);
+    setTimeout(fetchNotificationsFromCloud, 550);
     setTimeout(testBackendPing, 700);
     setTimeout(fetchWaterFromCloud, 200);
   };
@@ -89,11 +90,13 @@ function init() {
     if (!document.hidden && !['welcome', 'login', 'signup'].includes(state.activeView)) {
       syncAllWithCloud();
       fetchWaterFromCloud();
+      fetchNotificationsFromCloud();
     }
   });
   window.addEventListener('focus', () => {
     if (!['welcome', 'login', 'signup'].includes(state.activeView)) {
       fetchWaterFromCloud();
+      fetchNotificationsFromCloud();
     }
   });
 

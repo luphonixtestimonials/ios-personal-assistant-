@@ -244,7 +244,7 @@ document.addEventListener('click', (e) => {
 });
 
 // --- Toast Notifications ---
-export function showToast(message, type = 'info') {
+export function showToast(message, type = 'info', options = {}) {
   const container = document.getElementById('toast-container');
   if (!container) return;
 
@@ -253,7 +253,9 @@ export function showToast(message, type = 'info') {
   const icon = type === 'success' ? '✅' : type === 'water' ? '💧' : 'ℹ️';
   toast.innerHTML = `<span>${icon}</span> <span>${message}</span>`;
   container.appendChild(toast);
-  recordAlert('Synvy', message, type);
+  if (!options.skipAlert) {
+    recordAlert('Synvy', message, type);
+  }
 
   setTimeout(() => {
     toast.style.opacity = '0';

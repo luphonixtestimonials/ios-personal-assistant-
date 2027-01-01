@@ -21,6 +21,7 @@ import { renderTasks, toLocalYmd } from '../features/tasks.js';
 import { renderReminders } from '../features/reminders.js';
 import { renderNotes } from '../features/notes.js';
 import { renderFriendsList, fetchFriendsFromCloud } from '../features/friends.js';
+import { fetchNotificationsFromCloud } from '../features/notifications-settings.js';
 
 export function setCurrentApiKey(val) {
   currentApiKey = val || '';
@@ -477,8 +478,9 @@ export async function syncAllWithCloud(showToastFeedback = false) {
     // 3. Fetch friends list
     fetchFriendsFromCloud().catch(() => {});
 
-    // 4. Fetch water logs from cloud (Siri & webhook sync)
+    // 4. Fetch water logs & notifications from cloud
     fetchWaterFromCloud().catch(() => {});
+    fetchNotificationsFromCloud().catch(() => {});
   } catch (e) {
     console.warn('Cloud sync error:', e);
   }
@@ -556,16 +558,18 @@ export function initSyncEvents() {
     });
   }
 
-  // Auto-sync whenever tab becomes visible (e.g. after adding task via Siri or terminal)
+  // Auto-sync whenever tab becomes visible (only inside an active session)
+  const canAutoSync = () => !['welcome', 'login', 'signup'].includes(state.activeView) && (Boolean(state.token) || Boolean(sessionStorage.getItem('synvy_guest_mode_v1')));
+
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') {
+    if (document.visibilityState === 'visible' && canAutoSync()) {
       syncAllWithCloud();
     }
   });
 
   // Background interval sync every 15 seconds
   setInterval(() => {
-    if (navigator.onLine && document.visibilityState === 'visible') {
+    if (navigator.onLine && document.visibilityState === 'visible' && canAutoSync()) {
       syncAllWithCloud();
     }
   }, 15000);

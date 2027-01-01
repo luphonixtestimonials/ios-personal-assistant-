@@ -9,24 +9,85 @@ import {
   STORAGE_KEY_PREFS,
   STORAGE_KEY_API_KEY,
   STORAGE_KEY_FRIENDS,
+  DEFAULT_TASKS,
+  DEFAULT_WATER,
+  DEFAULT_REMINDERS,
   loadStorage,
   saveStorage,
   getBackendBaseUrl,
   escapeHTML
 } from '../core/state.js';
-import { playSound, showToast, updateGreeting, openModal } from '../core/feedback.js';
-import { testBackendPing, fetchWaterFromCloud, syncAllWithCloud } from '../core/sync.js';
+import { playSound, showToast, updateGreeting, openModal, openConfirmDialog } from '../core/feedback.js';
+import { ensureApiKey, testBackendPing, fetchWaterFromCloud, syncAllWithCloud } from '../core/sync.js';
 import { updateAuthUI } from '../core/auth.js';
 import { switchView } from '../core/navigation.js';
 import { updateHydrationRings } from './hydration.js';
 import { renderTasks } from './tasks.js';
 import { renderReminders } from './reminders.js';
 
-// --- Notification Center (recent alerts + browser push permission) ---
+// --- Notification Center (cloud alerts + recent local alerts + browser push permission) ---
 export const STORAGE_KEY_ALERTS = 'synvy_alerts_v1';
 export let alertLog = loadStorage(STORAGE_KEY_ALERTS, []);
 if (!Array.isArray(alertLog)) alertLog = [];
+export let cloudAlerts = [];
 export let notifFilter = 'all';
+
+function getCombinedAlerts() {
+  const seen = new Set();
+  const merged = [];
+  for (const item of [...cloudAlerts, ...alertLog]) {
+    if (!item || seen.has(item.id)) continue;
+    seen.add(item.id);
+    merged.push(item);
+  }
+  merged.sort((a, b) => new Date(b.ts || 0).getTime() - new Date(a.ts || 0).getTime());
+  return merged;
+}
+
+export async function fetchNotificationsFromCloud() {
+  if (!state.token) {
+    cloudAlerts = [];
+    updateNotifBadge();
+    if (state.activeView === 'notifications') renderNotifications();
+    return;
+  }
+  const base = getBackendBaseUrl();
+  try {
+    const key = await ensureApiKey();
+    const res = await fetch(`${base}/api/notifications?limit=40`, {
+      headers: { 'Authorization': `Bearer ${key}`, 'Accept': 'application/json' },
+      cache: 'no-store'
+    }).catch(() => null);
+    if (!res || !res.ok) return;
+    const body = await res.json().catch(() => null);
+    if (body && body.success && Array.isArray(body.data)) {
+      cloudAlerts = body.data.map((n) => {
+        let parsedData = null;
+        try { parsedData = typeof n.data === 'string' ? JSON.parse(n.data) : n.data; } catch {}
+        return {
+          id: `cloud_${n.id}`,
+          cloudId: n.id,
+          title: n.title || 'Notification',
+          body: n.body || '',
+          type: n.type || 'info',
+          ts: n.created_at || new Date().toISOString(),
+          read: Boolean(n.is_read),
+          data: parsedData
+        };
+      });
+      updateNotifBadge();
+      if (state.activeView === 'notifications') renderNotifications();
+    }
+  } catch {}
+}
+
+export function clearLocalAlerts() {
+  alertLog = [];
+  cloudAlerts = [];
+  try { localStorage.removeItem(STORAGE_KEY_ALERTS); } catch {}
+  updateNotifBadge();
+  if (state.activeView === 'notifications') renderNotifications();
+}
 
 export function recordAlert(title, body, type) {
   alertLog.unshift({
@@ -46,7 +107,7 @@ export function recordAlert(title, body, type) {
 export function updateNotifBadge() {
   const badge = document.getElementById('notif-badge');
   if (!badge) return;
-  const unread = alertLog.filter((a) => !a.read).length;
+  const unread = getCombinedAlerts().filter((a) => !a.read).length;
   badge.textContent = unread > 9 ? '9+' : unread ? String(unread) : '';
 }
 
@@ -95,10 +156,18 @@ export function formatNotifTimestamp(iso, group) {
 export function getNotifVisual(a) {
   const text = `${a.title || ''} ${a.body || ''}`.toLowerCase();
   const t = (a.type || '').toLowerCase();
+  if (t === 'friend_request' || t === 'friend_added' || t === 'friend_accepted' || text.includes('friend')) {
+    return {
+      icon: 'fa-user-group',
+      tone: 'cream',
+      view: 'friends',
+      subTab: t === 'friend_request' ? 'requests' : 'friends'
+    };
+  }
   if (t === 'water' || text.includes('hydrat') || text.includes('water') || text.includes('ml')) {
     return { icon: 'fa-droplet', tone: 'mint', view: 'hydration' };
   }
-  if (t === 'assign' || text.includes('assign') || text.includes('friend')) {
+  if (t === 'assign' || text.includes('assign')) {
     return { icon: 'fa-user-group', tone: 'cream', view: 'tasks' };
   }
   if (t === 'success' || text.includes('completed') || text.includes('done') || text.includes('task')) {
@@ -113,13 +182,14 @@ export function getNotifVisual(a) {
 export function renderNotifications() {
   const list = document.getElementById('notif-list');
   const count = document.getElementById('notif-count');
-  if (count) count.textContent = alertLog.length;
+  const allItems = getCombinedAlerts();
+  if (count) count.textContent = allItems.length;
   updatePushChip();
   if (!list) return;
 
   const visibleItems = notifFilter === 'unread'
-    ? alertLog.filter((a) => !a.read)
-    : alertLog;
+    ? allItems.filter((a) => !a.read)
+    : allItems;
 
   if (!visibleItems.length) {
     list.innerHTML = `<div class="notif-empty-state"><i class="fa-regular fa-bell-slash"></i><p>${notifFilter === 'unread' ? 'All caught up — no unread notifications.' : 'No notifications yet.'}</p></div>`;
@@ -140,7 +210,7 @@ export function renderNotifications() {
         ? `<i class="${vis.icon}"></i>`
         : `<i class="fa-solid ${vis.icon}"></i>`;
       return `
-        <button type="button" class="notif-row ${a.read ? '' : 'unread'}" data-alert-id="${escapeHTML(a.id)}" data-target-view="${vis.view || ''}">
+        <button type="button" class="notif-row ${a.read ? '' : 'unread'}" data-alert-id="${escapeHTML(a.id)}" data-target-view="${vis.view || ''}" data-sub-tab="${vis.subTab || ''}">
           <div class="notif-row-icon tone-${vis.tone}">${iconHtml}</div>
           <div class="notif-row-body">
             <div class="notif-row-title">${escapeHTML(a.title)}</div>
@@ -165,15 +235,33 @@ export function renderNotifications() {
     row.addEventListener('click', () => {
       const id = row.dataset.alertId;
       const targetView = row.dataset.targetView;
-      const item = alertLog.find((x) => x.id === id);
-      if (item && !item.read) {
-        item.read = true;
+      const localItem = alertLog.find((x) => x.id === id);
+      const cloudItem = cloudAlerts.find((x) => x.id === id);
+      if (localItem && !localItem.read) {
+        localItem.read = true;
         saveStorage(STORAGE_KEY_ALERTS, alertLog);
-        updateNotifBadge();
       }
+      if (cloudItem && !cloudItem.read) {
+        cloudItem.read = true;
+        if (state.token && cloudItem.cloudId) {
+          ensureApiKey().then((key) => {
+            fetch(`${getBackendBaseUrl()}/api/notifications/mark-read`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
+              body: JSON.stringify({ ids: [cloudItem.cloudId] })
+            }).catch(() => {});
+          }).catch(() => {});
+        }
+      }
+      updateNotifBadge();
       playSound('click');
       if (targetView) {
         switchView(targetView);
+        const subTab = row.dataset.subTab || getNotifVisual(cloudItem || localItem || {}).subTab;
+        if (targetView === 'friends' && subTab === 'requests') {
+          const reqTabBtn = document.querySelector('#friends-tab-strip [data-friends-tab="requests"]');
+          if (reqTabBtn) reqTabBtn.click();
+        }
       } else {
         renderNotifications();
       }
@@ -202,7 +290,7 @@ export function initNotifications() {
     } catch (e) { /* ignore */ }
     if (Notification.permission === 'granted') {
       state.prefs.pushEnabled = true;
-      savePreferences(state.prefs);
+      saveStorage(STORAGE_KEY_PREFS, state.prefs);
     }
     updatePushChip();
     showToast(Notification.permission === 'granted' ? 'Push notifications enabled!' : 'Push permission not granted', 'info');
@@ -219,7 +307,7 @@ export function initNotifications() {
     pushToggle.addEventListener('change', async () => {
       if (pushToggle.checked) {
         state.prefs.pushEnabled = true;
-        savePreferences(state.prefs);
+        saveStorage(STORAGE_KEY_PREFS, state.prefs);
         if ('Notification' in window && Notification.permission === 'default') {
           await handlePushPermission();
         } else {
@@ -228,7 +316,7 @@ export function initNotifications() {
         }
       } else {
         state.prefs.pushEnabled = false;
-        savePreferences(state.prefs);
+        saveStorage(STORAGE_KEY_PREFS, state.prefs);
         playSound('click');
         updatePushChip();
         showToast('Push notifications paused', 'info');
@@ -254,7 +342,17 @@ export function initNotifications() {
 
   function markAllReadAction() {
     alertLog.forEach((a) => { a.read = true; });
+    cloudAlerts.forEach((a) => { a.read = true; });
     saveStorage(STORAGE_KEY_ALERTS, alertLog);
+    if (state.token) {
+      ensureApiKey().then((key) => {
+        fetch(`${getBackendBaseUrl()}/api/notifications/mark-read`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
+          body: JSON.stringify({})
+        }).catch(() => {});
+      }).catch(() => {});
+    }
     updateNotifBadge();
     renderNotifications();
     playSound('check');
@@ -271,10 +369,19 @@ export function initNotifications() {
     menuClear.addEventListener('click', () => {
       if (moreMenu) moreMenu.classList.add('hidden');
       alertLog = [];
+      cloudAlerts = [];
       saveStorage(STORAGE_KEY_ALERTS, alertLog);
+      if (state.token) {
+        ensureApiKey().then((key) => {
+          fetch(`${getBackendBaseUrl()}/api/notifications`, {
+            method: 'DELETE',
+            headers: { 'Authorization': `Bearer ${key}` }
+          }).catch(() => {});
+        }).catch(() => {});
+      }
       updateNotifBadge();
       renderNotifications();
-      showToast('Notifications cleared', 'info');
+      showToast('Notifications cleared', 'info', { skipAlert: true });
     });
   }
 
@@ -530,7 +637,7 @@ export function initSettingsAndQuoteEvents() {
       const siriCard = document.getElementById('setting-card-siri');
       if (siriCard) {
         siriCard.classList.remove('hidden');
-        siriCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        siriCard.scrollIntoView({ behavior: 'auto', block: 'center' });
       }
     });
   }
@@ -550,7 +657,18 @@ export function initSettingsAndQuoteEvents() {
 
   const linkEditGoal = document.getElementById('link-edit-water-goal');
   if (linkEditGoal) {
-    linkEditGoal.addEventListener('click', () => switchView('settings'));
+    linkEditGoal.addEventListener('click', () => {
+      document.getElementById('hyd-more-menu')?.classList.add('hidden');
+      switchView('settings');
+      document.querySelectorAll('#view-settings .settings-drawer').forEach((d) => d.classList.add('hidden'));
+      const prefsDrawer = document.getElementById('setting-card-prefs');
+      if (prefsDrawer) {
+        prefsDrawer.classList.remove('hidden');
+        prefsDrawer.scrollIntoView({ behavior: 'auto', block: 'center' });
+      }
+      const goalIn = document.getElementById('setting-daily-water-goal');
+      if (goalIn) setTimeout(() => goalIn.focus(), 160);
+    });
   }
 
   const btnShowInstall = document.getElementById('btn-show-install-guide');
@@ -590,18 +708,23 @@ export function initSettingsAndQuoteEvents() {
   const btnReset = document.getElementById('btn-reset-data');
   if (btnReset) {
     btnReset.addEventListener('click', () => {
-      if (confirm('Are you sure you want to reset all tasks and hydration history to defaults?')) {
-        state.tasks = [...DEFAULT_TASKS];
-        state.waterLogs = [...DEFAULT_WATER];
-        state.reminders = [...DEFAULT_REMINDERS];
-        saveStorage(STORAGE_KEY_TASKS, state.tasks);
-        saveStorage(STORAGE_KEY_WATER, state.waterLogs);
-        saveStorage(STORAGE_KEY_REMINDERS, state.reminders);
-        renderTasks();
-        updateHydrationRings();
-        renderReminders();
-        showToast('Data reset to default', 'info');
-      }
+      openConfirmDialog({
+        title: 'Reset local data?',
+        desc: 'All tasks and hydration history will be reset to starter defaults.',
+        confirmLabel: 'Reset',
+        onConfirm: () => {
+          state.tasks = [...DEFAULT_TASKS];
+          state.waterLogs = [...DEFAULT_WATER];
+          state.reminders = [...DEFAULT_REMINDERS];
+          saveStorage(STORAGE_KEY_TASKS, state.tasks);
+          saveStorage(STORAGE_KEY_WATER, state.waterLogs);
+          saveStorage(STORAGE_KEY_REMINDERS, state.reminders);
+          renderTasks();
+          updateHydrationRings();
+          renderReminders();
+          showToast('Data reset to default', 'info');
+        }
+      });
     });
   }
 
