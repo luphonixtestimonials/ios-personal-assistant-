@@ -2,9 +2,9 @@ name: SiriLife iOS Build & IPA Release
 
 on:
   push:
-    branches: [ main, master, test ]
+    branches: [ main, master, test, web-ui-redesign ]
   pull_request:
-    branches: [ main, master, test ]
+    branches: [ main, master, test, web-ui-redesign ]
   workflow_dispatch:
 
 jobs:
