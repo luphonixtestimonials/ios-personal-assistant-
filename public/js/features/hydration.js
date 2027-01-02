@@ -3,7 +3,7 @@
  */
 import { state, STORAGE_KEY_WATER, saveStorage } from '../core/state.js';
 import { playSound, showToast, openModal, closeAllModals } from '../core/feedback.js';
-import { syncWaterToCloud, fetchWaterFromCloud } from '../core/sync.js';
+import { syncWaterToCloud, syncWaterResetToCloud, syncWaterDeleteToCloud, fetchWaterFromCloud } from '../core/sync.js';
 import { switchView } from '../core/navigation.js';
 
 // --- Hydration Calculation & Ring Animation ---
@@ -243,24 +243,26 @@ export function initHydrationEvents() {
   // Reset Today's Water
   const resetWaterBtn = document.getElementById('btn-clear-water-logs');
   if (resetWaterBtn) {
-    resetWaterBtn.addEventListener('click', () => {
+    resetWaterBtn.addEventListener('click', async () => {
       if (hydMoreMenu) hydMoreMenu.classList.add('hidden');
       const todayStr = new Date().toDateString();
       state.waterLogs = state.waterLogs.filter((l) => new Date(l.timestamp).toDateString() !== todayStr);
       saveStorage(STORAGE_KEY_WATER, state.waterLogs);
       updateHydrationRings();
       showToast("Today's water logs reset", 'info');
+      await syncWaterResetToCloud();
     });
   }
 
   // Delete individual water log
-  document.addEventListener('click', (e) => {
+  document.addEventListener('click', async (e) => {
     const delWaterId = e.target.closest('[data-delete-water]')?.dataset.deleteWater;
     if (delWaterId) {
       state.waterLogs = state.waterLogs.filter((l) => l.id !== delWaterId);
       saveStorage(STORAGE_KEY_WATER, state.waterLogs);
       updateHydrationRings();
       showToast('Water log removed', 'info');
+      await syncWaterDeleteToCloud(delWaterId);
     }
   });
 

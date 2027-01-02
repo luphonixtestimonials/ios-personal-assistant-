@@ -236,6 +236,35 @@ hydrationApp.get('/', handleWaterLog);
 hydrationApp.get('/log', handleWaterLog);
 
 
+// DELETE /api/hydration/today (Reset today's hydration logs)
+hydrationApp.delete('/today', async (c) => {
+  const userId = c.get('userId');
+
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+  const todayEnd = new Date();
+  todayEnd.setHours(23, 59, 59, 999);
+
+  const qStart = c.req.query('start');
+  const qEnd = c.req.query('end');
+  const startIso = qStart && !Number.isNaN(Date.parse(qStart)) ? new Date(qStart).toISOString() : todayStart.toISOString();
+  const endIso = qEnd && !Number.isNaN(Date.parse(qEnd)) ? new Date(qEnd).toISOString() : todayEnd.toISOString();
+
+  const result = await db.execute({
+    sql: `DELETE FROM hydration_logs
+          WHERE (user_id = ? OR user_id = 'user_siri_default')
+            AND logged_at >= ?
+            AND logged_at <= ?`,
+    args: [userId, startIso, endIso],
+  });
+
+  return c.json({
+    success: true,
+    message: "Today's hydration logs reset",
+    deleted_count: result.rowsAffected,
+  });
+});
+
 // DELETE /api/hydration/:id
 hydrationApp.delete('/:id', async (c) => {
   const userId = c.get('userId');

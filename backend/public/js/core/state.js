@@ -71,35 +71,16 @@ export const DEFAULT_NOTES = [
   }
 ];
 
-// Default sample friends
-export const DEFAULT_FRIENDS = [
-  { id: 'usr_alex', username: 'alex', name: 'Alex Rivera' },
-  { id: 'usr_keval', username: 'keval', name: 'Keval Patel' },
-  { id: 'usr_sarah', username: 'sarah', name: 'Sarah Chen' }
-];
-
-// Default sample data for instant wow effect matching mockup
-export const DEFAULT_TASKS = [
-  { id: '1', title: 'Synvy onboarding', category: 'work', priority: 'medium', is_completed: true, created_at: new Date().toISOString() },
-  { id: '2', title: 'Make Keval wish per', category: 'work', priority: 'medium', is_completed: false, created_at: new Date().toISOString() },
-  { id: '3', title: 'Complete project UI', category: 'work', priority: 'high', is_completed: false, created_at: new Date().toISOString() },
-  { id: '4', title: 'Read 10 pages', category: 'personal', priority: 'low', is_completed: false, created_at: new Date().toISOString() },
-  { id: '5', title: 'Gym Exercise', category: 'health', priority: 'medium', is_completed: false, created_at: new Date().toISOString() },
-  { id: '6', title: 'Plan tomorrow', category: 'personal', priority: 'low', is_completed: false, created_at: new Date().toISOString() }
-];
+// Clean fresh defaults — no predefined sample data
+export const DEFAULT_FRIENDS = [];
+export const DEFAULT_TASKS = [];
 export const SAMPLE_TASK_IDS = new Set(['1', '2', '3', '4', '5', '6']);
+const SAMPLE_REMINDER_IDS = new Set(['r1', 'r2', 'r3', 'r4']);
+const SAMPLE_WATER_IDS = new Set(['w1', 'w2']);
+const SAMPLE_FRIEND_IDS = new Set(['usr_alex', 'usr_keval', 'usr_sarah']);
 
-export const DEFAULT_WATER = [
-  { id: 'w1', amount_ml: 250, timestamp: new Date(Date.now() - 4 * 3600000).toISOString() },
-  { id: 'w2', amount_ml: 500, timestamp: new Date(Date.now() - 2 * 3600000).toISOString() }
-];
-
-export const DEFAULT_REMINDERS = [
-  { id: 'r1', title: 'Hydration Check-in', time: '14:00', recurrence: 'daily', is_enabled: true },
-  { id: 'r2', title: 'Plan Tomorrow Priorities', time: '20:30', recurrence: 'daily', is_enabled: true },
-  { id: 'r3', title: 'Take Medicine', time: '09:00', recurrence: 'health', is_enabled: false },
-  { id: 'r4', title: 'Study Session', time: '18:00', recurrence: 'study', is_enabled: true }
-];
+export const DEFAULT_WATER = [];
+export const DEFAULT_REMINDERS = [];
 
 export const DEFAULT_PREFS = {
   dailyWaterGoal: 2000,
@@ -119,19 +100,19 @@ export function getBackendBaseUrl() {
   return url.replace(/\/$/, '');
 }
 
-// State object
+// State object (automatically strips any legacy predefined sample IDs on load)
 export const state = {
-  tasks: loadStorage(STORAGE_KEY_TASKS, DEFAULT_TASKS),
-  waterLogs: loadStorage(STORAGE_KEY_WATER, DEFAULT_WATER),
-  reminders: loadStorage(STORAGE_KEY_REMINDERS, DEFAULT_REMINDERS),
+  tasks: (loadStorage(STORAGE_KEY_TASKS, DEFAULT_TASKS) || []).filter((t) => !SAMPLE_TASK_IDS.has(String(t.id))),
+  waterLogs: (loadStorage(STORAGE_KEY_WATER, DEFAULT_WATER) || []).filter((w) => !SAMPLE_WATER_IDS.has(String(w.id))),
+  reminders: (loadStorage(STORAGE_KEY_REMINDERS, DEFAULT_REMINDERS) || []).filter((r) => !SAMPLE_REMINDER_IDS.has(String(r.id))),
   prefs: loadStorage(STORAGE_KEY_PREFS, DEFAULT_PREFS),
   token: loadStorage(STORAGE_KEY_AUTH_TOKEN, null),
   user: loadStorage(STORAGE_KEY_AUTH_USER, null),
-  friends: loadStorage(STORAGE_KEY_FRIENDS, DEFAULT_FRIENDS),
+  friends: (loadStorage(STORAGE_KEY_FRIENDS, DEFAULT_FRIENDS) || []).filter((f) => !SAMPLE_FRIEND_IDS.has(String(f.id))),
   notes: loadStorage(STORAGE_KEY_NOTES, DEFAULT_NOTES),
   deletedTaskIds: loadStorage(STORAGE_KEY_DELETED_TASKS, []),
   currentFilter: 'all',
-  currentRemFilter: 'all',
+  currentRemFilter: 'day',
   currentReqFilter: 'all',
   currentNoteCategory: 'all',
   notesSearchQuery: '',

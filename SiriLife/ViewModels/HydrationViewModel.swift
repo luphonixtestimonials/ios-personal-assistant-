@@ -93,7 +93,32 @@ public final class HydrationViewModel: ObservableObject {
         HapticFeedback.shared.notification(.success)
         
         Task {
-            _ = try? await APIClient.shared.logHydration(amountMl: amountMl)
+            _ = try? await APIClient.shared.logHydration(amountMl: amountMl, existingLog: newLog)
+        }
+    }
+
+    public func resetTodayWater() {
+        let calendar = Calendar.current
+        let remainingLogs = StorageManager.shared.getHydrationLogs().filter { !calendar.isDateInToday($0.loggedAt) }
+        StorageManager.shared.saveHydrationLogs(remainingLogs)
+        recalculateToday()
+        calculateWeeklyHistory()
+        HapticFeedback.shared.impact(.medium)
+
+        Task {
+            try? await APIClient.shared.resetTodayHydration()
+        }
+    }
+
+    public func deleteWaterLog(_ log: HydrationLog) {
+        let remainingLogs = StorageManager.shared.getHydrationLogs().filter { $0.id != log.id }
+        StorageManager.shared.saveHydrationLogs(remainingLogs)
+        recalculateToday()
+        calculateWeeklyHistory()
+        HapticFeedback.shared.impact(.light)
+
+        Task {
+            try? await APIClient.shared.deleteHydrationLog(id: log.id)
         }
     }
     

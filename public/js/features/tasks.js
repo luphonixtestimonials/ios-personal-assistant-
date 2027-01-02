@@ -9,14 +9,38 @@ import { renderFriendsList, populateAssignDropdown, openDelegationDetail, openSe
 import { openNoteEditor } from './notes.js';
 import { openReminderModal, renderReminders, addReminder } from './reminders.js';
 
+export function getTaskAssignmentRole(task) {
+  const hasAssignee = Boolean(task.assigned_to_user_id || task.assigned_to_username);
+  if (!hasAssignee) return 'personal';
+
+  const myUsername = (state.user && state.user.username) ? state.user.username.toLowerCase() : 'guest';
+  const myUserId = state.user ? state.user.id : 'user_siri_default';
+
+  const isAssignedToMe =
+    (task.assigned_to_user_id && task.assigned_to_user_id === myUserId) ||
+    (task.assigned_to_username && task.assigned_to_username.toLowerCase() === myUsername);
+
+  const assignedByOther =
+    (task.assigned_by_user_id && task.assigned_by_user_id !== myUserId) ||
+    (task.assigned_by_username && task.assigned_by_username.toLowerCase() !== myUsername) ||
+    (task.user_id && task.user_id !== myUserId);
+
+  if (isAssignedToMe && assignedByOther) return 'to_me';
+  if (!isAssignedToMe) return 'by_me';
+  return 'personal';
+}
+
 // --- Tasks Engine ---
 export function renderTasks() {
   const previewContainer = document.getElementById('dash-tasks-preview');
   const fullContainer = document.getElementById('tasks-full-list');
+  const assignedByMeContainer = document.getElementById('tasks-assigned-by-me-list');
 
-  const pendingCount = state.tasks.filter((t) => !t.is_completed).length;
-  const doneCount = state.tasks.filter((t) => t.is_completed).length;
-  const totalCount = state.tasks.length;
+  // Home & Weekly stats only count YOUR tasks (personal + assigned to you, excluding tasks assigned to others)
+  const myTasks = state.tasks.filter((t) => getTaskAssignmentRole(t) !== 'by_me');
+  const pendingCount = myTasks.filter((t) => !t.is_completed).length;
+  const doneCount = myTasks.filter((t) => t.is_completed).length;
+  const totalCount = myTasks.length;
   const completionPct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
 
   const statPending = document.getElementById('stat-tasks-pending');
@@ -42,33 +66,68 @@ export function renderTasks() {
     ).join('');
   }
 
-  // Filter tasks
-  let filtered = [...state.tasks];
+  // Helper to apply search + sort + filter pills
+  const sortMode = state.currentTaskSort || 'due_at';
+  const prioRank = { high: 0, medium: 1, low: 2 };
+  const sortTasks = (arr) => arr.sort((a, b) => {
+    if (sortMode === 'priority') {
+      const pa = prioRank[(a.priority || 'medium').toLowerCase()] ?? 1;
+      const pb = prioRank[(b.priority || 'medium').toLowerCase()] ?? 1;
+      return pa - pb;
+    }
+    if (sortMode === 'newest') {
+      return new Date(b.created_at || b.updated_at || 0) - new Date(a.created_at || a.updated_at || 0);
+    }
+    if (sortMode === 'title') {
+      return String(a.title || '').localeCompare(String(b.title || ''));
+    }
+    const da = a.due_at ? new Date(a.due_at).getTime() : Number.MAX_SAFE_INTEGER;
+    const db = b.due_at ? new Date(b.due_at).getTime() : Number.MAX_SAFE_INTEGER;
+    return da - db;
+  });
+
+  const applySearch = (arr) => {
+    if (state.searchQuery.trim().length === 0) return arr;
+    const q = state.searchQuery.toLowerCase();
+    return arr.filter((t) =>
+      t.title.toLowerCase().includes(q) ||
+      (t.description && t.description.toLowerCase().includes(q))
+    );
+  };
+
+  // LEFT PANEL: Your Tasks (personal + assigned to me)
+  let filtered = state.tasks.filter((t) => getTaskAssignmentRole(t) !== 'by_me');
   if (state.currentFilter === 'completed') {
     filtered = filtered.filter((t) => t.is_completed);
   } else if (state.currentFilter === 'today') {
     filtered = filtered.filter((t) => !t.is_completed);
-  } else if (state.currentFilter === 'assigned') {
-    const myName = (state.user && state.user.username) ? state.user.username.toLowerCase() : 'guest';
-    filtered = filtered.filter((t) =>
-      Boolean(t.assigned_to_user_id || t.assigned_to_username ||
-        (t.assigned_by_username && t.assigned_by_username.toLowerCase() !== myName))
-    );
+  } else if (state.currentFilter === 'assigned_to_me' || state.currentFilter === 'assigned') {
+    filtered = filtered.filter((t) => getTaskAssignmentRole(t) === 'to_me');
   } else if (state.currentFilter !== 'all') {
     filtered = filtered.filter((t) => t.category.toLowerCase() === state.currentFilter.toLowerCase());
   }
+  filtered = sortTasks(applySearch(filtered));
 
-  if (state.searchQuery.trim().length > 0) {
-    const q = state.searchQuery.toLowerCase();
-    filtered = filtered.filter((t) =>
-      t.title.toLowerCase().includes(q) ||
-      (t.description && t.description.toLowerCase().includes(q))
-    );
-  }
+  // RIGHT PANEL: Assigned by Me (tasks you assigned to others)
+  const assignedByMeList = sortTasks(
+    applySearch(state.tasks.filter((t) => getTaskAssignmentRole(t) === 'by_me'))
+  );
 
-  // Dashboard Preview (Top 3)
+  // Update Left & Right Panel Headings & Counts (including mobile icon dock)
+  const leftCountEl = document.getElementById('tasks-left-count');
+  const leftIconCount = document.getElementById('tasks-left-icon-count');
+  const rightIconCount = document.getElementById('tasks-right-icon-count');
+  if (leftCountEl) leftCountEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'task' : 'tasks'}`;
+  if (leftIconCount) leftIconCount.textContent = String(filtered.length);
+  if (rightIconCount) rightIconCount.textContent = String(assignedByMeList.length);
+  const wsTitle = document.getElementById('tasks-workspace-title');
+  const wsCount = document.getElementById('tasks-workspace-count');
+  if (wsTitle) wsTitle.textContent = 'Assigned by Me';
+  if (wsCount) wsCount.textContent = `${assignedByMeList.length} ${assignedByMeList.length === 1 ? 'task' : 'tasks'}`;
+
+  // Dashboard Preview (Top 3 own / assigned-to-me tasks, excluding tasks assigned to others)
   if (previewContainer) {
-    const previewTasks = state.tasks.slice(0, 3);
+    const previewTasks = state.tasks.filter((t) => getTaskAssignmentRole(t) !== 'by_me').slice(0, 3);
     if (previewTasks.length === 0) {
       previewContainer.innerHTML = `
         <div class="empty-state" style="padding: 20px;">
@@ -80,7 +139,7 @@ export function renderTasks() {
     }
   }
 
-  // Full Tasks View (Grouped Rounded Cards: Today / Upcoming / Completed)
+  // Full Tasks View (Grouped Rounded Cards with separated Assigned to Me / Assigned by Me)
   if (fullContainer) {
     if (filtered.length === 0) {
       const isSearching = state.searchQuery.trim().length > 0;
@@ -117,8 +176,6 @@ export function renderTasks() {
 
       if (state.currentFilter === 'completed') {
         fullContainer.innerHTML = renderGroup('Completed', filtered);
-      } else if (state.currentFilter === 'today') {
-        fullContainer.innerHTML = renderGroup('Today', filtered);
       } else {
         const todayItems = [];
         const upcomingItems = [];
@@ -140,6 +197,26 @@ export function renderTasks() {
           renderGroup('Upcoming', upcomingItems) +
           renderGroup('Completed', completedTodayItems);
       }
+    }
+  }
+
+  // RIGHT PANEL: Populate Assigned by Me list
+  if (assignedByMeContainer) {
+    if (assignedByMeList.length === 0) {
+      assignedByMeContainer.innerHTML = `
+        <div class="warm-empty-state">
+          <span class="warm-empty-badge tone-lav"><i class="fa-solid fa-paper-plane"></i></span>
+          <h4 class="warm-empty-title">No assigned tasks</h4>
+          <p class="warm-empty-desc">Tasks you assign to friends will appear here.</p>
+          <button type="button" class="warm-empty-cta tone-lav" id="btn-empty-new-task">+ Assign a task</button>
+        </div>`;
+    } else {
+      assignedByMeContainer.innerHTML = `
+        <div class="tasks-group-section">
+          <div class="tasks-group-card">
+            ${assignedByMeList.map((t) => renderTaskHTML(t)).join('')}
+          </div>
+        </div>`;
     }
   }
 }
@@ -659,6 +736,41 @@ export function openTaskDetail(taskId) {
 
 export function initTasksEvents() {
   // Tasks Filters, Search & Row Actions
+  // Mobile Icon Dock Switcher: active panel expands, inactive shrinks into an icon on its side
+  const leftPanel = document.getElementById('tasks-panel-left');
+  const rightPanel = document.getElementById('tasks-panel-right');
+  const leftIconBtn = document.getElementById('btn-icon-panel-left');
+  const rightIconBtn = document.getElementById('btn-icon-panel-right');
+
+  const setMobilePanel = (active) => {
+    if (!leftPanel || !rightPanel) return;
+    const isLeft = active === 'left';
+    leftPanel.classList.toggle('is-expanded', isLeft);
+    leftPanel.classList.toggle('is-collapsed', !isLeft);
+    rightPanel.classList.toggle('is-expanded', !isLeft);
+    rightPanel.classList.toggle('is-collapsed', isLeft);
+    leftIconBtn?.classList.toggle('active', isLeft);
+    rightIconBtn?.classList.toggle('active', !isLeft);
+    leftIconBtn?.setAttribute('aria-expanded', String(isLeft));
+    rightIconBtn?.setAttribute('aria-expanded', String(!isLeft));
+  };
+
+  if (leftIconBtn) {
+    leftIconBtn.addEventListener('click', () => setMobilePanel('left'));
+  }
+  if (rightIconBtn) {
+    rightIconBtn.addEventListener('click', () => setMobilePanel('right'));
+  }
+
+  // Workspace Sort-by Dropdown
+  const sortSelect = document.getElementById('tasks-sort-select');
+  if (sortSelect) {
+    sortSelect.addEventListener('change', (e) => {
+      state.currentTaskSort = e.target.value || 'due_at';
+      renderTasks();
+    });
+  }
+
   // Tasks Filter Pills
   document.querySelectorAll('.filter-pill').forEach((pill) => {
     pill.addEventListener('click', () => {

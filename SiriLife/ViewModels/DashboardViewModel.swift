@@ -51,9 +51,17 @@ public final class DashboardViewModel: ObservableObject {
         isLoading = true
         updateDateAndGreeting()
         
-        // 1. Tasks
-        let allTasks = StorageManager.shared.getTasks()
-        let todayTasks = allTasks.filter { $0.isDueToday }
+        // 1. Tasks (only count YOUR tasks: personal + assigned to you, excluding tasks assigned to others)
+        let myId = AuthManager.shared.currentUser?.id ?? ""
+        let myUsername = AuthManager.shared.currentUser?.email.components(separatedBy: "@").first?.lowercased() ?? ""
+        let myTasks = StorageManager.shared.getTasks().filter { task in
+            let hasAssignee = (task.assignedToUserId?.isEmpty == false) || (task.assignedToUsername?.isEmpty == false)
+            if !hasAssignee { return true }
+            let toMe = (!myId.isEmpty && task.assignedToUserId == myId) ||
+                (!myUsername.isEmpty && task.assignedToUsername?.lowercased() == myUsername)
+            return toMe
+        }
+        let todayTasks = myTasks.filter { $0.isDueToday }
         todayTasksTotal = todayTasks.count
         todayTasksCompleted = todayTasks.filter { $0.isCompleted }.count
         tasksProgress = todayTasksTotal > 0 ? Double(todayTasksCompleted) / Double(todayTasksTotal) : 0.0

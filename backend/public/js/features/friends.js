@@ -256,7 +256,7 @@ export async function addFriendByUsername(username) {
 
   try {
     let key = await ensureApiKey();
-    const res = await fetch(`${base}/api/friends/add`, {
+    const res = await fetch(`${base}/api/friends/requests`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -267,20 +267,16 @@ export async function addFriendByUsername(username) {
 
     const body = await res.json().catch(() => ({}));
     if (!res.ok || !body.success) {
-      throw new Error(body.error || 'Could not add friend');
+      throw new Error(body.error || 'Could not send friend request');
     }
 
-    const newFriend = body.data;
-    state.friends = state.friends.filter(f => f.id !== newFriend.id);
-    state.friends.unshift(newFriend);
-    saveStorage(STORAGE_KEY_FRIENDS, state.friends);
-
-    renderFriendsList();
-    populateAssignDropdown();
-    showToast(`Added @${newFriend.username} as friend! 🎉`, 'success');
-    return newFriend;
+    if (typeof fetchFriendRequests === 'function') {
+      await fetchFriendRequests().catch(() => {});
+    }
+    showToast(body.message || `Friend request sent to @${cleanHandle}! Waiting for approval.`, 'success');
+    return body.data;
   } catch (err) {
-    showToast(err.message || 'Failed to add friend', 'error');
+    showToast(err.message || 'Failed to send friend request', 'error');
   }
 }
 

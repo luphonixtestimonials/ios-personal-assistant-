@@ -104,14 +104,17 @@ authApp.post('/register', async (c) => {
 
   const { name, email, password, timezone } = parsed.data;
 
-  // Check if email already exists
+  // Check if email already exists (case/whitespace insensitive so SSO & email accounts stay linked)
   const existing = await db.execute({
-    sql: 'SELECT id FROM users WHERE email = ?',
-    args: [email],
+    sql: 'SELECT id FROM users WHERE LOWER(TRIM(email)) = LOWER(?)',
+    args: [email.trim()],
   });
 
   if (existing.rows.length > 0) {
-    return c.json({ success: false, error: 'A user with this email already exists' }, 409);
+    return c.json({
+      success: false,
+      error: 'An account with this email already exists. Sign in with your password or Continue with Google.',
+    }, 409);
   }
 
   // Derive unique username
@@ -389,6 +392,28 @@ authApp.delete('/account', authMiddleware, async (c) => {
   });
 });
 
+// POST /api/auth/set-password - Lets Google SSO users set/update a password to also sign in with email
+authApp.post('/set-password', authMiddleware, async (c) => {
+  const userId = c.get('userId');
+  const body = await parseBodySafe(c);
+  const newPassword = String(body?.password || '');
+
+  if (newPassword.length < 6) {
+    return c.json({ success: false, error: 'Password must be at least 6 characters.' }, 400);
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, 10);
+  await db.execute({
+    sql: 'UPDATE users SET password_hash = ? WHERE id = ?',
+    args: [passwordHash, userId],
+  });
+
+  return c.json({
+    success: true,
+    message: 'Password saved! You can now sign in with either email/password or Google SSO.',
+  });
+});
+
 // ==========================================================================
 // Google SSO (OAuth 2.0 Authorization Code + PKCE & Token Verification)
 // ==========================================================================
@@ -416,7 +441,7 @@ async function findOrCreateGoogleUser(params: { email: string; name: string; tim
   const timezone = params.timezone || 'UTC';
 
   const existing = await db.execute({
-    sql: 'SELECT id, name, username, email, bio, timezone, created_at FROM users WHERE LOWER(email) = LOWER(?)',
+    sql: 'SELECT id, name, username, email, bio, timezone, created_at FROM users WHERE LOWER(TRIM(email)) = LOWER(?)',
     args: [cleanEmail],
   });
 

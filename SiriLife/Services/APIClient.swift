@@ -174,6 +174,21 @@ public final class APIClient {
         return String(data: data, encoding: .utf8) ?? "{}"
     }
     
+    public func setPassword(_ newPassword: String) async throws -> String {
+        let body = try JSONSerialization.data(withJSONObject: ["password": newPassword])
+        struct SetPwdRes: Codable { var success: Bool; var message: String? }
+        let res: SetPwdRes = try await request(endpoint: "/api/auth/set-password", method: "POST", body: body)
+        return res.message ?? "Password saved! You can now sign in with email/password or Google SSO."
+    }
+
+    public func sendFriendRequest(username: String) async throws -> String {
+        let clean = username.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "@", with: "")
+        let body = try JSONSerialization.data(withJSONObject: ["username": clean])
+        struct FriendReqRes: Codable { var success: Bool; var message: String? }
+        let res: FriendReqRes = try await request(endpoint: "/api/friends/requests", method: "POST", body: body)
+        return res.message ?? "Friend request sent to @\(clean)."
+    }
+
     public func deleteAccount() async throws {
         struct GenericEmpty: Codable { var success: Bool }
         let _: GenericEmpty = try await request(endpoint: "/api/auth/delete", method: "DELETE")
@@ -459,14 +474,16 @@ public final class APIClient {
     }
     
     // MARK: - Hydration Endpoints
-    public func logHydration(amountMl: Int) async throws -> HydrationLog {
-        let log = HydrationLog(amountMl: amountMl)
-        StorageManager.shared.addHydrationLog(log)
+    public func logHydration(amountMl: Int, existingLog: HydrationLog? = nil) async throws -> HydrationLog {
+        let log = existingLog ?? HydrationLog(amountMl: amountMl)
+        if existingLog == nil {
+            StorageManager.shared.addHydrationLog(log)
+        }
         
         let isoFormatter = ISO8601DateFormatter()
         let payload: [String: Any] = [
             "id": log.id,
-            "amount_ml": amountMl,
+            "amount_ml": log.amountMl,
             "logged_at": isoFormatter.string(from: log.loggedAt)
         ]
         let body = try JSONSerialization.data(withJSONObject: payload)
@@ -474,13 +491,31 @@ public final class APIClient {
         let _: Res? = try? await request(endpoint: "/api/hydration", method: "POST", body: body)
         return log
     }
+
+    public func resetTodayHydration() async throws {
+        let calendar = Calendar.current
+        let start = calendar.startOfDay(for: Date())
+        let end = calendar.date(byAdding: DateComponents(day: 1, second: -1), to: start) ?? Date()
+        let iso = ISO8601DateFormatter()
+        let qStart = iso.string(from: start).addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+        let qEnd = iso.string(from: end).addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+        struct Res: Codable { var success: Bool }
+        let _: Res = try await request(endpoint: "/api/hydration/today?start=\(qStart)&end=\(qEnd)", method: "DELETE")
+    }
+
+    public func deleteHydrationLog(id: String) async throws {
+        struct Res: Codable { var success: Bool }
+        let encoded = id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? id
+        let _: Res = try await request(endpoint: "/api/hydration/\(encoded)", method: "DELETE")
+    }
     
     public func fetchTodayHydration() async throws -> DailyHydrationSummary {
         struct BackendSummary: Codable {
             var total_ml: Int
             var daily_goal_ml: Int
             var remaining_ml: Int
-            var progress_percentage: Double
+            var progress_percentage: Double?
+            var percentage: Int?
             var logs: [BackendHydrationLog]
         }
         struct BackendHydrationLog: Codable {
@@ -495,17 +530,20 @@ public final class APIClient {
         }
         
         do {
-            let wrapper: Wrapper = try await request(endpoint: "/api/hydration/today")
+            let wrapper: Wrapper = try await request(endpoint: "/api/hydration/today?format=json")
             let isoFormatter = ISO8601DateFormatter()
             let logs: [HydrationLog] = wrapper.data.logs.map {
                 HydrationLog(id: $0.id, userId: $0.user_id, amountMl: $0.amount_ml, loggedAt: isoFormatter.date(from: $0.logged_at) ?? Date())
             }
             StorageManager.shared.saveHydrationLogs(logs)
+            let pct = wrapper.data.progress_percentage
+                ?? wrapper.data.percentage.map { Double($0) / 100.0 }
+                ?? (wrapper.data.daily_goal_ml > 0 ? min(1.0, Double(wrapper.data.total_ml) / Double(wrapper.data.daily_goal_ml)) : 0.0)
             return DailyHydrationSummary(
                 totalMl: wrapper.data.total_ml,
                 dailyGoalMl: wrapper.data.daily_goal_ml,
                 remainingMl: wrapper.data.remaining_ml,
-                progressPercentage: wrapper.data.progress_percentage,
+                progressPercentage: pct,
                 logs: logs
             )
         } catch {

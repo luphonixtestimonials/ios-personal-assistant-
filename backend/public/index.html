@@ -297,59 +297,117 @@
           </div>
         </div>
 
-        <div class="warm-hero-header-row">
-          <h2 class="tasks-hero-title">Your <strong>tasks</strong></h2>
-          <button type="button" class="tasks-terracotta-fab hero-upside-fab" id="btn-tasks-fab" aria-label="Create New Task" title="New Task">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <!-- Mobile Side-by-Side Panel Icon Dock (hidden on desktop) -->
+        <div class="tasks-mobile-icon-dock" id="tasks-mobile-icon-dock" aria-label="Switch tasks panel">
+          <button type="button" class="tasks-mobile-icon-btn active" id="btn-icon-panel-left" aria-expanded="true" title="Your Tasks">
+            <i class="fa-regular fa-square-check"></i>
+            <span class="tasks-icon-btn-label">Your Tasks</span>
+            <span class="tasks-icon-btn-count" id="tasks-left-icon-count">0</span>
+          </button>
+          <button type="button" class="tasks-mobile-icon-btn" id="btn-icon-panel-right" aria-expanded="false" title="Assigned by Me">
+            <i class="fa-solid fa-paper-plane"></i>
+            <span class="tasks-icon-btn-label">Assigned</span>
+            <span class="tasks-icon-btn-count" id="tasks-right-icon-count">0</span>
           </button>
         </div>
 
-        <!-- Weekly Completion Hero Banner with Wave Art & Segmented Pill Matrix -->
-        <div class="tasks-weekly-card" id="tasks-weekly-card">
-          <svg class="tasks-weekly-waves" viewBox="0 0 220 120" fill="none" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M90 120 C125 65, 165 25, 220 12 L220 120 Z" class="tw-wave-1"/>
-            <path d="M125 120 C155 72, 185 45, 220 42 L220 120 Z" class="tw-wave-2"/>
-            <path d="M150 120 C175 88, 198 76, 220 80 L220 120 Z" class="tw-wave-3"/>
-          </svg>
-          <div class="tasks-weekly-inner">
-            <div class="tasks-weekly-label">Weekly completion</div>
-            <div class="tasks-weekly-metric-row">
-              <div class="tasks-weekly-pct" id="tasks-weekly-pct">0%</div>
-              <div class="tasks-weekly-ratio-wrap">
-                <span class="tasks-weekly-ratio" id="tasks-weekly-ratio">0 of 0</span>
-                <span class="tasks-weekly-sub">completed</span>
+        <div class="tasks-split-layout">
+          <!-- LEFT PANEL: Task Controls & Your Tasks -->
+          <aside class="tasks-panel-left is-expanded" id="tasks-panel-left">
+            <button type="button" class="tasks-mobile-panel-toggle" id="btn-toggle-panel-left" aria-expanded="true" aria-controls="tasks-panel-left-body">
+              <span class="tasks-mobile-panel-label">Your Tasks</span>
+              <span class="tasks-mobile-panel-meta">
+                <span class="tasks-workspace-count" id="tasks-left-count">0 tasks</span>
+                <svg class="tasks-mobile-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              </span>
+            </button>
+            <div class="tasks-panel-collapsible-body" id="tasks-panel-left-body">
+            <div class="warm-hero-header-row">
+              <h2 class="tasks-hero-title">Your <strong>tasks</strong></h2>
+              <button type="button" class="tasks-terracotta-fab hero-upside-fab" id="btn-tasks-fab" aria-label="Create New Task" title="New Task">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </button>
+            </div>
+
+            <!-- Weekly Completion Hero Banner with Wave Art & Segmented Pill Matrix -->
+            <div class="tasks-weekly-card" id="tasks-weekly-card">
+              <svg class="tasks-weekly-waves" viewBox="0 0 220 120" fill="none" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M90 120 C125 65, 165 25, 220 12 L220 120 Z" class="tw-wave-1"/>
+                <path d="M125 120 C155 72, 185 45, 220 42 L220 120 Z" class="tw-wave-2"/>
+                <path d="M150 120 C175 88, 198 76, 220 80 L220 120 Z" class="tw-wave-3"/>
+              </svg>
+              <div class="tasks-weekly-inner">
+                <div class="tasks-weekly-label">Weekly completion</div>
+                <div class="tasks-weekly-metric-row">
+                  <div class="tasks-weekly-pct" id="tasks-weekly-pct">0%</div>
+                  <div class="tasks-weekly-ratio-wrap">
+                    <span class="tasks-weekly-ratio" id="tasks-weekly-ratio">0 of 0</span>
+                    <span class="tasks-weekly-sub">completed</span>
+                  </div>
+                </div>
+                <div class="tasks-weekly-dots" id="tasks-weekly-dots" aria-hidden="true"></div>
+                <div id="tasks-weekly-bar-fill" style="display:none; width: 0%;"></div>
               </div>
             </div>
-            <div class="tasks-weekly-dots" id="tasks-weekly-dots" aria-hidden="true"></div>
-            <div id="tasks-weekly-bar-fill" style="display:none; width: 0%;"></div>
-          </div>
-        </div>
 
-        <!-- Search Pill -->
-        <div class="search-input-wrapper tasks-search-wrap">
-          <svg class="search-leading-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input type="text" class="form-input search-input" id="tasks-search-input" placeholder="Search tasks..." autocomplete="off">
-        </div>
+            <!-- Search Pill -->
+            <div class="search-input-wrapper tasks-search-wrap">
+              <svg class="search-leading-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="text" class="form-input search-input" id="tasks-search-input" placeholder="Search tasks..." autocomplete="off">
+            </div>
 
-        <!-- Two-Tier Filter Pills matching Reference -->
-        <div class="tasks-filters-stack" id="tasks-filter-bar">
-          <div class="tasks-seg-row">
-            <button type="button" class="filter-pill tasks-seg-pill active" data-filter="all">All</button>
-            <button type="button" class="filter-pill tasks-seg-pill" data-filter="today">Today</button>
-            <button type="button" class="filter-pill tasks-seg-pill" data-filter="assigned">Assigned</button>
-            <button type="button" class="filter-pill tasks-seg-pill" data-filter="completed">Done</button>
-          </div>
-          <div class="tasks-cat-row">
-            <button type="button" class="filter-pill tasks-cat-chip" data-filter="work"><i class="fa-solid fa-briefcase"></i> Work</button>
-            <button type="button" class="filter-pill tasks-cat-chip" data-filter="personal"><i class="fa-regular fa-user"></i> Personal</button>
-            <button type="button" class="filter-pill tasks-cat-chip" data-filter="study"><i class="fa-solid fa-graduation-cap"></i> Study</button>
-            <button type="button" class="filter-pill tasks-cat-chip" data-filter="health"><i class="fa-regular fa-heart"></i> Health</button>
-          </div>
-        </div>
+            <!-- Two-Tier Filter Pills matching Reference -->
+            <div class="tasks-filters-stack" id="tasks-filter-bar">
+              <div class="tasks-seg-row">
+                <button type="button" class="filter-pill tasks-seg-pill active" data-filter="all">All</button>
+                <button type="button" class="filter-pill tasks-seg-pill" data-filter="today">Today</button>
+                <button type="button" class="filter-pill tasks-seg-pill" data-filter="assigned">Assigned</button>
+                <button type="button" class="filter-pill tasks-seg-pill" data-filter="completed">Done</button>
+              </div>
+              <div class="tasks-cat-row">
+                <button type="button" class="filter-pill tasks-cat-chip" data-filter="work"><i class="fa-solid fa-briefcase"></i> Work</button>
+                <button type="button" class="filter-pill tasks-cat-chip" data-filter="personal"><i class="fa-regular fa-user"></i> Personal</button>
+                <button type="button" class="filter-pill tasks-cat-chip" data-filter="study"><i class="fa-solid fa-graduation-cap"></i> Study</button>
+                <button type="button" class="filter-pill tasks-cat-chip" data-filter="health"><i class="fa-regular fa-heart"></i> Health</button>
+              </div>
+            </div>
 
-        <!-- Grouped Rounded Task Cards List -->
-        <div id="tasks-full-list" class="tasks-clean-list">
-          <!-- Dynamically populated -->
+            <!-- Left Panel List: Your Tasks (Personal + Assigned to You) -->
+            <div id="tasks-full-list" class="tasks-clean-list tasks-workspace-scroll">
+              <!-- Dynamically populated -->
+            </div>
+            </div>
+          </aside>
+
+          <!-- Subtle Vertical Divider -->
+          <div class="tasks-split-divider" aria-hidden="true"></div>
+
+          <!-- RIGHT PANEL: Assigned by Me -->
+          <div class="tasks-panel-right is-collapsed" id="tasks-panel-right">
+            <div class="tasks-workspace-head" id="btn-toggle-panel-right" role="button" tabindex="0" aria-expanded="false" aria-controls="tasks-panel-right-body">
+              <div class="tasks-workspace-title-wrap">
+                <h3 class="tasks-workspace-title" id="tasks-workspace-title">Assigned by Me</h3>
+                <span class="tasks-workspace-count" id="tasks-workspace-count">0 tasks</span>
+              </div>
+              <div class="tasks-sort-wrap">
+                <label class="tasks-sort-label" for="tasks-sort-select">Sort by</label>
+                <select class="tasks-sort-select" id="tasks-sort-select" aria-label="Sort assigned tasks">
+                  <option value="due_at">Due date</option>
+                  <option value="priority">Priority</option>
+                  <option value="newest">Newest</option>
+                  <option value="title">Title (A–Z)</option>
+                </select>
+                <svg class="tasks-mobile-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              </div>
+            </div>
+
+            <!-- Right Panel List: Tasks You Assigned to Others -->
+            <div class="tasks-panel-collapsible-body" id="tasks-panel-right-body">
+              <div id="tasks-assigned-by-me-list" class="tasks-clean-list tasks-workspace-scroll">
+                <!-- Dynamically populated -->
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -455,12 +513,12 @@
           </button>
         </div>
 
-        <!-- Segmented Filter Pills -->
+        <!-- Calendar Range Selector Pills -->
         <div class="tasks-seg-row rem-seg-row" id="reminders-filter-bar">
-          <button type="button" class="filter-pill tasks-seg-pill active" data-rem-filter="all">All</button>
-          <button type="button" class="filter-pill tasks-seg-pill" data-rem-filter="today">Today</button>
-          <button type="button" class="filter-pill tasks-seg-pill" data-rem-filter="upcoming">Upcoming</button>
-          <button type="button" class="filter-pill tasks-seg-pill" data-rem-filter="completed">Completed</button>
+          <button type="button" class="filter-pill tasks-seg-pill active" data-rem-filter="day">Day</button>
+          <button type="button" class="filter-pill tasks-seg-pill" data-rem-filter="week">This Week</button>
+          <button type="button" class="filter-pill tasks-seg-pill" data-rem-filter="next7">Next 7d</button>
+          <button type="button" class="filter-pill tasks-seg-pill" data-rem-filter="month">Month</button>
         </div>
 
         <!-- Monthly Calendar Grid -->

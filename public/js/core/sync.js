@@ -199,7 +199,7 @@ export async function syncWaterToCloud(log) {
         'Accept': 'application/json',
         'Authorization': `Bearer ${key}`
       },
-      body: JSON.stringify({ amount_ml: log.amount_ml, logged_at: log.timestamp })
+      body: JSON.stringify({ id: log.id, amount_ml: log.amount_ml, logged_at: log.timestamp })
     });
     if (res.status === 401) {
       key = await ensureApiKey(true);
@@ -210,11 +210,74 @@ export async function syncWaterToCloud(log) {
           'Accept': 'application/json',
           'Authorization': `Bearer ${key}`
         },
-        body: JSON.stringify({ amount_ml: log.amount_ml, logged_at: log.timestamp })
+        body: JSON.stringify({ id: log.id, amount_ml: log.amount_ml, logged_at: log.timestamp })
       });
     }
   } catch (e) {
     // Offline fallback silent catch
+  }
+}
+
+export async function syncWaterResetToCloud() {
+  const base = getBackendBaseUrl();
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+  const todayEnd = new Date();
+  todayEnd.setHours(23, 59, 59, 999);
+  const url = `${base}/api/hydration/today?start=${encodeURIComponent(todayStart.toISOString())}&end=${encodeURIComponent(todayEnd.toISOString())}`;
+
+  try {
+    let key = await ensureApiKey();
+    let res = await fetch(url, {
+      method: 'DELETE',
+      headers: {
+        'Accept': 'application/json',
+        'Authorization': `Bearer ${key}`
+      }
+    });
+    if (res.status === 401) {
+      key = await ensureApiKey(true);
+      res = await fetch(url, {
+        method: 'DELETE',
+        headers: {
+          'Accept': 'application/json',
+          'Authorization': `Bearer ${key}`
+        }
+      });
+    }
+    return res.ok;
+  } catch (e) {
+    console.warn('Could not reset water in cloud:', e);
+    return false;
+  }
+}
+
+export async function syncWaterDeleteToCloud(logId) {
+  if (!logId) return;
+  const base = getBackendBaseUrl();
+  const url = `${base}/api/hydration/${encodeURIComponent(logId)}`;
+
+  try {
+    let key = await ensureApiKey();
+    let res = await fetch(url, {
+      method: 'DELETE',
+      headers: {
+        'Accept': 'application/json',
+        'Authorization': `Bearer ${key}`
+      }
+    });
+    if (res.status === 401) {
+      key = await ensureApiKey(true);
+      await fetch(url, {
+        method: 'DELETE',
+        headers: {
+          'Accept': 'application/json',
+          'Authorization': `Bearer ${key}`
+        }
+      });
+    }
+  } catch (e) {
+    console.warn('Could not delete water log from cloud:', e);
   }
 }
 

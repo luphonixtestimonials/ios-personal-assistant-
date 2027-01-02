@@ -77,6 +77,25 @@ public final class TaskViewModel: ObservableObject {
         return result
     }
     
+    // MARK: - Task Ownership Split
+    public func isAssignedByMe(_ task: TaskItem) -> Bool {
+        let hasAssignee = (task.assignedToUserId?.isEmpty == false) || (task.assignedToUsername?.isEmpty == false)
+        guard hasAssignee else { return false }
+        let myId = AuthManager.shared.currentUser?.id ?? ""
+        let myUsername = AuthManager.shared.currentUser?.email.components(separatedBy: "@").first?.lowercased() ?? ""
+        let toMe = (!myId.isEmpty && task.assignedToUserId == myId) ||
+            (!myUsername.isEmpty && task.assignedToUsername?.lowercased() == myUsername)
+        return !toMe
+    }
+
+    public var yourTasks: [TaskItem] {
+        filteredTasks.filter { !isAssignedByMe($0) }
+    }
+
+    public var assignedByMeTasks: [TaskItem] {
+        filteredTasks.filter { isAssignedByMe($0) }
+    }
+
     // MARK: - Task Actions
     public func createTask(
         title: String,
@@ -101,6 +120,7 @@ public final class TaskViewModel: ObservableObject {
         
         tasks.insert(newTask, at: 0)
         StorageManager.shared.saveTasks(tasks)
+        NotificationManager.shared.scheduleTaskNotification(for: newTask)
         HapticFeedback.shared.notification(.success)
         
         Task {
@@ -115,6 +135,11 @@ public final class TaskViewModel: ObservableObject {
         
         let updated = tasks[index]
         StorageManager.shared.saveTasks(tasks)
+        if updated.isCompleted {
+            NotificationManager.shared.cancelTaskNotification(id: updated.id)
+        } else {
+            NotificationManager.shared.scheduleTaskNotification(for: updated)
+        }
         HapticFeedback.shared.impact(.medium)
         
         Task {
@@ -138,6 +163,7 @@ public final class TaskViewModel: ObservableObject {
     public func deleteTask(_ task: TaskItem) {
         tasks.removeAll(where: { $0.id == task.id })
         StorageManager.shared.saveTasks(tasks)
+        NotificationManager.shared.cancelTaskNotification(id: task.id)
         HapticFeedback.shared.impact(.heavy)
         
         Task {
