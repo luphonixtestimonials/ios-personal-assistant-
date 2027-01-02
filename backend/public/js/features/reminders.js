@@ -20,6 +20,128 @@ export function formatReminderTime(timeStr) {
   return `${h}:${mStr} ${ampm}`;
 }
 
+function getRemindersForDate(dateObj) {
+  const targetYmd = toLocalYmd(dateObj);
+  const dow = dateObj.getDay(); // 0 Sun .. 6 Sat
+  const dom = dateObj.getDate();
+
+  return (state.reminders || []).filter((r) => {
+    const rec = String(r.recurrence || 'once').toLowerCase();
+    const rDate = r.date || targetYmd;
+    if (rDate === targetYmd) return true;
+    if (rec === 'daily') return true;
+    if (rec === 'weekdays' && dow >= 1 && dow <= 5) return true;
+    if (rec === 'weekly' && r.date) {
+      const [yy, mm, dd] = r.date.split('-').map(Number);
+      const orig = new Date(yy, mm - 1, dd);
+      return orig.getDay() === dow;
+    }
+    if (rec === 'monthly' && r.date) {
+      const dd = Number(r.date.split('-')[2]);
+      return dd === dom;
+    }
+    return false;
+  });
+}
+
+function buildDrawerInnerHtml(selDate) {
+  const dayRems = getRemindersForDate(selDate);
+  const dateLabel = selDate.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'short' });
+  const selYmd = toLocalYmd(selDate);
+
+  const itemsHtml = dayRems.length === 0
+    ? `<div class="rem-inline-empty">No reminders for this date.</div>`
+    : dayRems.map((r) => `
+        <div class="rem-inline-item ${r.is_enabled === false ? 'paused' : ''}" data-inline-edit-rem="${escapeHTML(r.id)}">
+          <div class="rem-inline-item-left">
+            <span class="rem-inline-dot"></span>
+            <div class="rem-inline-item-text">
+              <div class="rem-inline-title">${escapeHTML(r.title)}</div>
+              <div class="rem-inline-meta">${escapeHTML(formatReminderTime(r.time))} · ${escapeHTML(r.recurrence || 'Once')}</div>
+            </div>
+          </div>
+          <button type="button" class="task-delete-btn" data-delete-reminder="${escapeHTML(r.id)}" title="Delete reminder" aria-label="Delete reminder">
+            <i class="fa-solid fa-trash-can" style="font-size:12px;"></i>
+          </button>
+        </div>`).join('');
+
+  return `
+    <div class="rem-inline-head">
+      <span class="rem-inline-date-title">${escapeHTML(dateLabel)}</span>
+      <button type="button" class="rem-inline-add-btn" data-add-rem-date="${escapeHTML(selYmd)}">+ Add</button>
+    </div>
+    <div class="rem-inline-list">${itemsHtml}</div>`;
+}
+
+function bindDrawerActions(scopeEl) {
+  if (!scopeEl) return;
+  scopeEl.querySelectorAll('[data-add-rem-date]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const targetDate = btn.dataset.addRemDate;
+      openReminderModal(null);
+      const dateInput = document.getElementById('reminder-date-input');
+      if (dateInput && targetDate) {
+        dateInput.value = targetDate;
+        syncReminderModalUI();
+      }
+    });
+  });
+  scopeEl.querySelectorAll('[data-inline-edit-rem]').forEach((row) => {
+    row.addEventListener('click', (e) => {
+      if (e.target.closest('[data-delete-reminder]')) return;
+      openReminderModal(row.dataset.inlineEditRem);
+    });
+  });
+}
+
+function getActiveRangeMode() {
+  const raw = String(state.currentRemFilter || 'day').toLowerCase();
+  return ['day', 'week', 'next7', 'month'].includes(raw) ? raw : 'day';
+}
+
+function getActiveRangeDates() {
+  const mode = getActiveRangeMode();
+  const year = state.calYear;
+  const month = state.calMonth;
+  const sel = new Date(year, month, state.selectedCalDay);
+
+  if (mode === 'week') {
+    const start = new Date(sel);
+    const offset = (start.getDay() + 6) % 7; // Mon start
+    start.setDate(start.getDate() - offset);
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(start);
+      d.setDate(start.getDate() + i);
+      return d;
+    });
+  }
+  if (mode === 'next7') {
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(sel);
+      d.setDate(sel.getDate() + i);
+      return d;
+    });
+  }
+  if (mode === 'month') {
+    const lastDay = new Date(year, month + 1, 0).getDate();
+    return Array.from({ length: lastDay }, (_, i) => new Date(year, month, i + 1));
+  }
+  return null; // 'day' mode (single inline drawer with slow shrink/expand animation)
+}
+
+function getRangeTitle(mode, rangeDates) {
+  if (!rangeDates || !rangeDates.length) return '';
+  const fmt = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  if (mode === 'month') {
+    return rangeDates[0].toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  }
+  if (mode === 'week') return `This Week · ${fmt(rangeDates[0])} – ${fmt(rangeDates[rangeDates.length - 1])}`;
+  return `Next 7 Days · ${fmt(rangeDates[0])} – ${fmt(rangeDates[rangeDates.length - 1])}`;
+}
+
+let calSwipeDirection = '';
+
 export function renderRemindersCalendar() {
   const titleEl = document.getElementById('cal-month-title');
   const gridEl = document.getElementById('cal-grid');
@@ -33,44 +155,233 @@ export function renderRemindersCalendar() {
   const last = new Date(year, month + 1, 0);
   const maxDay = last.getDate();
   if (state.selectedCalDay > maxDay) state.selectedCalDay = maxDay;
+  if (typeof state.calDayExpanded !== 'boolean') state.calDayExpanded = true;
+
+  const mode = getActiveRangeMode();
+  const rangeDates = getActiveRangeDates();
+  const rangeYmds = (rangeDates || []).map((d) => toLocalYmd(d));
+  const rangeSet = new Set(rangeYmds);
+  const rangeStartYmd = rangeYmds.length ? rangeYmds[0] : '';
+  const rangeEndYmd = rangeYmds.length ? rangeYmds[rangeYmds.length - 1] : '';
 
   titleEl.textContent = first.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  const selDate = new Date(year, month, state.selectedCalDay);
   if (headingEl) {
-    const selDate = new Date(year, month, state.selectedCalDay);
-    headingEl.textContent = selDate.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+    headingEl.textContent = rangeDates
+      ? getRangeTitle(mode, rangeDates)
+      : selDate.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   }
 
   const dows = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  let html = dows.map((d) => `<span class="rem-cal-dow">${d}</span>`).join('');
+  let html = `<div class="rem-cal-dow-row">${dows.map((d) => `<span class="rem-cal-dow">${d}</span>`).join('')}</div>`;
 
   const startOffset = (first.getDay() + 6) % 7;
-  for (let i = 0; i < startOffset; i++) {
-    html += `<span class="rem-cal-empty"></span>`;
-  }
+  const totalCells = startOffset + maxDay;
+  const numWeeks = Math.ceil(totalCells / 7);
 
-  const enabledCount = (state.reminders || []).filter((r) => r.is_enabled).length;
-  for (let day = 1; day <= maxDay; day++) {
-    const isSelected = day === state.selectedCalDay;
-    const isToday = day === now.getDate() && month === now.getMonth() && year === now.getFullYear();
-    let dotsHtml = '';
-    if (isSelected && enabledCount > 0) {
-      dotsHtml = '<span class="rem-cal-dots"><i class="d-mint"></i><i class="d-gold"></i><i class="d-lav"></i></span>';
-    } else if (enabledCount > 0) {
-      const mod = (day + month) % 9;
-      if (mod === 1 || mod === 4) dotsHtml = '<span class="rem-cal-dots"><i class="d-mint"></i></span>';
-      else if (mod === 6) dotsHtml = '<span class="rem-cal-dots"><i class="d-gold"></i></span>';
-      else if (mod === 8) dotsHtml = '<span class="rem-cal-dots"><i class="d-lav"></i></span>';
+  for (let w = 0; w < numWeeks; w++) {
+    let weekContainsSelected = false;
+    let weekHtml = '';
+
+    for (let col = 0; col < 7; col++) {
+      const cellIndex = w * 7 + col;
+      const day = cellIndex - startOffset + 1;
+      if (day < 1 || day > maxDay) {
+        weekHtml += `<span class="rem-cal-empty"></span>`;
+        continue;
+      }
+
+      const dayDate = new Date(year, month, day);
+      const dayYmd = toLocalYmd(dayDate);
+      const dayRems = getRemindersForDate(dayDate);
+      const isSelected = day === state.selectedCalDay;
+      const isInRange = rangeSet.has(dayYmd);
+      const isRangeStart = isInRange && dayYmd === rangeStartYmd;
+      const isRangeEnd = isInRange && dayYmd === rangeEndYmd;
+      const isRowStart = isInRange && (col === 0 || day === 1);
+      const isRowEnd = isInRange && (col === 6 || day === maxDay);
+      const isToday = day === now.getDate() && month === now.getMonth() && year === now.getFullYear();
+      if (isSelected) weekContainsSelected = true;
+
+      let dotsHtml = '';
+      if (dayRems.length > 0) {
+        const dotCount = Math.min(3, dayRems.length);
+        const dotClasses = ['d-mint', 'd-gold', 'd-lav'];
+        dotsHtml = `<span class="rem-cal-dots">${Array.from({ length: dotCount }, (_, i) => `<i class="${dotClasses[i]}"></i>`).join('')}</span>`;
+      }
+
+      const rangeClasses = [
+        isInRange ? 'in-range' : '',
+        isRangeStart ? 'range-start' : '',
+        isRangeEnd ? 'range-end' : '',
+        isRowStart ? 'range-row-start' : '',
+        isRowEnd ? 'range-row-end' : '',
+      ].filter(Boolean).join(' ');
+
+      weekHtml += `<button type="button" class="rem-cal-day ${isSelected ? 'selected' : ''} ${rangeClasses} ${isToday ? 'today' : ''}" data-cal-day="${day}" data-cal-week="${w}"><span>${day}</span>${dotsHtml}</button>`;
     }
-    html += `<button type="button" class="rem-cal-day ${isSelected ? 'selected' : ''} ${isToday ? 'today' : ''}" data-cal-day="${day}"><span>${day}</span>${dotsHtml}</button>`;
+
+    html += `<div class="rem-cal-week-row">${weekHtml}</div>`;
+    const isOpen = !rangeDates && weekContainsSelected && state.calDayExpanded;
+    const innerHtml = !rangeDates && weekContainsSelected ? buildDrawerInnerHtml(selDate) : '';
+    html += `<div class="rem-cal-inline-drawer ${isOpen ? 'open' : ''}" data-week-drawer="${w}"><div class="rem-cal-drawer-inner">${innerHtml}</div></div>`;
   }
 
+  // Deduplicated combined range reminders box (each reminder shown ONCE; click to expand exact dates)
+  if (rangeDates && rangeDates.length > 0) {
+    const dedupMap = new Map();
+    rangeDates.forEach((d) => {
+      const rems = getRemindersForDate(d);
+      const dLabel = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+      rems.forEach((r) => {
+        if (!dedupMap.has(r.id)) {
+          dedupMap.set(r.id, { rem: r, dates: [] });
+        }
+        dedupMap.get(r.id).dates.push(dLabel);
+      });
+    });
+
+    const cardsHtml = Array.from(dedupMap.values()).map(({ rem, dates }) => {
+      const badgeLabel = dates.length === 1 ? dates[0] : `${dates.length} dates`;
+      const chipsHtml = dates.map((dl) => `<span class="rem-date-chip">${escapeHTML(dl)}</span>`).join('');
+      return `
+        <div class="rem-dedup-card" data-dedup-card="${escapeHTML(rem.id)}">
+          <div class="rem-inline-item ${rem.is_enabled === false ? 'paused' : ''}" data-dedup-toggle="${escapeHTML(rem.id)}">
+            <div class="rem-inline-item-left">
+              <span class="rem-inline-dot"></span>
+              <div class="rem-inline-item-text">
+                <div class="rem-inline-title">${escapeHTML(rem.title)}</div>
+                <div class="rem-inline-meta">${escapeHTML(formatReminderTime(rem.time))} · ${escapeHTML(rem.recurrence || 'Once')}</div>
+              </div>
+            </div>
+            <span class="rem-dedup-badge">${escapeHTML(badgeLabel)}</span>
+            <button type="button" class="task-delete-btn" data-delete-reminder="${escapeHTML(rem.id)}" title="Delete reminder" aria-label="Delete reminder">
+              <i class="fa-solid fa-trash-can" style="font-size:12px;"></i>
+            </button>
+          </div>
+          <div class="rem-dedup-dates-drawer">
+            <div class="rem-dedup-dates-inner">
+              <div class="rem-date-chips-wrap">${chipsHtml}</div>
+              <button type="button" class="rem-dedup-edit-btn" data-dedup-edit="${escapeHTML(rem.id)}">Edit reminder</button>
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+
+    const rangeTitle = getRangeTitle(mode, rangeDates);
+    html += `
+      <div class="rem-range-box">
+        <div class="rem-inline-head">
+          <span class="rem-inline-date-title">${escapeHTML(rangeTitle)}</span>
+          <button type="button" class="rem-inline-add-btn" data-add-rem-date="${escapeHTML(toLocalYmd(selDate))}">+ Add</button>
+        </div>
+        <div class="rem-inline-list">${cardsHtml || `<div class="rem-inline-empty">No reminders in this range.</div>`}</div>
+      </div>`;
+  }
+
+  gridEl.classList.remove('slide-next', 'slide-prev');
   gridEl.innerHTML = html;
-  gridEl.querySelectorAll('[data-cal-day]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.selectedCalDay = parseInt(btn.dataset.calDay, 10);
-      renderRemindersCalendar();
+  if (calSwipeDirection) {
+    void gridEl.offsetWidth;
+    gridEl.classList.add(calSwipeDirection === 'next' ? 'slide-next' : 'slide-prev');
+    calSwipeDirection = '';
+  }
+
+  bindDrawerActions(gridEl);
+
+  // Deduplicated range reminder card expand/collapse to inspect exact dates
+  gridEl.querySelectorAll('[data-dedup-toggle]').forEach((row) => {
+    row.addEventListener('click', (e) => {
+      if (e.target.closest('[data-delete-reminder]')) return;
+      const card = row.closest('[data-dedup-card]');
+      if (!card) return;
+      playSound('click');
+      card.classList.toggle('expanded');
     });
   });
+  gridEl.querySelectorAll('[data-dedup-edit]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openReminderModal(btn.dataset.dedupEdit);
+    });
+  });
+
+  // Smooth animated shrink/collapse + unshrink/expand when switching dates
+  gridEl.querySelectorAll('[data-cal-day]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const clickedDay = parseInt(btn.dataset.calDay, 10);
+      const targetWeek = btn.dataset.calWeek;
+      const prevSelectedBtn = gridEl.querySelector('.rem-cal-day.selected');
+      const prevWeek = prevSelectedBtn?.dataset.calWeek;
+      playSound('click');
+
+      const targetDrawer = gridEl.querySelector(`[data-week-drawer="${targetWeek}"]`);
+      const prevDrawer = prevWeek !== undefined ? gridEl.querySelector(`[data-week-drawer="${prevWeek}"]`) : null;
+      const nextDate = new Date(state.calYear, state.calMonth, clickedDay);
+
+      if (headingEl) {
+        headingEl.textContent = nextDate.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+      }
+
+      // If currently in a range mode (This Week / Next 7d / Month), re-render range around the clicked date
+      if (getActiveRangeMode() !== 'day') {
+        state.selectedCalDay = clickedDay;
+        state.calDayExpanded = true;
+        renderRemindersCalendar();
+        return;
+      }
+
+      // Clicking the already-selected date toggles its box smoothly
+      if (state.selectedCalDay === clickedDay) {
+        state.calDayExpanded = !state.calDayExpanded;
+        if (targetDrawer) {
+          targetDrawer.classList.toggle('open', state.calDayExpanded);
+        }
+        return;
+      }
+
+      // Move active circle highlight smoothly
+      gridEl.querySelectorAll('.rem-cal-day').forEach((d) => d.classList.remove('selected'));
+      btn.classList.add('selected');
+      state.selectedCalDay = clickedDay;
+      state.calDayExpanded = true;
+
+      if (prevWeek === targetWeek && targetDrawer) {
+        // Same week row: completely shrink/collapse to 0fr, swap content, then slowly unshrink/expand
+        clearTimeout(gridEl._swapTimer);
+        targetDrawer.classList.remove('open');
+        gridEl._swapTimer = setTimeout(() => {
+          const inner = targetDrawer.querySelector('.rem-cal-drawer-inner');
+          if (inner) {
+            inner.innerHTML = buildDrawerInnerHtml(nextDate);
+            bindDrawerActions(inner);
+          }
+          requestAnimationFrame(() => {
+            targetDrawer.classList.add('open');
+          });
+        }, 460);
+      } else {
+        // Different week row: simultaneously collapse old drawer & expand new drawer
+        if (prevDrawer && prevDrawer !== targetDrawer) {
+          prevDrawer.classList.remove('open');
+        }
+        if (targetDrawer) {
+          const inner = targetDrawer.querySelector('.rem-cal-drawer-inner');
+          if (inner) {
+            inner.innerHTML = buildDrawerInnerHtml(nextDate);
+            bindDrawerActions(inner);
+          }
+          requestAnimationFrame(() => {
+            targetDrawer.classList.add('open');
+          });
+        }
+      }
+    });
+  });
+
+  // Hide redundant below-calendar list when inline mode is active
+  const belowList = document.getElementById('reminders-full-list');
+  if (belowList) belowList.classList.add('inline-mode-hidden');
 }
 
 export function syncReminderModalUI() {
@@ -284,20 +595,56 @@ export function initRemindersEvents() {
     });
   }
 
+  const goPrevMonth = () => {
+    calSwipeDirection = 'prev';
+    state.calMonth -= 1;
+    if (state.calMonth < 0) { state.calMonth = 11; state.calYear -= 1; }
+    state.calDayExpanded = false;
+    renderRemindersCalendar();
+  };
+  const goNextMonth = () => {
+    calSwipeDirection = 'next';
+    state.calMonth += 1;
+    if (state.calMonth > 11) { state.calMonth = 0; state.calYear += 1; }
+    state.calDayExpanded = false;
+    renderRemindersCalendar();
+  };
+
   const btnCalPrev = document.getElementById('btn-cal-prev');
   const btnCalNext = document.getElementById('btn-cal-next');
-  if (btnCalPrev) {
-    btnCalPrev.addEventListener('click', () => {
-      state.calMonth -= 1;
-      if (state.calMonth < 0) { state.calMonth = 11; state.calYear -= 1; }
-      renderRemindersCalendar();
+  if (btnCalPrev) btnCalPrev.addEventListener('click', goPrevMonth);
+  if (btnCalNext) btnCalNext.addEventListener('click', goNextMonth);
+
+  // Left / Right swipe gesture on calendar grid (touch + mouse drag)
+  const calGridEl = document.getElementById('cal-grid');
+  if (calGridEl) {
+    let swipeStartX = 0;
+    let swipeStartY = 0;
+    let swiping = false;
+    const onStart = (x, y) => { swipeStartX = x; swipeStartY = y; swiping = true; };
+    const onEnd = (x, y) => {
+      if (!swiping) return;
+      swiping = false;
+      const dx = x - swipeStartX;
+      const dy = y - swipeStartY;
+      if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+        if (dx < 0) goNextMonth();
+        else goPrevMonth();
+      }
+    };
+    calGridEl.addEventListener('touchstart', (e) => {
+      const t = e.touches[0];
+      if (t) onStart(t.clientX, t.clientY);
+    }, { passive: true });
+    calGridEl.addEventListener('touchend', (e) => {
+      const t = e.changedTouches[0];
+      if (t) onEnd(t.clientX, t.clientY);
+    }, { passive: true });
+    calGridEl.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse') onStart(e.clientX, e.clientY);
     });
-  }
-  if (btnCalNext) {
-    btnCalNext.addEventListener('click', () => {
-      state.calMonth += 1;
-      if (state.calMonth > 11) { state.calMonth = 0; state.calYear += 1; }
-      renderRemindersCalendar();
+    calGridEl.addEventListener('pointerup', (e) => {
+      if (e.pointerType === 'mouse') onEnd(e.clientX, e.clientY);
     });
   }
 

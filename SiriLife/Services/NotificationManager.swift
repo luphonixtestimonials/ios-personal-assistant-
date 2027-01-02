@@ -83,7 +83,7 @@ public final class NotificationManager: NSObject, UNUserNotificationCenterDelega
     }
     
     // MARK: - Schedule Reminder Notification
-    public func scheduleReminderNotification(for reminder: ReminderItem) {
+    public func scheduleReminderNotification(for reminder: ReminderItem, hasSpecificTime: Bool = true) {
         guard reminder.isEnabled, !reminder.isCompleted else {
             cancelReminderNotification(id: reminder.id)
             return
@@ -96,7 +96,11 @@ public final class NotificationManager: NSObject, UNUserNotificationCenterDelega
         } else {
             content.body = "Scheduled for \(reminder.formattedScheduledTime)"
         }
-        content.sound = .default
+        // Only play notification tune when set for a specific time (silent for whole-day items)
+        content.sound = hasSpecificTime ? .default : nil
+        if #available(iOS 15.0, *) {
+            content.interruptionLevel = hasSpecificTime ? .timeSensitive : .active
+        }
         content.categoryIdentifier = NotificationManager.reminderCategoryIdentifier
         content.userInfo = [
             "reminderId": reminder.id,
@@ -278,12 +282,43 @@ public final class NotificationManager: NSObject, UNUserNotificationCenterDelega
         completionHandler()
     }
     
+    // MARK: - Schedule Task Notification (Lock Screen + Timed Tune Only)
+    public func scheduleTaskNotification(for task: TaskItem) {
+        guard !task.isCompleted, let due = task.dueAt, due > Date() else {
+            cancelTaskNotification(id: task.id)
+            return
+        }
+        let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: due)
+        let hasSpecificTime = (comps.hour ?? 0) != 0 || (comps.minute ?? 0) != 0
+
+        let content = UNMutableNotificationContent()
+        content.title = task.title
+        content.body = task.description?.isEmpty == false ? task.description! : "Task due in Synvy"
+        content.sound = hasSpecificTime ? .default : nil
+        if #available(iOS 15.0, *) {
+            content.interruptionLevel = hasSpecificTime ? .timeSensitive : .active
+        }
+        content.userInfo = ["taskId": task.id, "type": "task"]
+
+        let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
+        let request = UNNotificationRequest(identifier: "task_\(task.id)", content: content, trigger: trigger)
+        center.add(request)
+    }
+
+    public func cancelTaskNotification(id: String) {
+        center.removePendingNotificationRequests(withIdentifiers: ["task_\(id)"])
+        center.removeDeliveredNotifications(withIdentifiers: ["task_\(id)"])
+    }
+
     // MARK: - Immediate Local Alert (For Task Assignment)
-    public func showLocalAlert(title: String, body: String, taskId: String? = nil) {
+    public func showLocalAlert(title: String, body: String, taskId: String? = nil, playSound: Bool = true) {
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
-        content.sound = .default
+        content.sound = playSound ? .default : nil
+        if #available(iOS 15.0, *) {
+            content.interruptionLevel = playSound ? .timeSensitive : .active
+        }
         if let taskId = taskId {
             content.userInfo = ["taskId": taskId, "type": "task_assigned"]
         }

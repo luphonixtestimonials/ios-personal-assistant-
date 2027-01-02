@@ -64,7 +64,7 @@ friendsApp.get('/', async (c) => {
   }
 });
 
-// POST /api/friends/add - Connect with a user by unique name/handle
+// POST /api/friends/add - Direct friend adding is disabled; always sends a pending request requiring approval
 friendsApp.post('/add', async (c) => {
   const userId = c.get('userId');
   let body: any = {};
@@ -83,13 +83,9 @@ friendsApp.post('/add', async (c) => {
     return c.json({ success: false, error: 'Please provide a valid unique username' }, 400);
   }
 
-  let targetHandle = parsed.data.username.trim();
-  if (targetHandle.startsWith('@')) {
-    targetHandle = targetHandle.substring(1).trim();
-  }
+  const targetHandle = parsed.data.username.trim().replace(/^@/, '');
 
   try {
-    // 1. Find user by unique username or email
     const findResult = await db.execute({
       sql: `SELECT id, name, username, email FROM users
             WHERE LOWER(username) = LOWER(?) OR LOWER(email) = LOWER(?)
@@ -97,89 +93,78 @@ friendsApp.post('/add', async (c) => {
       args: [targetHandle, targetHandle],
     });
 
-    let friendUser: any = findResult.rows[0];
-
-    // Auto-create sample friend if testing with demo handles (@alex or @keval)
-    if (!friendUser && (targetHandle.toLowerCase() === 'alex' || targetHandle.toLowerCase() === 'keval' || targetHandle.toLowerCase() === 'sarah')) {
-      const demoId = `user_${targetHandle.toLowerCase()}_demo`;
-      const demoEmail = `${targetHandle.toLowerCase()}@synvy.local`;
-      const demoName = targetHandle.charAt(0).toUpperCase() + targetHandle.slice(1);
-      const now = new Date().toISOString();
-
-      try {
-        await db.execute({
-          sql: `INSERT OR IGNORE INTO users (id, name, username, email, password_hash, timezone, created_at)
-                VALUES (?, ?, ?, ?, 'demo-hashed-pw', 'UTC', ?)`,
-          args: [demoId, demoName, targetHandle.toLowerCase(), demoEmail, now],
-        });
-        friendUser = { id: demoId, name: demoName, username: targetHandle.toLowerCase(), email: demoEmail };
-      } catch {}
-    }
-
-    if (!friendUser) {
+    if (findResult.rows.length === 0) {
       return c.json({
         success: false,
         error: `User "@${targetHandle}" not found. Verify the unique username and try again.`,
       }, 404);
     }
 
-    const friendId = String(friendUser.id);
-    const friendUsername = String(friendUser.username || targetHandle);
+    const target = findResult.rows[0];
+    const targetId = String(target.id);
+    const targetUsername = String(target.username || targetHandle);
 
-    if (friendId === userId) {
-      return c.json({ success: false, error: 'You cannot add yourself as a friend.' }, 400);
+    if (targetId === userId) {
+      return c.json({ success: false, error: 'You cannot send a friend request to yourself.' }, 400);
     }
 
+    const existingRel = await db.execute({
+      sql: `SELECT id, user_id, friend_id, status FROM friends
+            WHERE (user_id = ? AND friend_id = ?) OR (user_id = ? AND friend_id = ?)
+            LIMIT 1`,
+      args: [userId, targetId, targetId, userId],
+    });
+    if (existingRel.rows.length > 0) {
+      const rel = existingRel.rows[0] as any;
+      const st = String(rel.status || '');
+      if (st === 'accepted') {
+        return c.json({ success: false, error: `You are already friends with @${targetUsername}.` }, 409);
+      }
+      if (st === 'pending') {
+        if (String(rel.user_id) === targetId) {
+          return c.json({
+            success: false,
+            error: `@${targetUsername} already sent you a friend request. Approve it in Requests.`,
+          }, 409);
+        }
+        return c.json({ success: false, error: `Friend request already pending for @${targetUsername}.` }, 409);
+      }
+    }
+
+    const requestId = randomUUID();
     const now = new Date().toISOString();
+    await db.execute({
+      sql: `INSERT OR IGNORE INTO friends (id, user_id, friend_id, status, created_at)
+            VALUES (?, ?, ?, 'pending', ?)`,
+      args: [requestId, userId, targetId, now],
+    });
 
-    // 2. Insert mutual friendship so both users can assign tasks to each other immediately
-    await db.batch([
-      {
-        sql: `INSERT OR IGNORE INTO friends (id, user_id, friend_id, status, created_at)
-              VALUES (?, ?, ?, 'accepted', ?)`,
-        args: [randomUUID(), userId, friendId, now],
-      },
-      {
-        sql: `INSERT OR IGNORE INTO friends (id, user_id, friend_id, status, created_at)
-              VALUES (?, ?, ?, 'accepted', ?)`,
-        args: [randomUUID(), friendId, userId, now],
-      },
-    ]);
-
-    const friendData = {
-      id: friendId,
-      name: friendUser.name,
-      username: friendUsername,
-      email: friendUser.email,
-    };
-
-    // Notify real recipient user when someone connects with them
-    if (!friendId.endsWith('_demo') && friendId !== 'user_siri_default') {
+    if (targetId !== 'user_siri_default') {
       const actorLabel = await getActorLabel(userId);
       await notificationService
         .sendNotification(
-          friendId,
+          targetId,
           {
-            title: 'New friend connection',
-            body: `${actorLabel} added you as a friend on SYNVY.`,
-            url: '/?view=friends',
-            tag: `friend-added-${userId}`,
-            data: { view: 'friends', friendId: userId },
+            title: 'Friend request',
+            body: `${actorLabel} sent you a friend request. Open Requests to approve or decline.`,
+            url: '/?view=friends&tab=requests',
+            tag: `friend-req-${requestId}`,
+            data: { view: 'friends', tab: 'requests', requestId },
           },
-          { actorId: userId, type: 'friend_added' }
+          { actorId: userId, type: 'friend_request' }
         )
         .catch(() => {});
     }
 
     return c.json({
       success: true,
-      message: `Successfully connected with @${friendUsername}! You can now assign tasks to each other.`,
-      data: friendData,
-      friend: friendData,
+      pending: true,
+      message: `Friend request sent to @${targetUsername}. They must approve it before you become friends.`,
+      data: { request_id: requestId, id: targetId, name: target.name, username: targetUsername, email: target.email, status: 'pending' },
     }, 201);
   } catch (err: any) {
-    console.error('Error adding friend:', err);
-    return c.json({ success: false, error: 'Failed to connect with friend.' }, 500);
+    console.error('Error sending friend request:', err);
+    return c.json({ success: false, error: 'Failed to send friend request.' }, 500);
   }
 });
 
@@ -268,15 +253,24 @@ friendsApp.post('/requests', async (c) => {
     }
 
     const existingRel = await db.execute({
-      sql: `SELECT id, status FROM friends WHERE user_id = ? AND friend_id = ? LIMIT 1`,
-      args: [userId, targetId],
+      sql: `SELECT id, user_id, friend_id, status FROM friends
+            WHERE (user_id = ? AND friend_id = ?) OR (user_id = ? AND friend_id = ?)
+            LIMIT 1`,
+      args: [userId, targetId, targetId, userId],
     });
     if (existingRel.rows.length > 0) {
-      const st = String((existingRel.rows[0] as any).status || '');
+      const rel = existingRel.rows[0] as any;
+      const st = String(rel.status || '');
       if (st === 'accepted') {
         return c.json({ success: false, error: `You are already friends with @${target.username || rawTarget}.` }, 409);
       }
       if (st === 'pending') {
+        if (String(rel.user_id) === targetId) {
+          return c.json({
+            success: false,
+            error: `@${target.username || rawTarget} already sent you a friend request. Approve it in Requests.`,
+          }, 409);
+        }
         return c.json({ success: false, error: `Friend request already pending for @${target.username || rawTarget}.` }, 409);
       }
     }
