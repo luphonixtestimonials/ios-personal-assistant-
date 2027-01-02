@@ -6,11 +6,9 @@ public struct SynvyShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: AddReminderIntent(),
             phrases: [
-                "Add a reminder in \(.applicationName) to \(\.$title)",
                 "Add a reminder in \(.applicationName)",
-                "Remind me in \(.applicationName) to \(\.$title)",
-                "Remind me to take my medicine in \(.applicationName)",
-                "Remind me in \(.applicationName) to call my friend"
+                "Remind me in \(.applicationName)",
+                "Create a reminder in \(.applicationName)"
             ],
             shortTitle: "Add Smart Reminder",
             systemImageName: "bell.badge.fill"
@@ -19,7 +17,6 @@ public struct SynvyShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: AddTaskIntent(),
             phrases: [
-                "Add a task to \(\.$title) in \(.applicationName)",
                 "Add a task in \(.applicationName)",
                 "Create a new task in \(.applicationName)"
             ],
@@ -30,7 +27,6 @@ public struct SynvyShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: LogWaterIntent(),
             phrases: [
-                "Log \(\.$amountMl) ml of water in \(.applicationName)",
                 "Track water in \(.applicationName)",
                 "Log water in \(.applicationName)"
             ],
@@ -63,8 +59,8 @@ public struct SynvyShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: CompleteTaskIntent(),
             phrases: [
-                "Mark \(\.$taskTitle) as completed in \(.applicationName)",
-                "Complete task in \(.applicationName)"
+                "Complete task in \(.applicationName)",
+                "Mark a task done in \(.applicationName)"
             ],
             shortTitle: "Complete Task",
             systemImageName: "checkmark.circle.fill"
@@ -73,9 +69,8 @@ public struct SynvyShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: AssignTaskIntent(),
             phrases: [
-                "Assign task \(\.$task) to \(\.$to) in \(.applicationName)",
-                "Assign \(\.$task) to \(\.$to) in \(.applicationName)",
-                "Delegate \(\.$task) to \(\.$to) in \(.applicationName)"
+                "Assign a task in \(.applicationName)",
+                "Delegate a task in \(.applicationName)"
             ],
             shortTitle: "Assign Task to Person",
             systemImageName: "person.badge.shield.checkmark.fill"
