@@ -9,6 +9,27 @@ import { renderFriendsList, populateAssignDropdown, openDelegationDetail, openSe
 import { openNoteEditor } from './notes.js';
 import { openReminderModal, renderReminders, addReminder } from './reminders.js';
 
+export function getTaskAssignmentRole(task) {
+  const hasAssignee = Boolean(task.assigned_to_user_id || task.assigned_to_username);
+  if (!hasAssignee) return 'personal';
+
+  const myUsername = (state.user && state.user.username) ? state.user.username.toLowerCase() : 'guest';
+  const myUserId = state.user ? state.user.id : 'user_siri_default';
+
+  const isAssignedToMe =
+    (task.assigned_to_user_id && task.assigned_to_user_id === myUserId) ||
+    (task.assigned_to_username && task.assigned_to_username.toLowerCase() === myUsername);
+
+  const assignedByOther =
+    (task.assigned_by_user_id && task.assigned_by_user_id !== myUserId) ||
+    (task.assigned_by_username && task.assigned_by_username.toLowerCase() !== myUsername) ||
+    (task.user_id && task.user_id !== myUserId);
+
+  if (isAssignedToMe && assignedByOther) return 'to_me';
+  if (!isAssignedToMe) return 'by_me';
+  return 'personal';
+}
+
 // --- Tasks Engine ---
 export function renderTasks() {
   const previewContainer = document.getElementById('dash-tasks-preview');
@@ -48,12 +69,12 @@ export function renderTasks() {
     filtered = filtered.filter((t) => t.is_completed);
   } else if (state.currentFilter === 'today') {
     filtered = filtered.filter((t) => !t.is_completed);
+  } else if (state.currentFilter === 'assigned_to_me') {
+    filtered = filtered.filter((t) => getTaskAssignmentRole(t) === 'to_me');
+  } else if (state.currentFilter === 'assigned_by_me') {
+    filtered = filtered.filter((t) => getTaskAssignmentRole(t) === 'by_me');
   } else if (state.currentFilter === 'assigned') {
-    const myName = (state.user && state.user.username) ? state.user.username.toLowerCase() : 'guest';
-    filtered = filtered.filter((t) =>
-      Boolean(t.assigned_to_user_id || t.assigned_to_username ||
-        (t.assigned_by_username && t.assigned_by_username.toLowerCase() !== myName))
-    );
+    filtered = filtered.filter((t) => getTaskAssignmentRole(t) !== 'personal');
   } else if (state.currentFilter !== 'all') {
     filtered = filtered.filter((t) => t.category.toLowerCase() === state.currentFilter.toLowerCase());
   }
@@ -66,9 +87,9 @@ export function renderTasks() {
     );
   }
 
-  // Dashboard Preview (Top 3)
+  // Dashboard Preview (Top 3 own / assigned-to-me tasks, excluding tasks assigned to others)
   if (previewContainer) {
-    const previewTasks = state.tasks.slice(0, 3);
+    const previewTasks = state.tasks.filter((t) => getTaskAssignmentRole(t) !== 'by_me').slice(0, 3);
     if (previewTasks.length === 0) {
       previewContainer.innerHTML = `
         <div class="empty-state" style="padding: 20px;">
@@ -80,7 +101,7 @@ export function renderTasks() {
     }
   }
 
-  // Full Tasks View (Grouped Rounded Cards: Today / Upcoming / Completed)
+  // Full Tasks View (Grouped Rounded Cards with separated Assigned to Me / Assigned by Me)
   if (fullContainer) {
     if (filtered.length === 0) {
       const isSearching = state.searchQuery.trim().length > 0;
@@ -117,14 +138,28 @@ export function renderTasks() {
 
       if (state.currentFilter === 'completed') {
         fullContainer.innerHTML = renderGroup('Completed', filtered);
+      } else if (state.currentFilter === 'assigned_to_me') {
+        fullContainer.innerHTML = renderGroup('Assigned to Me', filtered);
+      } else if (state.currentFilter === 'assigned_by_me') {
+        fullContainer.innerHTML = renderGroup('Assigned by Me', filtered);
       } else if (state.currentFilter === 'today') {
-        fullContainer.innerHTML = renderGroup('Today', filtered);
+        const ownToday = filtered.filter((t) => getTaskAssignmentRole(t) === 'personal');
+        const toMeToday = filtered.filter((t) => getTaskAssignmentRole(t) === 'to_me');
+        const byMeToday = filtered.filter((t) => getTaskAssignmentRole(t) === 'by_me');
+        fullContainer.innerHTML =
+          renderGroup('Your Tasks', ownToday) +
+          renderGroup('Assigned to Me', toMeToday) +
+          renderGroup('Assigned by Me', byMeToday);
       } else {
+        const personalItems = filtered.filter((t) => getTaskAssignmentRole(t) === 'personal');
+        const assignedToMeItems = filtered.filter((t) => getTaskAssignmentRole(t) === 'to_me');
+        const assignedByMeItems = filtered.filter((t) => getTaskAssignmentRole(t) === 'by_me');
+
         const todayItems = [];
         const upcomingItems = [];
         const completedTodayItems = [];
 
-        filtered.forEach((t) => {
+        personalItems.forEach((t) => {
           const isToday = formatTaskDueLabel(t.due_at) === 'Today';
           if (!isToday) {
             upcomingItems.push(t);
@@ -138,6 +173,8 @@ export function renderTasks() {
         fullContainer.innerHTML =
           renderGroup('Today', todayItems) +
           renderGroup('Upcoming', upcomingItems) +
+          renderGroup('Assigned to Me', assignedToMeItems) +
+          renderGroup('Assigned by Me', assignedByMeItems) +
           renderGroup('Completed', completedTodayItems);
       }
     }
