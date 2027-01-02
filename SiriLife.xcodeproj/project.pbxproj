@@ -47,6 +47,7 @@
 		AA1000382900000100000001 /* CompleteTaskIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA2000382900000100000001 /* CompleteTaskIntent.swift */; };
 		AA1000392900000100000001 /* WaterReminderIntervalIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA2000392900000100000001 /* WaterReminderIntervalIntent.swift */; };
 		AA1000402900000100000001 /* SiriLifeShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA2000402900000100000001 /* SiriLifeShortcuts.swift */; };
+		AA1000442900000100000001 /* AssignTaskIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA2000442900000100000001 /* AssignTaskIntent.swift */; };
 		AA1000412900000100000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AA2000412900000100000001 /* Assets.xcassets */; };
 		
 		/* Tests */
@@ -98,6 +99,7 @@
 		AA2000382900000100000001 /* CompleteTaskIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompleteTaskIntent.swift; sourceTree = "<group>"; };
 		AA2000392900000100000001 /* WaterReminderIntervalIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaterReminderIntervalIntent.swift; sourceTree = "<group>"; };
 		AA2000402900000100000001 /* SiriLifeShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiriLifeShortcuts.swift; sourceTree = "<group>"; };
+		AA2000442900000100000001 /* AssignTaskIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssignTaskIntent.swift; sourceTree = "<group>"; };
 		AA2000412900000100000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		AA2000422900000100000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		AA2000432900000100000001 /* SiriLife.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SiriLife.entitlements; sourceTree = "<group>"; };
@@ -230,6 +232,7 @@
 				AA2000372900000100000001 /* GetTodayTasksIntent.swift */,
 				AA2000382900000100000001 /* CompleteTaskIntent.swift */,
 				AA2000392900000100000001 /* WaterReminderIntervalIntent.swift */,
+				AA2000442900000100000001 /* AssignTaskIntent.swift */,
 				AA2000402900000100000001 /* SiriLifeShortcuts.swift */,
 			);
 			path = Intents;
@@ -393,6 +396,7 @@
 				AA1000372900000100000001 /* GetTodayTasksIntent.swift in Sources */,
 				AA1000382900000100000001 /* CompleteTaskIntent.swift in Sources */,
 				AA1000392900000100000001 /* WaterReminderIntervalIntent.swift in Sources */,
+				AA1000442900000100000001 /* AssignTaskIntent.swift in Sources */,
 				AA1000402900000100000001 /* SiriLifeShortcuts.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

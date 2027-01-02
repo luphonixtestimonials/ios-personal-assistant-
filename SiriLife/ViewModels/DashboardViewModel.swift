@@ -23,8 +23,8 @@ public final class DashboardViewModel: ObservableObject {
     public func updateDateAndGreeting() {
         let hour = Calendar.current.component(.hour, from: Date())
         let firstName: String
-        if let name = AuthManager.shared.currentUser?.name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty {
-            firstName = name.components(separatedBy: .whitespacesAndNewlines).first ?? name
+        if let name = AuthManager.shared.currentUser?.name.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty {
+            firstName = name.components(separatedBy: CharacterSet.whitespacesAndNewlines).first ?? name
         } else if let email = AuthManager.shared.currentUser?.email, !email.isEmpty {
             firstName = email.components(separatedBy: "@").first ?? "Friend"
         } else {
